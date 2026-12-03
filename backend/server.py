@@ -59,6 +59,7 @@ async def infer_video(file: UploadFile = File(...)):
                 fps = 30.0
 
             frames_data = []
+            all_persons = []
             frame_idx   = 0
             start_time  = time.time()
             fps_window  = deque(maxlen=30)
@@ -78,27 +79,12 @@ async def infer_video(file: UploadFile = File(...)):
                 # 3D section: [x0,y0,z0,  x1,y1,z1,  ...] for all N keypoints
                 # Packed as a single flat list: 2D first, then 3D.
                 # Frontend splits at index N*3 to recover both.
-                if len(keypoints_2d) > 0 and len(keypoints_3d) > 0:
-                    kp2 = keypoints_2d[0]   # (N, 2)
-                    kp3 = keypoints_3d[0]   # (N, 3)
-                    sc  = scores[0]         # (N,)
-
-                    flat2d = []
-                    for (x, y), s in zip(kp2, sc):
-                        flat2d.extend([float(x), float(y), float(s)])
-
-                    flat3d = []
-                    for (x, y, z) in kp3:
-                        flat3d.extend([float(x), float(y), float(z)])
-
-                    flat = flat2d + flat3d
-                    n_kpts = len(sc)
-                else:
-                    # No detection — zeros. Will be filled client-side.
-                    n_kpts = 133          # Wholebody3d keypoint count
-                    flat   = [0.0] * (n_kpts * 3 + n_kpts * 3)
-
-                frames_data.append(flat)
+                # PROVEN: keep every detected person; the athlete is chosen after
+                # the whole clip is seen (see proven_track.pick_athlete).
+                persons = []
+                for pi in range(min(len(keypoints_2d), len(keypoints_3d), len(scores))):
+                    persons.append((np.asarray(keypoints_2d[pi]), np.asarray(scores[pi]), np.asarray(keypoints_3d[pi])))
+                all_persons.append(persons)
 
                 frame_time = time.time() - frame_start
                 fps_window.append(frame_time)
@@ -115,6 +101,24 @@ async def infer_video(file: UploadFile = File(...)):
                 frame_idx += 1
 
             cap.release()
+
+            # PROVEN: follow the athlete (the person who travels the lane).
+            from proven_track import pick_athlete
+            n_kpts = 133  # Wholebody3d keypoint count
+            choice = pick_athlete([[(kp, sc) for kp, sc, _ in ps] for ps in all_persons], width, fps)
+            for persons, pi in zip(all_persons, choice):
+                if pi is None:
+                    frames_data.append([0.0] * (n_kpts * 3 + n_kpts * 3))
+                    continue
+                kp2, sc, kp3 = persons[pi]
+                n_kpts = len(sc)
+                flat2d = []
+                for (x, y), sv in zip(kp2, sc):
+                    flat2d.extend([float(x), float(y), float(sv)])
+                flat3d = []
+                for (x, y, z) in kp3:
+                    flat3d.extend([float(x), float(y), float(z)])
+                frames_data.append(flat2d + flat3d)
 
             # PROVEN: Sports2D angle engine on the keypoints just tracked
             # (no second pose run). Optional: the result still goes out if it fails.
