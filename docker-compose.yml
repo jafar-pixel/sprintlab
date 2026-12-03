@@ -1,0 +1,15 @@
+services:
+  proven-lab:
+    build: .
+    container_name: proven-lab
+    # Only this machine can reach it directly; Tailscale Serve shares it
+    # privately with your other devices (same as PROVEN on 3101).
+    ports:
+      - "127.0.0.1:3103:8000"
+    volumes:
+      # Pose model weights (~440 MB) download once on first start and stay here.
+      - proven-models:/root/.cache/rtmlib
+    restart: unless-stopped
+
+volumes:
+  proven-models: {}

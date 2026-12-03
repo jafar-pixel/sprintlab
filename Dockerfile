@@ -1,0 +1,31 @@
+# PROVEN Lab (SprintLab fork): screens + pose engine in one container.
+# Build:  docker compose up -d --build
+# Opens on http://127.0.0.1:3103 (share it with: tailscale serve --bg --https=8443 3103)
+
+# ---------- 1. build the screens ----------
+FROM node:22-slim AS web
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+# Empty backend URL = call the pose engine on the same address.
+# Local FFmpeg = video trim/crop works with no internet.
+ENV VITE_POSE_BACKEND_URL= \
+    VITE_LOCAL_FFMPEG=1
+RUN npx vite build \
+ && mkdir -p dist/ffmpeg \
+ && cp node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.* dist/ffmpeg/
+
+# ---------- 2. pose engine + web server ----------
+FROM python:3.12-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app/backend
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt onnxruntime
+COPY backend/ .
+COPY --from=web /app/frontend/dist /app/frontend/dist
+ENV FRONTEND_DIR=/app/frontend/dist
+EXPOSE 8000
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]

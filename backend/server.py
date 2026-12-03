@@ -124,6 +124,28 @@ async def infer_video(file: UploadFile = File(...)):
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 
+# ---------------------------------------------------------------------------
+# PROVEN: serve the built frontend from this same server, so the whole app
+# (screens + pose API) lives at one address. Set FRONTEND_DIR to the Vite
+# build output (frontend/dist). API routes above take priority.
+# ---------------------------------------------------------------------------
+FRONTEND_DIR = os.environ.get("FRONTEND_DIR")
+
+if FRONTEND_DIR and os.path.isdir(FRONTEND_DIR):
+    from fastapi.staticfiles import StaticFiles
+
+    @app.middleware("http")
+    async def isolation_headers(request, call_next):
+        # Same headers the Vite dev server sends; FFmpeg.js needs them.
+        response = await call_next(request)
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        response.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
+        return response
+
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    print(f"✅ Serving frontend from {FRONTEND_DIR}")
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)

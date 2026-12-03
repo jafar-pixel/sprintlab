@@ -28,7 +28,11 @@ export async function getFFmpeg(): Promise<FFmpeg> {
 
     // In Electron the page is served from http://127.0.0.1:<port>, so
     // FFmpeg WASM files at /ffmpeg/* are same-origin — blob URLs work.
-    const base = isElectron()
+    // PROVEN: self-hosted builds (VITE_LOCAL_FFMPEG=1) serve the WASM files
+    // from /ffmpeg on the same server, so trim/crop works with no internet.
+    const localFFmpeg =
+      (import.meta as { env?: Record<string, string> }).env?.VITE_LOCAL_FFMPEG === '1';
+    const base = isElectron() || localFFmpeg
       ? `${window.location.origin}/ffmpeg`
       : CDN;
 
