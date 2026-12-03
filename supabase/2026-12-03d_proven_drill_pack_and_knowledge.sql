@@ -491,7 +491,7 @@ on conflict (exercise_library_id) do nothing;
 
 -- guide for existing: Max-Velocity Wickets
 insert into public.proven_drill_guides (exercise_library_id, fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, source)
-select id, array['overstride','low_knee_drive','rhythm_break']::text[], array['max velocity','rhythm']::text[], '{"S1": "Low wickets, short spacing, 3 runs", "S2": "4 runs", "S3": "4–5 runs", "S4": "5–6 runs"}'::jsonb, array['Spacing too long (reaching)','Looking down']::text[], 'Wider spacing as speed rises', 'Mini-hurdle march/skip', 'Set spacing from the athlete’s height and speed.', '[{"finding": "Fast thigh motion and landing under the hip go with higher speed and force.", "source": "Thigh angular velocity relates to running speed and vertical force", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692"}]'::jsonb, 'proven_drillpack_2026_12'
+select id, array['overstride','low_knee_drive','rhythm_break']::text[], array['max velocity','rhythm']::text[], '{"S1": "Low wickets, short spacing, 3 runs", "S2": "4 runs", "S3": "4–5 runs", "S4": "5–6 runs"}'::jsonb, array['Spacing too long (reaching)','Looking down']::text[], 'Wider spacing as speed rises', 'Mini-hurdle march/skip', 'Set wicket spacing using the athlete height and speed.', '[{"finding": "Fast thigh motion and landing under the hip go with higher speed and force.", "source": "Thigh angular velocity relates to running speed and vertical force", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692"}]'::jsonb, 'proven_drillpack_2026_12'
 from public.exercise_library where name = 'Max-Velocity Wickets'
 on conflict (exercise_library_id) do nothing;
 

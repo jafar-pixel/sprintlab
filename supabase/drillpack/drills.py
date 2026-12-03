@@ -375,7 +375,7 @@ EXISTING = {
     'Max-Velocity Wickets': dict(faults=['overstride', 'low_knee_drive', 'rhythm_break'], methods=['max velocity', 'rhythm'],
         doses=dose('Low wickets, short spacing, 3 runs', '4 runs', '4–5 runs', '5–6 runs'),
         mistakes=['Spacing too long (reaching)', 'Looking down'], progression='Wider spacing as speed rises', regression='Mini-hurdle march/skip',
-        safety='Set spacing from the athlete\'s height and speed.',
+        safety='Set wicket spacing using the athlete height and speed.',
         evidence=[ev('thigh_velocity', 'Fast thigh motion and landing under the hip go with higher speed and force.')]),
     'Pogo Hops': dict(faults=['long_contact'], methods=['plyometric', 'ankle stiffness'],
         doses=dose('2×10', '3×15', '3×20', '4×20'), mistakes=['Heel crashing', 'Knees bending'],
