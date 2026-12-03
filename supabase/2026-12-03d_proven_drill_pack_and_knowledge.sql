@@ -150,7 +150,7 @@ from ex;
 -- Partner-Resisted March → Release Sprint
 with ex as (
   insert into public.exercise_library (name, category, big5_quality, body_region, equipment, cue, cues, instructions, metrics, quality, videos)
-  select 'Partner-Resisted March → Release Sprint', 'acceleration_drill', 'first_step', 'full lower body', array['partner','band or towel']::text[], 'Push, push, push… go!', array['Lean against the band','Piston legs','Explode on release']::text[], 'Partner holds a band around the athlete''s hips. Athlete marches in an acceleration lean for 5–6 steps, partner releases, athlete sprints 10 m.', array['split_time']::text[], 'draft', '[]'::jsonb
+  select 'Partner-Resisted March → Release Sprint', 'acceleration_drill', 'first_step', 'full lower body', array['partner','band or towel']::text[], 'Push, push, push… go!', array['Lean against the band','Piston legs','Explode on release']::text[], 'Partner holds a band around the athlete’s hips. Athlete marches in an acceleration lean for 5–6 steps, partner releases, athlete sprints 10 m.', array['split_time']::text[], 'draft', '[]'::jsonb
   where not exists (select 1 from public.exercise_library where name = 'Partner-Resisted March → Release Sprint')
   returning id
 ), mus as (
@@ -182,7 +182,7 @@ from ex;
 -- Race Starts (head-to-head)
 with ex as (
   insert into public.exercise_library (name, category, big5_quality, body_region, equipment, cue, cues, instructions, metrics, quality, videos)
-  select 'Race Starts (head-to-head)', 'acceleration_drill', 'first_step', 'full body', array['cones']::text[], 'Win the first 10', array['React, don''t think','Low and long','Race through the line']::text[], 'Two athletes, matched by speed, race 10–20 m from different starts (2-point, push-up, falling, partner cue). Record winners.', array['wins','split_time']::text[], 'draft', '[]'::jsonb
+  select 'Race Starts (head-to-head)', 'acceleration_drill', 'first_step', 'full body', array['cones']::text[], 'Win the first 10', array['React, don’t think','Low and long','Race through the line']::text[], 'Two athletes, matched by speed, race 10–20 m from different starts (2-point, push-up, falling, partner cue). Record winners.', array['wins','split_time']::text[], 'draft', '[]'::jsonb
   where not exists (select 1 from public.exercise_library where name = 'Race Starts (head-to-head)')
   returning id
 ), mus as (
@@ -326,7 +326,7 @@ from ex;
 -- RSI Drop Jump (12 in box, recorded)
 with ex as (
   insert into public.exercise_library (name, category, big5_quality, body_region, equipment, cue, cues, instructions, metrics, quality, videos)
-  select 'RSI Drop Jump (12 in box, recorded)', 'plyometric', 'power', 'ankles/calves', array['12 in box','phone video or jump mat']::text[], 'Touch and go', array['Step off, don''t jump off','Minimal ground time','Up fast']::text[], 'Step off a 12 in box, land on both feet and rebound as fast and high as possible. Film side-on; PROVEN measures contact and RSI.', array['contact_ms','rsi','height_cm']::text[], 'draft', '[]'::jsonb
+  select 'RSI Drop Jump (12 in box, recorded)', 'plyometric', 'power', 'ankles/calves', array['12 in box','phone video or jump mat']::text[], 'Touch and go', array['Step off, don’t jump off','Minimal ground time','Up fast']::text[], 'Step off a 12 in box, land on both feet and rebound as fast and high as possible. Film side-on; PROVEN measures contact and RSI.', array['contact_ms','rsi','height_cm']::text[], 'draft', '[]'::jsonb
   where not exists (select 1 from public.exercise_library where name = 'RSI Drop Jump (12 in box, recorded)')
   returning id
 ), mus as (
@@ -491,7 +491,7 @@ on conflict (exercise_library_id) do nothing;
 
 -- guide for existing: Max-Velocity Wickets
 insert into public.proven_drill_guides (exercise_library_id, fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, source)
-select id, array['overstride','low_knee_drive','rhythm_break']::text[], array['max velocity','rhythm']::text[], '{"S1": "Low wickets, short spacing, 3 runs", "S2": "4 runs", "S3": "4–5 runs", "S4": "5–6 runs"}'::jsonb, array['Spacing too long (reaching)','Looking down']::text[], 'Wider spacing as speed rises', 'Mini-hurdle march/skip', 'Set spacing from the athlete''s height and speed.', '[{"finding": "Fast thigh motion and landing under the hip go with higher speed and force.", "source": "Thigh angular velocity relates to running speed and vertical force", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692"}]'::jsonb, 'proven_drillpack_2026_12'
+select id, array['overstride','low_knee_drive','rhythm_break']::text[], array['max velocity','rhythm']::text[], '{"S1": "Low wickets, short spacing, 3 runs", "S2": "4 runs", "S3": "4–5 runs", "S4": "5–6 runs"}'::jsonb, array['Spacing too long (reaching)','Looking down']::text[], 'Wider spacing as speed rises', 'Mini-hurdle march/skip', 'Set spacing from the athlete’s height and speed.', '[{"finding": "Fast thigh motion and landing under the hip go with higher speed and force.", "source": "Thigh angular velocity relates to running speed and vertical force", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692"}]'::jsonb, 'proven_drillpack_2026_12'
 from public.exercise_library where name = 'Max-Velocity Wickets'
 on conflict (exercise_library_id) do nothing;
 

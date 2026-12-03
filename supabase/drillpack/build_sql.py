@@ -2,7 +2,8 @@ import json, sys
 sys.path.insert(0, '.')
 from drills import DRILLS, EXISTING
 
-q = lambda s: "'" + str(s).replace("'", "''") + "'" if s is not None else 'null'
+# No straight apostrophes inside text (the Supabase SQL editor mis-splits on them): use ’.
+q = lambda s: "'" + str(s).replace("'", "\u2019") + "'" if s is not None else 'null'
 arr = lambda xs: "array[" + ",".join(q(x) for x in xs) + "]::text[]" if xs else "'{}'::text[]"
 js = lambda o: q(json.dumps(o, ensure_ascii=False)) + "::jsonb"
 
