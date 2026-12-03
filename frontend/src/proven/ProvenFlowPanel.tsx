@@ -51,11 +51,21 @@ export function ProvenFlowPanel({ flow }: { flow: ProvenFlow | null }) {
               <input
                 value={f.heightText}
                 onChange={(e) => f.setHeightText(e.target.value)}
-                placeholder={`5'10`}
-                className={`${input} ${f.heightText && !f.heightM ? 'border-red-500' : ''}`}
+                placeholder="ft'in"
+                className={`${input} placeholder:text-zinc-400/60 dark:placeholder:text-zinc-600 ${
+                  f.heightText && !f.heightM ? 'border-red-500' : !f.heightText && f.athlete.trim() ? 'border-amber-500' : ''
+                }`}
               />
             </label>
           </div>
+
+          {!f.usePoles && (!f.heightText || !f.heightM) && (
+            <span className={`text-[11px] -mt-1 ${f.heightText ? 'text-red-500' : 'text-amber-500'}`}>
+              {f.heightText
+                ? "Height not recognized. Type it like 5'10, 70 (inches) or 178cm."
+                : "Type the athlete's height, like 5'10. The AI uses it to measure distances."}
+            </span>
+          )}
 
           <div className="flex flex-col gap-1">
             <span className={label}>Test</span>
