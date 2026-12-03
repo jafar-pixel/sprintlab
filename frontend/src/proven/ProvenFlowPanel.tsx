@@ -1,5 +1,5 @@
 // PROVEN Assessment Flow panel — lives in the Telemetry sidebar (first tab).
-import { Upload, Play, Download, Repeat, AlertTriangle, CheckCircle2, Crosshair, RotateCcw } from 'lucide-react';
+import { Upload, Play, Download, Repeat, Bot, Check, AlertTriangle, CheckCircle2, Crosshair, RotateCcw } from 'lucide-react';
 import { BATTERY, CAMERAS } from './battery';
 import type { ProvenFlow } from './useProvenFlow';
 
@@ -37,6 +37,26 @@ export function ProvenFlowPanel({ flow }: { flow: ProvenFlow | null }) {
           </div>
         ))}
       </div>
+
+
+      {/* What the AI did */}
+      {f.phase !== 'setup' && f.actions.length > 0 && (
+        <div className="mx-3 mt-3 rounded-sm border border-sky-500/40 bg-sky-500/5 px-2 py-1.5 flex flex-col gap-1">
+          <span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-sky-500">
+            <Bot className="w-3 h-3" /> AI actions
+          </span>
+          {f.actions.map((x, i) => (
+            <span key={i} className="flex gap-1.5">
+              <Check className="w-3 h-3 shrink-0 mt-0.5 text-sky-500" />
+              <span>
+                {x.label}
+                {x.detail && <span className="text-zinc-500"> · {x.detail}</span>}
+              </span>
+            </span>
+          ))}
+          {f.phase === 'analyzing' && <span className="text-zinc-500 pl-4">Working…</span>}
+        </div>
+      )}
 
       {/* ── Setup ────────────────────────────────────────────── */}
       {f.phase === 'setup' && (

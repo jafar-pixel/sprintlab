@@ -64,6 +64,9 @@ export function useProvenFlow(a: FlowArgs) {
   const [markingStation, setMarkingStation] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  /** What the AI did, in order — shown in the panel so the coach can see it. */
+  const [actions, setActions] = useState<{ label: string; detail?: string }[]>([]);
+  const log = (label: string, detail?: string) => setActions((l) => [...l, { label, detail }]);
 
   const test = testById(testId);
   const zoneMeters = yardsToMeters(test.lines[1] - test.lines[0]);
@@ -87,6 +90,7 @@ export function useProvenFlow(a: FlowArgs) {
       setPhase('setup');
       setPlaced(null);
       setFailure(null);
+      setActions([]);
     }
   }, [clipKey]);
 
@@ -141,8 +145,13 @@ export function useProvenFlow(a: FlowArgs) {
     setPlaced(null);
     setFailure(null);
     setPhase('analyzing');
+    setActions([]);
+    if (usePoles && station) log('Calibration', `from the marked ${test.lines[0]} and ${test.lines[1]} yd poles`);
+    log('Test settings', `${test.mode === 'static' ? 'static start' : 'flying start'}, reaction time off (self-start)`);
+    log('Pose analysis started');
     if (!a.poseEnabled) a.setPoseEnabled(true);
-  }, [a, station, usePoles, test.mode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a, station, usePoles, test.mode, test.lines]);
 
   // ── Analysis done → AI sets scale, lines, direction, first movement ─────
   // Works from the raw pose, because SprintLab computes nothing until it has
@@ -190,6 +199,7 @@ export function useProvenFlow(a: FlowArgs) {
       }
       finishX = startX + sign * zonePx;
       scale = 'body';
+      log('Calibration', `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
       // Calibration for SprintLab: a horizontal line between the two lines.
       const dxNorm = Math.abs(finishX - startX) / H; // SprintLab's normalised units
       a.completeCalibration({
@@ -202,18 +212,28 @@ export function useProvenFlow(a: FlowArgs) {
       });
     }
 
+    log('Pose analysis finished', `${a.totalFrames} frames`);
+    log('Direction', d === 'ltr' ? 'left → right' : 'right → left');
     a.setSprintDirection(d);
     a.setSprintStart({ frame: fm ?? 0, site: { x: startX, y: hipY } });
     a.setSprintFinish({ frame: fm ?? 0, site: { x: finishX, y: hipY } });
+    log(test.mode === 'static' ? 'Start and finish lines placed' : 'Fly-zone entry and exit lines placed',
+      `${test.lines[0]}–${test.lines[1]} yd`);
     if (test.mode === 'static' && fm !== null) {
       a.setStartFrame(fm);
       a.setConfirmedStart(fm);
+      log('First movement confirmed', `frame ${fm}`);
+    } else if (test.mode === 'static') {
+      log('First movement not found', 'see report');
     }
+    log('Measurements and limiters computed');
+    log('Replaying at ¼ speed');
     setPlaced({ startX, finishX, scale, firstMovement: fm, dir: d });
     setPhase('report');
     // AI review: replay the run in slow motion from first movement.
     a.seek(Math.max(0, (fm ?? 0) - 3));
     a.play(0.25);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, poseReady, placed, failure, station, usePoles, heightM, zoneMeters, a, test.mode]);
 
   // ── Report (recomputes as SprintLab's contacts update) ──────────────────
@@ -277,7 +297,7 @@ export function useProvenFlow(a: FlowArgs) {
     canStart, missing, kickOff,
     posePct: a.posePct,
     poseError: a.poseStatus === 'error',
-    report, failure,
+    report, failure, actions,
     scale: placed?.scale ?? null,
     seek: a.seek,
     replay: () => { a.seek(Math.max(0, (placed?.firstMovement ?? 0) - 3)); a.play(0.25); },

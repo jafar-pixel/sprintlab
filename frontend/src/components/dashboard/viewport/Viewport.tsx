@@ -47,6 +47,7 @@ import { useTrimCrop } from '../../../hooks/useTrimCrop';
 import { useProvenFlow } from '../../../proven/useProvenFlow';
 import { flowStore } from '../../../proven/flowStore';
 import { PROVEN_AI_CONTROLS } from '../../../proven/config';
+import { ProvenTransport } from '../../../proven/ProvenTransport';
 
 export const Viewport = () => {
   const sectionHeights = { header: '1.25rem' };
@@ -1000,6 +1001,17 @@ export const Viewport = () => {
           onClearCoMEvents={com.clearEvents}
           disabled={!video.videoMeta}
         />
+        {PROVEN_AI_CONTROLS && (
+          <ProvenTransport
+            isPlaying={video.isPlaying}
+            setIsPlaying={(v) => video.setPlaying(v)}
+            onStop={() => { video.setPlaying(false); video.seekToFrame(0, totalFrames); }}
+            onRecorded={(file) =>
+              video.handleFileChange({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>)
+            }
+            hasVideo={!!video.videoMeta}
+          />
+        )}
       </div>
 
       {/* Sprint direction confirmation dialog */}
