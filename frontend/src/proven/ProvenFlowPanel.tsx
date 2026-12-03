@@ -132,7 +132,8 @@ export function ProvenFlowPanel({ flow }: { flow: ProvenFlow | null }) {
             <span className="text-[11px] text-zinc-500 -mt-2">Needs {f.missing.join(', ')}.</span>
           )}
 
-          {/* Optional precision upgrade */}
+          {/* Optional precision upgrade (sprint tests only: jumps are timed, not measured off lines) */}
+          {!f.isJump && (<>
           <details className="rounded-sm border border-zinc-200 dark:border-zinc-800 px-2 py-1.5">
             <summary className="cursor-pointer text-zinc-500">
               Exact distances (optional){f.usePoles ? ': poles marked' : ''}
@@ -166,6 +167,7 @@ export function ProvenFlowPanel({ flow }: { flow: ProvenFlow | null }) {
               )}
             </div>
           </details>
+          </>)}
         </div>
       )}
 
@@ -253,6 +255,35 @@ export function ProvenFlowPanel({ flow }: { flow: ProvenFlow | null }) {
                       <td className="text-right">{st.flightMs != null ? `${st.flightMs} ms` : '—'}</td>
                       <td className="text-right">{st.lengthM != null ? `${st.lengthM.toFixed(2)} m` : '—'}</td>
                       <td className="text-right"><button onClick={() => f.seek(st.frame)} className="text-sky-500 cursor-pointer">Go</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {f.report.reps && f.report.reps.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-widest text-zinc-500">
+                {f.report.reps.length > 1 ? `Reps (${f.report.reps.length})` : 'Jump'} · {f.report.stepSource}
+              </span>
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="text-zinc-500 text-left">
+                    <th className="font-normal">#</th>
+                    <th className="font-normal text-right">Contact</th><th className="font-normal text-right">Flight</th>
+                    <th className="font-normal text-right">Height</th><th className="font-normal text-right">RSI</th><th />
+                  </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                  {f.report.reps.map((r) => (
+                    <tr key={r.n} className="border-t border-zinc-200 dark:border-zinc-800">
+                      <td>{r.n}</td>
+                      <td className="text-right">{r.contactMs != null ? `${r.contactMs.toFixed(0)} ms` : '—'}</td>
+                      <td className="text-right">{r.flightMs.toFixed(0)} ms</td>
+                      <td className="text-right">{r.heightCm.toFixed(1)} cm</td>
+                      <td className="text-right">{r.rsi != null ? r.rsi.toFixed(2) : '—'}</td>
+                      <td className="text-right"><button onClick={() => f.seek(r.frame)} className="text-sky-500 cursor-pointer">Go</button></td>
                     </tr>
                   ))}
                 </tbody>

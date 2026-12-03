@@ -8,11 +8,16 @@ export type CameraId = 'camA' | 'camB' | 'camJ';
 export const CAMERAS: Record<CameraId, { label: string; where: string }> = {
   camA: { label: 'Cam A', where: 'side-on at the 5-yd line (sees 0–10 yd)' },
   camB: { label: 'Cam B', where: 'side-on at the 20-yd line (sees 15–25 yd)' },
-  camJ: { label: 'Cam J', where: 'jump station camera' },
+  camJ: { label: 'Cam J', where: 'jump station camera, side-on (Chronojump mat for checks)' },
 };
+
+export type JumpKind = 'cmj' | 'drop' | 'hops' | 'broad';
 
 export interface BatteryTest {
   id: string;
+  /** sprint = SprintLab timing lines; jump = PROVEN jump engine (Kinemotion). */
+  kind: 'sprint' | 'jump';
+  jump?: JumpKind;
   name: string;
   short: string;
   camera: CameraId;
@@ -29,6 +34,7 @@ export interface BatteryTest {
 export const BATTERY: BatteryTest[] = [
   {
     id: 'start10',
+    kind: 'sprint',
     name: '40 yd · Start (0–10 yd)',
     short: 'Start 0–10',
     camera: 'camA',
@@ -44,6 +50,7 @@ export const BATTERY: BatteryTest[] = [
   },
   {
     id: 'fly20',
+    kind: 'sprint',
     name: 'Flying 20 · Max velocity (15–25 yd)',
     short: 'Flying 20',
     camera: 'camB',
@@ -57,6 +64,7 @@ export const BATTERY: BatteryTest[] = [
   },
   {
     id: 'accelDecel',
+    kind: 'sprint',
     name: '10-yd accel to decel (stop within 5)',
     short: 'Accel–Decel',
     camera: 'camB',
@@ -67,6 +75,7 @@ export const BATTERY: BatteryTest[] = [
   },
   {
     id: 'agility5105',
+    kind: 'sprint',
     name: '5-10-5 agility',
     short: '5-10-5',
     camera: 'camA',
@@ -76,14 +85,52 @@ export const BATTERY: BatteryTest[] = [
     available: false,
   },
   {
-    id: 'jumps',
-    name: 'Jumps: vertical, drop jump (12 in), hops, broad',
-    short: 'Jumps',
+    id: 'cmj',
+    kind: 'jump',
+    jump: 'cmj',
+    name: 'Vertical jump (countermovement)',
+    short: 'Vertical',
     camera: 'camJ',
     mode: 'static',
     lines: [0, 0],
-    measures: ['Jump height, contact time, RSI, rep count'],
-    available: false,
+    measures: ['Jump height from flight time', 'Countermovement and push-off times'],
+    available: true,
+  },
+  {
+    id: 'drop12',
+    kind: 'jump',
+    jump: 'drop',
+    name: 'Drop jump · 12 in box',
+    short: 'Drop jump',
+    camera: 'camJ',
+    mode: 'static',
+    lines: [0, 0],
+    measures: ['Ground contact time', 'Jump height from flight time', 'RSI (height ÷ contact time)'],
+    available: true,
+  },
+  {
+    id: 'hops',
+    kind: 'jump',
+    jump: 'hops',
+    name: 'Repeated hops · RSI',
+    short: 'Hops',
+    camera: 'camJ',
+    mode: 'static',
+    lines: [0, 0],
+    measures: ['Rep count', 'Contact time, height and RSI for every hop', 'Best and average RSI'],
+    available: true,
+  },
+  {
+    id: 'broad',
+    kind: 'jump',
+    jump: 'broad',
+    name: 'Broad jump',
+    short: 'Broad',
+    camera: 'camJ',
+    mode: 'static',
+    lines: [0, 0],
+    measures: ['Distance, toe at take-off to heel at landing', 'Flight time'],
+    available: true,
   },
 ];
 

@@ -58,7 +58,10 @@ class Track:
         if len(self.centres) < 2:
             return 0.0
         fs = sorted(self.centres)
-        return abs(self.centres[fs[-1]][0] - self.centres[fs[0]][0])
+        run = abs(self.centres[fs[-1]][0] - self.centres[fs[0]][0])
+        ys = [c[1] for c in self.centres.values()]
+        jump = max(ys) - min(ys)  # a jumper travels up and down, not along
+        return max(run, jump)
 
 
 def _dedupe(cents: list, persons: list, near: float) -> list:
@@ -158,7 +161,7 @@ def pick_athlete(per_frame: list[list[tuple[np.ndarray, np.ndarray]]], frame_w: 
     fs = sorted(athlete.centres)
     def moving_at(i: int) -> bool:
         j = min(len(fs) - 1, i + k)
-        return abs(athlete.centres[fs[j]][0] - athlete.centres[fs[i]][0]) > still * (fs[j] - fs[i] or 1)
+        return _dist(athlete.centres[fs[j]], athlete.centres[fs[i]]) > still * (fs[j] - fs[i] or 1)
     lo = next((i for i in range(len(fs)) if moving_at(i)), 0)
     hi = next((i for i in range(len(fs) - 1, -1, -1) if moving_at(max(0, i - k))), len(fs) - 1)
     fs = fs[lo:hi + 1]

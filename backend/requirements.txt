@@ -10,3 +10,5 @@ pytest-asyncio
 httpx
 # PROVEN: angle engine (your fork)
 sports2d @ git+https://github.com/jafar-pixel/sports2d.git
+# PROVEN: jump engine (Kinemotion algorithms, vendored in kinemotion_lite)
+scipy>=1.11

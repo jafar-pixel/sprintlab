@@ -69,3 +69,13 @@ def test_runner_passing_an_occluded_bystander_is_not_swapped():
     xs = [centre(*frames[f][c])[0] for f, c in enumerate(choice) if c is not None]
     assert len(xs) >= n - 2
     assert all(abs(x - (60 + 15 * f)) < 5 for f, x in enumerate(xs[:10]))
+
+
+def test_jumper_beats_a_bystander_standing_still():
+    W, n = 1280, 90
+    frames = []
+    for f in range(n):
+        lift = 120 * np.sin(np.pi * (f - 30) / 30) if 30 <= f < 60 else 0.0
+        frames.append([person(300, 400), person(800, 420 - lift)])
+    choice = pick_athlete(frames, W, 30)
+    assert sum(c == 1 for c in choice) >= n - 5

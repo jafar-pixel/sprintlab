@@ -246,6 +246,8 @@ export interface FlowReport {
   /** Every counted step in the measured zone. */
   steps: { n: number; foot: 'left' | 'right'; frame: number; contactMs: number; flightMs: number | null; lengthM: number | null }[];
   stepSource: string;
+  /** Jump tests: one row per rep (hops) or per jump. */
+  reps?: { n: number; frame: number; contactMs: number | null; flightMs: number; heightCm: number; rsi: number | null }[];
   /** Raw numbers for saving to the athlete record. */
   data: Record<string, number | null>;
 }

@@ -130,7 +130,15 @@ async def infer_video(file: UploadFile = File(...)):
             except Exception as e:  # noqa: BLE001
                 print(f"Sports2D angles skipped: {e}")
 
-            yield f"data: {json.dumps({'type': 'result', 'fps': fps, 'frame_width': width, 'frame_height': height, 'total_frames': len(frames_data), 'n_kpts': n_kpts, 'frames': frames_data, 'sports2d': s2d})}\n\n"
+            # PROVEN: jump engine (Kinemotion algorithms) on the same keypoints.
+            jumps = None
+            try:
+                from proven_jumps import jump_analysis
+                jumps = jump_analysis(frames_data, n_kpts, fps, height, width)
+            except Exception as e:  # noqa: BLE001
+                jumps = {'source': 'Kinemotion', 'error': str(e)}
+
+            yield f"data: {json.dumps({'type': 'result', 'fps': fps, 'frame_width': width, 'frame_height': height, 'total_frames': len(frames_data), 'n_kpts': n_kpts, 'frames': frames_data, 'sports2d': s2d, 'jumps': jumps})}\n\n"
 
         finally:
             os.unlink(tmp_path)

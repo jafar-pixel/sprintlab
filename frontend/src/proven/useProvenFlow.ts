@@ -12,6 +12,8 @@ import { getStation, saveStation, clearStation } from './stations';
 import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
+import { buildJumpReport, jumpReplayFrame } from './jumps';
+import type { JumpAnalysis } from './jumps';
 
 export type FlowPhase = 'setup' | 'analyzing' | 'report';
 
@@ -35,6 +37,7 @@ export interface FlowArgs {
   getKeypoints: (f: number) => KP[];
   metrics: SprintMetrics | null;
   sports2d: { angles: Record<string, (number | null)[]> } | null;
+  jumps: JumpAnalysis | null;
   contacts: GroundContactEvent[];
   proposedStart: number | null;
   setSprintStart: (m: SprintMarker | null) => void;
@@ -70,6 +73,9 @@ export function useProvenFlow(a: FlowArgs) {
   const log = (label: string, detail?: string) => setActions((l) => [...l, { label, detail }]);
 
   const test = testById(testId);
+  const isJump = test.kind === 'jump';
+  /** Jump tests are done once the jump engine has answered. */
+  const [jumpDone, setJumpDone] = useState(false);
   const zoneMeters = yardsToMeters(test.lines[1] - test.lines[0]);
   const heightM = parseHeight(heightText);
 
@@ -90,6 +96,7 @@ export function useProvenFlow(a: FlowArgs) {
       lastClip.current = clipKey;
       setPhase('setup');
       setPlaced(null);
+      setJumpDone(false);
       setFailure(null);
       setActions([]);
     }
@@ -133,11 +140,23 @@ export function useProvenFlow(a: FlowArgs) {
   // ── Kick-off ────────────────────────────────────────────────────────────
   const missing: string[] = [];
   if (!athlete.trim()) missing.push('athlete name');
-  if (!usePoles && !heightM) missing.push('athlete height');
+  // Sprints need a scale (poles or height); of the jumps only the broad jump does.
+  const needsHeight = isJump ? test.jump === 'broad' : !usePoles;
+  if (needsHeight && !heightM) missing.push('athlete height');
   if (!a.video) missing.push('a clip');
   const canStart = missing.length === 0 && test.available;
 
   const kickOff = useCallback(() => {
+    if (isJump) {
+      setJumpDone(false);
+      setFailure(null);
+      setPhase('analyzing');
+      setActions([]);
+      log('Test settings', `${test.name}: timed from flight and contact, no lines needed`);
+      log('Pose analysis started');
+      if (!a.poseEnabled) a.setPoseEnabled(true);
+      return;
+    }
     if (usePoles && station) a.completeCalibration(station.calibration);
     a.setSprintMode(test.mode);
     a.setReactionTimeEnabled(false); // PROVEN starts are self-started: time from first movement
@@ -152,14 +171,28 @@ export function useProvenFlow(a: FlowArgs) {
     log('Pose analysis started');
     if (!a.poseEnabled) a.setPoseEnabled(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, station, usePoles, test.mode, test.lines]);
+  }, [a, station, usePoles, test.mode, test.lines, isJump, test.name]);
 
   // ── Analysis done → AI sets scale, lines, direction, first movement ─────
   // Works from the raw pose, because SprintLab computes nothing until it has
   // a calibration — and without poles, the AI makes that calibration here.
   const poseReady = a.poseEnabled && a.poseStatus === 'ready' && a.poseFrameW > 0 && a.totalFrames > 1;
+  // Jump tests: the backend jump engine already measured everything.
   useEffect(() => {
-    if (phase !== 'analyzing' || !poseReady || placed || failure) return;
+    if (!isJump || phase !== 'analyzing' || !poseReady || jumpDone) return;
+    log('Pose analysis finished', `${a.totalFrames} frames, athlete tracked`);
+    log(a.jumps && !a.jumps.error ? 'Jump engine (Kinemotion) measured the jump' : 'Jump engine found nothing to measure',
+      a.jumps?.error ?? 'take-off, landing and contacts from the feet');
+    log('Replaying at ¼ speed');
+    setJumpDone(true);
+    setPhase('report');
+    a.seek(jumpReplayFrame(test, a.jumps));
+    a.play(0.25);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isJump, phase, poseReady, jumpDone, a.jumps]);
+
+  useEffect(() => {
+    if (isJump || phase !== 'analyzing' || !poseReady || placed || failure) return;
     const W = a.poseFrameW;
     const H = a.poseFrameH;
     const com = hipTrack(a.getKeypoints, a.totalFrames);
@@ -240,6 +273,12 @@ export function useProvenFlow(a: FlowArgs) {
 
   // ── Report (recomputes as SprintLab's contacts update) ──────────────────
   const report: FlowReport | null = useMemo(() => {
+    if (isJump) {
+      if (phase !== 'report' || !jumpDone) return null;
+      const r = buildJumpReport(test, athlete.trim(), a.fps, a.jumps, heightM);
+      r.data.heightM = heightM;
+      return r;
+    }
     if (phase !== 'report' || !a.metrics || !placed) return null;
     const r = buildReport({
       testId: test.id,
@@ -278,7 +317,7 @@ export function useProvenFlow(a: FlowArgs) {
     }
     r.data.heightM = heightM;
     return r;
-  }, [phase, a.metrics, a.contacts, a.fps, a.sports2d, placed, test, athlete, zoneMeters, heightText, heightM]);
+  }, [phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, placed, test, athlete, zoneMeters, heightText, heightM]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -313,7 +352,11 @@ export function useProvenFlow(a: FlowArgs) {
     report, failure, actions,
     scale: placed?.scale ?? null,
     seek: a.seek,
-    replay: () => { a.seek(Math.max(0, (placed?.firstMovement ?? 0) - 3)); a.play(0.25); },
+    replay: () => {
+      a.seek(isJump ? jumpReplayFrame(test, a.jumps) : Math.max(0, (placed?.firstMovement ?? 0) - 3));
+      a.play(0.25);
+    },
+    isJump,
     downloadReport,
     nextClip,
     hasVideo: !!a.video,
