@@ -1,5 +1,34 @@
 import { describe, it, expect } from 'vitest';
-import { detectDirection, findCrossing, contactFlags, buildReport } from '../analysis';
+import { detectDirection, findCrossing, contactFlags, buildReport, bodyScalePxPerMeter, parseHeight, LEG_TRUNK_FRACTION } from '../analysis';
+
+describe('parseHeight', () => {
+  it('reads common height formats', () => {
+    expect(parseHeight('70')).toBeCloseTo(1.778, 3);
+    expect(parseHeight(`5'10`)).toBeCloseTo(1.778, 3);
+    expect(parseHeight(`5' 10"`)).toBeCloseTo(1.778, 3);
+    expect(parseHeight('5-10')).toBeCloseTo(1.778, 3);
+    expect(parseHeight('178cm')).toBeCloseTo(1.78, 3);
+    expect(parseHeight('1.78m')).toBeCloseTo(1.78, 3);
+    expect(parseHeight('abc')).toBeNull();
+  });
+});
+
+describe('bodyScalePxPerMeter', () => {
+  it('recovers the scale from a side-on standing skeleton', () => {
+    const H = 1.8, ppm = 200; // 200 px per metre
+    const y = (frac: number) => 1000 - frac * H * ppm;
+    const kp = Array.from({ length: 17 }, () => ({ x: 500, y: 0, score: 0 }));
+    const set = (i: number, frac: number) => { kp[i] = { x: 500, y: y(frac), score: 0.9 }; };
+    set(5, 0.818); set(6, 0.818); set(11, 0.53); set(12, 0.53);
+    set(13, 0.285); set(14, 0.285); set(15, 0.039); set(16, 0.039);
+    const got = bodyScalePxPerMeter(() => kp, 30, H);
+    expect(got).toBeCloseTo(ppm, 3);
+    expect(LEG_TRUNK_FRACTION).toBeCloseTo(0.779, 3);
+  });
+  it('refuses without a valid height', () => {
+    expect(bodyScalePxPerMeter(() => [], 30, 0)).toBeNull();
+  });
+});
 import type { GroundContactEvent } from '../../components/dashboard/useSprintMetrics';
 
 const contact = (foot: 'left' | 'right', contactFrame: number, ct = 0.1, extra: Partial<GroundContactEvent> = {}): GroundContactEvent => ({
@@ -91,5 +120,20 @@ describe('buildReport', () => {
   it('flags low frame rate', () => {
     const r = buildReport({ ...baseInput, fps: 30, mode: 'flying', firstMovement: null });
     expect(r.flags.some((f) => f.message.includes('fps'))).toBe(true);
+  });
+});
+
+import { applyLimiters } from '../limiters';
+describe('applyLimiters (database metric_rule)', () => {
+  it('flags a vertical shin and short first step on the start', () => {
+    const r = applyLimiters('static', { firstTouchdownShin: 67, firstTouchdownTorso: 45, firstStepLength: 0.8 });
+    const by = (l: string) => r.find((x) => x.label === l)!;
+    expect(by('Shin angle').hit).toBe(true);   // > 55
+    expect(by('Torso angle').hit).toBe(false); // not > 55
+    expect(by('First step length').hit).toBe(true); // < 0.9
+  });
+  it('checks max-velocity rules in the fly zone', () => {
+    const r = applyLimiters('flying', { zoneContactMs: 120, zoneTorso: 80, zoneStepFreq: 4.4 });
+    expect(r.filter((x) => x.hit).map((x) => x.label)).toEqual(['Contact time']);
   });
 });

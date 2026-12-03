@@ -1,17 +1,21 @@
 // PROVEN Flow: drives SprintLab's own controls so the coach doesn't have to.
-// Setup → Kick-off → Analyzing → Measurements → Report.
+// Coach: athlete + test → load clip → Start analysis → review flags → save.
+// AI: calibration, pose analysis, start/finish lines, direction, first
+// movement, measurements and the report.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalibrationData } from '../components/dashboard/viewport/CalibrationAndMeasurements/CalibrationOverlay';
 import type { SprintMetrics, GroundContactEvent } from '../components/dashboard/useSprintMetrics';
 import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/PoseOverlay';
-import { BATTERY, testById, yardsToMeters } from './battery';
+import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
 import type { StationProfile } from './stations';
-import { buildReport, detectDirection } from './analysis';
-import type { Dir, FlowReport } from './analysis';
+import { bodyScalePxPerMeter, buildReport, detectDirection, firstMovementFrame, hipTrack, parseHeight } from './analysis';
+import type { Dir, Flag, FlowReport } from './analysis';
 
 export type FlowPhase = 'setup' | 'analyzing' | 'report';
+
+interface KP { x: number; y: number; score: number }
 
 export interface FlowArgs {
   video: { width: number; height: number; title: string } | null;
@@ -27,6 +31,8 @@ export interface FlowArgs {
   poseFrameW: number;
   poseFrameH: number;
   fps: number;
+  totalFrames: number;
+  getKeypoints: (f: number) => KP[];
   metrics: SprintMetrics | null;
   contacts: GroundContactEvent[];
   proposedStart: number | null;
@@ -38,21 +44,30 @@ export interface FlowArgs {
   setReactionTimeEnabled: (v: boolean) => void;
   setSprintDirection: (d: Dir) => void;
   seek: (frame: number) => void;
+  play: (rate: number) => void;
+}
+
+interface Placed {
+  startX: number; // pose px
+  finishX: number;
+  scale: 'poles' | 'body';
+  firstMovement: number | null;
+  dir: Dir;
 }
 
 export function useProvenFlow(a: FlowArgs) {
-  const [open, setOpen] = useState(true);
   const [phase, setPhase] = useState<FlowPhase>('setup');
   const [athlete, setAthlete] = useState('');
+  const [heightText, setHeightText] = useState('');
   const [testId, setTestId] = useState(BATTERY[0].id);
   const [stationVersion, setStationVersion] = useState(0);
   const [markingStation, setMarkingStation] = useState(false);
-  const [firstMovement, setFirstMovement] = useState<number | null>(null);
-  const [dir, setDir] = useState<Dir>('ltr');
-  const [measured, setMeasured] = useState(false);
+  const [placed, setPlaced] = useState<Placed | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const test = testById(testId);
   const zoneMeters = yardsToMeters(test.lines[1] - test.lines[0]);
+  const heightM = parseHeight(heightText);
 
   const station: StationProfile | null = useMemo(
     () => getStation(test.camera, test.lines),
@@ -61,6 +76,7 @@ export function useProvenFlow(a: FlowArgs) {
   );
   const stationMatchesVideo =
     !!station && !!a.video && station.videoW === a.video.width && station.videoH === a.video.height;
+  const usePoles = stationMatchesVideo;
 
   // A new clip resets the run (SprintLab resets its own state on load too).
   const clipKey = a.video ? `${a.video.title}:${a.video.width}x${a.video.height}` : '';
@@ -69,12 +85,12 @@ export function useProvenFlow(a: FlowArgs) {
     if (clipKey !== lastClip.current) {
       lastClip.current = clipKey;
       setPhase('setup');
-      setMeasured(false);
-      setFirstMovement(null);
+      setPlaced(null);
+      setFailure(null);
     }
   }, [clipKey]);
 
-  // ── Step 1: station setup, once per camera per session ─────────────────
+  // ── Optional: mark the poles once per camera for exact distances ───────
   const markStation = useCallback(() => {
     setMarkingStation(true);
     a.startCalibration();
@@ -99,7 +115,6 @@ export function useProvenFlow(a: FlowArgs) {
 
   useEffect(() => {
     if (markingStation && !a.calibrating && !a.calibration) {
-      // Coach cancelled the marking.
       const t = setTimeout(() => setMarkingStation(false), 0);
       return () => clearTimeout(t);
     }
@@ -110,66 +125,127 @@ export function useProvenFlow(a: FlowArgs) {
     setStationVersion((v) => v + 1);
   }, [test.camera, test.lines]);
 
-  // ── Step 2: kick-off ────────────────────────────────────────────────────
-  const canStart = !!a.video && stationMatchesVideo && test.available && athlete.trim().length > 0;
+  // ── Kick-off ────────────────────────────────────────────────────────────
+  const missing: string[] = [];
+  if (!athlete.trim()) missing.push('athlete name');
+  if (!usePoles && !heightM) missing.push('athlete height');
+  if (!a.video) missing.push('a clip');
+  const canStart = missing.length === 0 && test.available;
 
   const kickOff = useCallback(() => {
-    if (!station) return;
-    a.completeCalibration(station.calibration);
+    if (usePoles && station) a.completeCalibration(station.calibration);
     a.setSprintMode(test.mode);
     a.setReactionTimeEnabled(false); // PROVEN starts are self-started: time from first movement
     a.setSprintStart(null);
     a.setSprintFinish(null);
-    setMeasured(false);
-    setFirstMovement(null);
+    setPlaced(null);
+    setFailure(null);
     setPhase('analyzing');
     if (!a.poseEnabled) a.setPoseEnabled(true);
-  }, [a, station, test.mode]);
+  }, [a, station, usePoles, test.mode]);
 
-  // ── Steps 3–4: analysis finished → place lines, direction, first movement ─
-  const poseReady = a.poseEnabled && a.poseStatus === 'ready' && !!a.metrics && a.poseFrameW > 0;
+  // ── Analysis done → AI sets scale, lines, direction, first movement ─────
+  // Works from the raw pose, because SprintLab computes nothing until it has
+  // a calibration — and without poles, the AI makes that calibration here.
+  const poseReady = a.poseEnabled && a.poseStatus === 'ready' && a.poseFrameW > 0 && a.totalFrames > 1;
   useEffect(() => {
-    if (phase !== 'analyzing' || !poseReady || measured || !station || !a.metrics) return;
-    const d = detectDirection(a.metrics.com) ?? 'ltr';
-    setDir(d);
+    if (phase !== 'analyzing' || !poseReady || placed || failure) return;
+    const W = a.poseFrameW;
+    const H = a.poseFrameH;
+    const com = hipTrack(a.getKeypoints, a.totalFrames);
+    const d: Dir = detectDirection(com) ?? 'ltr';
+    const sign = d === 'ltr' ? 1 : -1;
+    const fm = test.mode === 'static' ? firstMovementFrame(com, W) : null;
+
+    let startX: number;
+    let finishX: number;
+    let hipY: number;
+    let scale: 'poles' | 'body';
+
+    if (usePoles && station) {
+      startX = station.calibration.lineStart.x * W;
+      finishX = station.calibration.lineEnd.x * W;
+      hipY = station.calibration.lineStart.y * H;
+      scale = 'poles';
+    } else {
+      const ppm = heightM ? bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM) : null;
+      if (!ppm) {
+        setFailure('Could not size the athlete from this clip (body not clearly visible). Mark the poles instead.');
+        setPhase('report');
+        return;
+      }
+      const zonePx = zoneMeters * ppm;
+      if (test.mode === 'static') {
+        // Start line at the athlete's hips when they first move; finish one zone ahead.
+        const f0 = fm ?? 0;
+        const p = com[f0] ?? com.find((c) => c.x !== 0 || c.y !== 0) ?? { x: W / 2, y: H / 2 };
+        startX = p.x;
+        hipY = p.y;
+      } else {
+        // Fixed station: the camera sits on the zone's middle yard line,
+        // so the frame centre is the middle of the fly zone.
+        startX = W / 2 - (sign * zonePx) / 2;
+        const mid = com[Math.floor(com.length / 2)];
+        hipY = mid && (mid.x || mid.y) ? mid.y : H / 2;
+      }
+      finishX = startX + sign * zonePx;
+      scale = 'body';
+      // Calibration for SprintLab: a horizontal line between the two lines.
+      const dxNorm = Math.abs(finishX - startX) / H; // SprintLab's normalised units
+      a.completeCalibration({
+        pixelsPerMeter: dxNorm / zoneMeters,
+        lineStart: { x: startX / W, y: hipY / H },
+        lineEnd: { x: finishX / W, y: hipY / H },
+        realMeters: zoneMeters,
+        aspectRatio: W / H,
+        lineAngleDeg: 0,
+      });
+    }
+
     a.setSprintDirection(d);
-    const { lineStart, lineEnd } = station.calibration;
-    const startSite = { x: lineStart.x * a.poseFrameW, y: lineStart.y * a.poseFrameH };
-    const finishSite = { x: lineEnd.x * a.poseFrameW, y: lineEnd.y * a.poseFrameH };
-    const fm = test.mode === 'static' ? a.proposedStart : null;
-    a.setSprintStart({ frame: fm ?? 0, site: startSite });
-    a.setSprintFinish({ frame: fm ?? 0, site: finishSite });
+    a.setSprintStart({ frame: fm ?? 0, site: { x: startX, y: hipY } });
+    a.setSprintFinish({ frame: fm ?? 0, site: { x: finishX, y: hipY } });
     if (test.mode === 'static' && fm !== null) {
       a.setStartFrame(fm);
       a.setConfirmedStart(fm);
     }
-    setFirstMovement(fm);
-    setMeasured(true);
+    setPlaced({ startX, finishX, scale, firstMovement: fm, dir: d });
     setPhase('report');
-  }, [phase, poseReady, measured, station, a, test.mode]);
+    // AI review: replay the run in slow motion from first movement.
+    a.seek(Math.max(0, (fm ?? 0) - 3));
+    a.play(0.25);
+  }, [phase, poseReady, placed, failure, station, usePoles, heightM, zoneMeters, a, test.mode]);
 
-  // ── Step 5: report (recomputed as SprintLab's contacts update) ──────────
+  // ── Report (recomputes as SprintLab's contacts update) ──────────────────
   const report: FlowReport | null = useMemo(() => {
-    if (phase !== 'report' || !a.metrics || !station) return null;
-    const { lineStart, lineEnd } = station.calibration;
-    return buildReport({
+    if (phase !== 'report' || !a.metrics || !placed) return null;
+    const r = buildReport({
       testId: test.id,
       testName: test.name,
       athlete: athlete.trim(),
       mode: test.mode,
       zoneMeters,
       fps: a.fps,
-      dir,
+      dir: placed.dir,
       com: a.metrics.com,
       comX: a.metrics.comSeries.x,
       contacts: a.contacts,
-      startLineX: lineStart.x * a.poseFrameW,
-      finishLineX: lineEnd.x * a.poseFrameW,
-      firstMovement,
+      startLineX: placed.startX,
+      finishLineX: placed.finishX,
+      firstMovement: placed.firstMovement,
       shin: { left: a.metrics.leftShin.angle, right: a.metrics.rightShin.angle },
       torso: a.metrics.torso.angle,
     });
-  }, [phase, a.metrics, a.contacts, a.fps, a.poseFrameW, station, test, athlete, zoneMeters, dir, firstMovement]);
+    if (placed.scale === 'body') {
+      const note: Flag = {
+        level: 'check',
+        message: `Distances scaled from the athlete's height (${heightText.trim()}). Expect a few percent error; mark the poles once for exact distances.`,
+      };
+      r.flags.unshift(note);
+    }
+    r.data.heightM = heightM;
+    return r;
+  }, [phase, a.metrics, a.contacts, a.fps, placed, test, athlete, zoneMeters, heightText, heightM]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -191,16 +267,20 @@ export function useProvenFlow(a: FlowArgs) {
   }, [a]);
 
   return {
-    open, setOpen,
     phase,
     athlete, setAthlete,
+    heightText, setHeightText, heightM,
     test, testId, setTestId,
     zoneMeters,
-    station, stationMatchesVideo, markingStation, markStation, resetStation,
-    canStart, kickOff,
+    yardM: YARD_M,
+    station, stationMatchesVideo, usePoles, markingStation, markStation, resetStation,
+    canStart, missing, kickOff,
     posePct: a.posePct,
-    report,
+    poseError: a.poseStatus === 'error',
+    report, failure,
+    scale: placed?.scale ?? null,
     seek: a.seek,
+    replay: () => { a.seek(Math.max(0, (placed?.firstMovement ?? 0) - 3)); a.play(0.25); },
     downloadReport,
     nextClip,
     hasVideo: !!a.video,

@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Viewport } from '../dashboard/viewport/Viewport';
 import { Telemetry } from '../dashboard/telemetry/Telemetry';
+import { ProvenSection } from '../../proven/ProvenSection';
 import { StatusProvider } from '../dashboard/viewport/StatusBar/StatusContext';
 import { VideoProvider } from '../dashboard/VideoContext';
 import { PoseProvider } from '../dashboard/PoseContext';
@@ -19,7 +20,7 @@ import {
 
 const TELEMETRY_MIN = 350; // px
 const TELEMETRY_MAX = 480; // px
-const TELEMETRY_DEFAULT = 350; // px
+const TELEMETRY_DEFAULT = 380; // px
 const COLLAPSED_WIDTH = 20; // px — slim strip
 
 export const Dashboard = () => {
@@ -42,7 +43,7 @@ export const Dashboard = () => {
 
 // Inner component — needs to be inside all providers so hooks work
 const DashboardInner = () => {
-  const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(true); // PROVEN: open by default (holds the Flow)
   const [telemetryWidth, setTelemetryWidth] = useState(TELEMETRY_DEFAULT);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -142,6 +143,8 @@ const DashboardInner = () => {
                     </Tooltip>
                   </div>
                 </div>
+                {/* PROVEN Assessment Flow: its own panel, above telemetry */}
+                <ProvenSection />
                 {/* Content */}
                 <div className="flex-1 min-h-0 overflow-hidden">
                   <Telemetry />

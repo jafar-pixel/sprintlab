@@ -1,4 +1,5 @@
 import { Scissors } from 'lucide-react';
+import { PROVEN_AI_CONTROLS } from '../../../proven/config';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { CalibrationData } from './CalibrationAndMeasurements/CalibrationOverlay';
 import type { LandmarkerStatus } from './PoseEngine/usePoseLandmarker';
@@ -136,15 +137,15 @@ export function ControlPanel({
             disabled={disabled}
           />
 
-          {/* Sprint start / first-movement proposal */}
-          <div className={dim(['calibrate', 'measure'])}>
+          {/* Sprint start / first-movement proposal (AI confirms it in PROVEN mode) */}
+          {!PROVEN_AI_CONTROLS && <div className={dim(['calibrate', 'measure'])}>
             <SprintStartRow
               startFrame={startFrame}
               proposedStartFrame={proposedStartFrame}
               onSetStartFrame={onSetStartFrame}
               onClearStartFrame={onClearStartFrame}
             />
-          </div>
+          </div>}
 
           {/* Readouts */}
           <div className="ReadoutsRow flex justify-between items-center px-4 py-0.5">
@@ -166,8 +167,8 @@ export function ControlPanel({
 
           <div className="mx-4 border-t border-zinc-400 dark:border-zinc-600/60" />
 
-          {/* Transport — always visible (playback is stage-agnostic) */}
-          <div className="ControlInputSection flex items-center px-4 py-1 gap-2 flex-wrap">
+          {/* Transport — in PROVEN mode the AI plays the clip back (see Flow panel) */}
+          {!PROVEN_AI_CONTROLS && <div className="ControlInputSection flex items-center px-4 py-1 gap-2 flex-wrap">
             <PlaybackControls
               currentFrame={currentFrame}
               totalFrames={totalFrames}
@@ -181,6 +182,7 @@ export function ControlPanel({
               disabled={disabled}
             />
 
+            {!PROVEN_AI_CONTROLS && (<>
             <Separator />
 
             {/* Calibrate group */}
@@ -238,7 +240,8 @@ export function ControlPanel({
                 onClearCoMEvents={onClearCoMEvents}
               />
             </div>
-          </div>
+            </>)}
+          </div>}
         </div>
       </div>
     </TooltipProvider>

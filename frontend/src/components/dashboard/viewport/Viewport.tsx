@@ -45,7 +45,8 @@ import { useCoM } from '../../../hooks/useCoM';
 import { useTrimCrop } from '../../../hooks/useTrimCrop';
 // ── PROVEN Assessment Flow ───────────────────────────────────────────────────
 import { useProvenFlow } from '../../../proven/useProvenFlow';
-import { ProvenFlowPanel } from '../../../proven/ProvenFlowPanel';
+import { flowStore } from '../../../proven/flowStore';
+import { PROVEN_AI_CONTROLS } from '../../../proven/config';
 
 export const Viewport = () => {
   const sectionHeights = { header: '1.25rem' };
@@ -221,6 +222,8 @@ export const Viewport = () => {
     poseFrameW,
     poseFrameH,
     fps,
+    totalFrames,
+    getKeypoints,
     metrics: sprint.metricsWithMerged,
     contacts: sprint.mergedContacts,
     proposedStart: proposedSprintStartFrame,
@@ -232,7 +235,10 @@ export const Viewport = () => {
     setReactionTimeEnabled: ctxSetReactionTimeEnabled,
     setSprintDirection: ctxSetSprintDirection,
     seek: (frame: number) => { video.setPlaying(false); video.seekToFrame(frame, totalFrames); },
+    play: (rate: number) => { video.setPlaybackRate(rate); video.setPlaying(true); },
   });
+  // Hand the flow to its panel in the Telemetry sidebar.
+  useEffect(() => { flowStore.set(provenFlow); });
 
   // ── Publish to UIContext ──────────────────────────────────────────────
   const { setCompletion, setHasVideo, setStage, stage } = useUI();
@@ -617,7 +623,6 @@ export const Viewport = () => {
         onPointerUp={zoom.onPointerUp}
         onPointerCancel={zoom.onPointerUp}
       >
-        <ProvenFlowPanel flow={provenFlow} />
         {video.videoMeta ? (
           <>
             {viewMode !== 'video' && viewMode !== 'analytics' && (
@@ -952,7 +957,7 @@ export const Viewport = () => {
       <input ref={video.fileInputRef} type="file" accept="video/*" className="hidden" onChange={video.handleFileChange} />
 
       <div className="shrink-0 shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_-2px_8px_rgba(0,0,0,0.3)]">
-        <StageBar />
+        {!PROVEN_AI_CONTROLS && <StageBar />}
         <ControlPanel
           stage={stage}
           currentFrame={video.currentFrame}

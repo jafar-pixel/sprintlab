@@ -3,6 +3,8 @@
 // CoMTab timing math so the report matches what the telemetry panel shows.
 
 import type { GroundContactEvent } from '../components/dashboard/useSprintMetrics';
+import { applyLimiters } from './limiters';
+import type { LimiterResult } from './limiters';
 
 export type Dir = 'ltr' | 'rtl';
 
@@ -52,6 +54,100 @@ export function interp(series: number[], frac: number): number {
   const hi = Math.min(lo + 1, series.length - 1);
   const t = frac - lo;
   return (series[lo] ?? 0) * (1 - t) + (series[hi] ?? 0) * t;
+}
+
+interface KP { x: number; y: number; score: number }
+
+/** Shank + thigh + trunk as a share of standing height (Drillis & Contini
+ *  segment proportions: knee 0.285 H, ankle 0.039 H, hip 0.530 H, shoulder 0.818 H). */
+export const LEG_TRUNK_FRACTION = (0.285 - 0.039) + (0.530 - 0.285) + (0.818 - 0.530);
+
+/**
+ * Pixels per metre from the athlete's own body, for a side-on camera.
+ * A segment seen side-on can only look shorter than it is (never longer),
+ * so a high percentile of each segment's length across the clip is used.
+ * COCO-WholeBody indices: 5/6 shoulders, 11/12 hips, 13/14 knees, 15/16 ankles.
+ */
+export function bodyScalePxPerMeter(
+  getKeypoints: (f: number) => KP[],
+  nFrames: number,
+  heightM: number,
+  minScore = 0.5,
+): number | null {
+  if (!(heightM > 0.8 && heightM < 2.5) || nFrames < 3) return null;
+  const shank: number[] = [];
+  const thigh: number[] = [];
+  const trunk: number[] = [];
+  const ok = (p?: KP) => !!p && p.score >= minScore;
+  const d = (a: KP, b: KP) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (let f = 0; f < nFrames; f++) {
+    const k = getKeypoints(f);
+    if (!k || k.length < 17) continue;
+    for (const [hip, knee, ankle] of [[11, 13, 15], [12, 14, 16]] as const) {
+      if (ok(k[knee]) && ok(k[ankle])) shank.push(d(k[knee], k[ankle]));
+      if (ok(k[hip]) && ok(k[knee])) thigh.push(d(k[hip], k[knee]));
+    }
+    if (ok(k[5]) && ok(k[6]) && ok(k[11]) && ok(k[12])) {
+      const sh = { x: (k[5].x + k[6].x) / 2, y: (k[5].y + k[6].y) / 2, score: 1 };
+      const hp = { x: (k[11].x + k[12].x) / 2, y: (k[11].y + k[12].y) / 2, score: 1 };
+      trunk.push(d(sh, hp));
+    }
+  }
+  if (shank.length < 5 || thigh.length < 5 || trunk.length < 5) return null;
+  const p90 = (a: number[]) => {
+    const s = [...a].sort((x, y) => x - y);
+    return s[Math.min(s.length - 1, Math.floor(s.length * 0.9))];
+  };
+  const sumPx = p90(shank) + p90(thigh) + p90(trunk);
+  return sumPx / (LEG_TRUNK_FRACTION * heightM);
+}
+
+/**
+ * Hip-midpoint track straight from the pose (same rule as SprintLab's CoM:
+ * both hips at score ≥ 0.35, else 0,0). Available before any calibration.
+ */
+export function hipTrack(getKeypoints: (f: number) => KP[], nFrames: number, minScore = 0.35): P[] {
+  const out: P[] = [];
+  for (let f = 0; f < nFrames; f++) {
+    const k = getKeypoints(f);
+    const l = k?.[11];
+    const r = k?.[12];
+    out.push(l && r && l.score >= minScore && r.score >= minScore
+      ? { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2 }
+      : { x: 0, y: 0 });
+  }
+  return out;
+}
+
+/** First movement: hips move more than 1% of the frame width from where they
+ *  start (SprintLab's own proposal rule, using the first frame with a pose). */
+export function firstMovementFrame(track: P[], frameW: number): number | null {
+  const i0 = track.findIndex(valid);
+  if (i0 < 0) return null;
+  const thr = frameW > 0 ? frameW * 0.01 : 5;
+  for (let fi = i0 + 1; fi < track.length; fi++) {
+    if (valid(track[fi]) && Math.abs(track[fi].x - track[i0].x) > thr) return fi;
+  }
+  return null;
+}
+
+/** Parse 70, 70in, 5'10, 5' 10", 5-10, 178cm, 1.78m → metres. */
+export function parseHeight(s: string): number | null {
+  const t = s.trim().toLowerCase();
+  if (!t) return null;
+  let m = t.match(/^(\d)\s*['’\- ]\s*(\d{1,2}(?:\.\d+)?)\s*(?:"|”|in)?$/);
+  if (m) return (+m[1] * 12 + +m[2]) * 0.0254;
+  m = t.match(/^(\d+(?:\.\d+)?)\s*cm$/);
+  if (m) return +m[1] / 100;
+  m = t.match(/^(\d(?:\.\d+)?)\s*m$/);
+  if (m) return +m[1];
+  m = t.match(/^(\d+(?:\.\d+)?)\s*(?:in|")?$/);
+  if (m) {
+    const v = +m[1];
+    if (v >= 36 && v <= 96) return v * 0.0254; // inches
+    if (v >= 100 && v <= 230) return v / 100; // cm
+  }
+  return null;
 }
 
 export type FlagLevel = 'check' | 'error';
@@ -145,6 +241,8 @@ export interface FlowReport {
   direction: Dir;
   metrics: Metric[];
   flags: Flag[];
+  /** Limiter rules from the PROVEN database, applied to this rep. */
+  limiters: LimiterResult[];
   /** Raw numbers for saving to the athlete record. */
   data: Record<string, number | null>;
 }
@@ -180,7 +278,7 @@ export function buildReport(r: ReportInput): FlowReport {
   if (r.mode === 'static') {
     if (r.firstMovement === null) {
       flags.push({ level: 'error', message: 'First movement not detected.' });
-      return { ...base(r), metrics, flags, data };
+      return { ...base(r), metrics, flags, data, limiters: [] };
     }
     f0 = r.firstMovement;
     const cross = findCrossing(r.com, r.finishLineX, r.dir, f0);
@@ -206,7 +304,7 @@ export function buildReport(r: ReportInput): FlowReport {
         level: 'error',
         message: entry === null ? 'Hips never reach the entry line.' : 'Hips never reach the exit line.',
       });
-      return { ...base(r), metrics, flags, data };
+      return { ...base(r), metrics, flags, data, limiters: [] };
     }
     f0 = entry;
     f1 = exit;
@@ -258,7 +356,25 @@ export function buildReport(r: ReportInput): FlowReport {
 
   flags.push(...contactFlags(r.contacts, r.fps, f0, f1, r.mode === 'static' ? 0.4 : 0.3));
 
-  return { ...base(r), metrics, flags, data };
+  // Torso angle averaged over the zone (max-velocity posture).
+  let zoneTorso: number | null = null;
+  if (r.mode === 'flying') {
+    const a = Math.max(0, Math.floor(f0));
+    const b = Math.min(r.torso.length - 1, Math.ceil(f1));
+    const vals = r.torso.slice(a, b + 1).filter((v) => Number.isFinite(v));
+    zoneTorso = vals.length ? mean(vals) : null;
+    data.zoneTorso = zoneTorso;
+  }
+  const limiters = applyLimiters(r.mode, {
+    firstTouchdownTorso: data.firstTorsoAngle ?? null,
+    firstTouchdownShin: data.firstShinAngle ?? null,
+    firstStepLength: data.firstStepLength ?? null,
+    zoneContactMs: data.avgContact != null ? data.avgContact * 1000 : null,
+    zoneTorso,
+    zoneStepFreq: data.avgStepFreq ?? null,
+  });
+
+  return { ...base(r), metrics, flags, data, limiters };
 }
 
 function base(r: ReportInput) {
