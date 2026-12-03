@@ -25,7 +25,7 @@ button,input,select{font:inherit;color:inherit}
 .num{font-family:Orbitron,"Space Grotesk",monospace;font-variant-numeric:tabular-nums}
 header{display:flex;align-items:center;gap:18px;padding:14px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px}
-.logo b{font-family:Michroma,sans-serif;font-size:18px;letter-spacing:.12em;color:#fff}
+.logo b{font-family:Sora,Inter,sans-serif;font-weight:800;font-style:italic;font-size:20px;letter-spacing:-.01em;color:#fff}.logo b i{color:#FF7A00;margin-right:2px}.logo .pmark{display:block}
 .logo span{color:var(--cy);font-size:22px;line-height:1}
 .assess{border:1px solid var(--line);padding:10px;margin:0 0 12px;background:linear-gradient(160deg,rgba(255,122,0,.07),rgba(45,123,255,.07) 70%,transparent)}
 .assess .who{font:600 17px "Space Grotesk",Inter,sans-serif;color:#fff}
@@ -130,7 +130,7 @@ input[type=range]{width:100%;accent-color:var(--or);height:32px}
 </head>
 <body>
 <header>
-  <div class="logo"><span>✚</span><b>PROVEN</b><span class="mi" style="color:var(--cy)">Sprinter bio-diagnostic · Muscle × Drill</span></div>
+  <div class="logo"><svg class="pmark" height="26" xmlns="http://www.w3.org/2000/svg" viewBox="30 104 476 306"><defs><filter id="pg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><polygon points="168,112 250,112 116,404 34,404" fill="#FF7A00"/><path d="M276 112 H404 C470 112 502 152 488 208 C472 270 418 306 336 308 L302 308 L256 404 H128 C200 338 300 292 384 270 C424 258 436 214 410 192 C402 185 392 183 380 183 H246 Z" fill="#FFFFFF"/><path d="M152 384 C205 326 255 296 310 282 C360 270 392 252 404 214" fill="none" stroke="#2D9BFF" stroke-width="7" stroke-linecap="round" filter="url(#pg)"/><g fill="#EAF5FF" stroke="#2D9BFF" stroke-width="5" filter="url(#pg)"><circle cx="164" cy="371" r="6"/><circle cx="222" cy="329" r="10"/><circle cx="310" cy="282" r="8"/><circle cx="370" cy="261" r="8"/><circle cx="404" cy="214" r="15"/></g></svg><b><i>/</i>PROVEN</b><span class="mi" style="color:var(--cy)">Sprinter bio-diagnostic · Muscle × Drill</span></div>
   <nav class="flow mi" aria-label="Where this sits"><a href="/" style="color:inherit;text-decoration:none" title="Back to the assessment">‹ Assessment</a><b>›</b><span class="here">Bio-diagnostic</span><b>›</b><span>Fitness</span></nav>
   <div class="status">
     <span class="mi"><span class="dot"></span>System online</span>

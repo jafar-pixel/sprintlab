@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ProvenMonogram, ProvenWordmark } from '../proven/brand/ProvenLogo';
+import { ProvenLockup, ProvenMark, ProvenWordmark } from '../proven/brand/ProvenLogo';
 import { signIn, signOut, useMe } from './api';
 import type { Me, Video } from './api';
 import { Compare } from './Compare';
@@ -21,7 +21,7 @@ function Shell({ children, me, right }: { children: React.ReactNode; me?: Me; ri
   return (
     <div className="min-h-dvh bg-black text-zinc-100 flex flex-col">
       <header className="sticky top-0 z-10 flex items-center gap-2 px-4 h-14 bg-black/85 backdrop-blur border-b border-zinc-900">
-        <ProvenMonogram size={26} />
+        <ProvenMark size={26} />
         <ProvenWordmark height={15} />
         {me && <span className="ml-1 text-[11px] text-zinc-500 truncate">{me.athlete ? `${me.athlete.first_name} ${me.athlete.last_name}` : me.name}</span>}
         <div className="ml-auto">{right}</div>
@@ -77,7 +77,8 @@ function SignIn({ error }: { error: string | null }) {
   return (
     <div className="flex-1 grid place-items-center p-5">
       <Card className="w-full max-w-sm flex flex-col gap-3 p-5">
-        <div className="text-lg font-bold">Sign in to PROVEN</div>
+        <div className="flex justify-center py-2"><ProvenLockup height={44} /></div>
+        <div className="text-lg font-bold">Sign in</div>
         <div className="text-xs text-zinc-500">Athletes, parents and coaches use the same PROVEN account.</div>
         <label className="flex flex-col gap-1"><Label>Email</Label>
           <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
