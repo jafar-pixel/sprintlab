@@ -19,7 +19,7 @@ RUN npx vite build \
 # ---------- 2. pose engine + web server ----------
 FROM python:3.12-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git libglib2.0-0 libgl1 libxcb1 libsm6 libxext6 libxrender1 \
+ && apt-get install -y --no-install-recommends git ffmpeg libglib2.0-0 libgl1 libxcb1 libsm6 libxext6 libxrender1 \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend
 COPY backend/requirements.txt .

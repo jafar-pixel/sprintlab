@@ -1,7 +1,13 @@
-// PROVEN control bar: Play/Pause, Stop and Record.
+// PROVEN control bar: Play/Pause, Stop, Trim & crop, and the camera recorder.
 // Everything else (calibration, pose, lines, measuring) is run by the AI Flow.
+//
+// Recorder: a large live view over the video for framing, a choice of
+// camera and mode (high frame rate or HD), and after recording the clip is
+// re-timed on the PROVEN server to a constant frame rate (browser
+// recordings have none, which would make every measured time wrong), then
+// loaded so the AI starts on it.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, Square, Circle, Video, VideoOff, Scissors } from 'lucide-react';
+import { Play, Pause, Square, Circle, Video, VideoOff, Scissors, Loader2 } from 'lucide-react';
 
 interface Props {
   isPlaying: boolean;
@@ -13,24 +19,49 @@ interface Props {
   trimCropOpen: boolean;
 }
 
-type CamState = 'off' | 'live' | 'recording';
+type CamState = 'off' | 'opening' | 'live' | 'recording' | 'processing';
+
+type Mode = 'speed' | 'hd' | 'fhd';
+const MODES: Record<Mode, { label: string; video: MediaTrackConstraints }> = {
+  // High frame rate first: contact times need it. Lower resolution lets
+  // most cameras reach their fastest mode.
+  speed: { label: 'Max fps', video: { frameRate: { ideal: 240 }, width: { ideal: 640 }, height: { ideal: 480 } } },
+  hd: { label: 'HD 720p', video: { frameRate: { ideal: 120 }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+  fhd: { label: 'HD 1080p', video: { frameRate: { ideal: 60 }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+};
+
+const MAX_SECONDS = 60;
+const BACKEND = (import.meta as unknown as { env: { VITE_POSE_BACKEND_URL?: string } }).env?.VITE_POSE_BACKEND_URL ?? 'http://localhost:8000';
 
 function pickMime(): string {
-  const options = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const options = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=avc1', 'video/mp4'];
   for (const m of options) if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) return m;
   return '';
 }
 
+function cameraError(e: unknown): string {
+  const name = e instanceof DOMException ? e.name : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError')
+    return 'Camera blocked. Allow camera access for this page in Chrome (lock icon by the address).';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera found. Plug it in and press Camera again.';
+  if (name === 'NotReadableError' || name === 'AbortError') return 'Camera is busy in another app. Close it there and try again.';
+  if (!navigator.mediaDevices?.getUserMedia) return 'Camera needs the secure (https) PROVEN address.';
+  return e instanceof Error ? e.message : 'Camera not available';
+}
+
 const btn =
   'flex items-center gap-1.5 h-8 px-3 rounded-sm border text-xs uppercase tracking-widest transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const SELECT = 'h-8 px-2 rounded-sm bg-zinc-950 border border-zinc-700 text-xs text-zinc-200';
 
 export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, hasVideo, onTrimCrop, trimCropOpen }: Props) {
   const [cam, setCam] = useState<CamState>('off');
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
-  const [deviceId, setDeviceId] = useState('');
+  const [deviceId, setDeviceId] = useState(() => localStorage.getItem('proven.camera') ?? '');
+  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem('proven.cameraMode') as Mode) || 'speed');
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [liveInfo, setLiveInfo] = useState('');
+  const [live, setLive] = useState<{ w: number; h: number; fps: number } | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -45,70 +76,136 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
 
   useEffect(() => () => stopStream(), [stopStream]);
 
+  // Attach the stream once the preview element exists.
+  useEffect(() => {
+    const v = previewRef.current;
+    if ((cam === 'live' || cam === 'recording') && v && streamRef.current && v.srcObject !== streamRef.current) {
+      v.srcObject = streamRef.current;
+      v.play().catch(() => {});
+    }
+  }, [cam]);
+
   useEffect(() => {
     if (cam !== 'recording') return;
-    const t = setInterval(() => setElapsed((Date.now() - startedAt.current) / 1000), 200);
+    const t = setInterval(() => {
+      const s = (Date.now() - startedAt.current) / 1000;
+      setElapsed(s);
+      if (s >= MAX_SECONDS) recRef.current?.state === 'recording' && recRef.current.stop();
+    }, 200);
     return () => clearInterval(t);
   }, [cam]);
 
-  const openCamera = useCallback(async (id?: string) => {
+  // Cameras plugged in or out while open.
+  useEffect(() => {
+    const md = navigator.mediaDevices;
+    if (!md?.addEventListener) return;
+    const onChange = async () => setDevices((await md.enumerateDevices()).filter((d) => d.kind === 'videoinput'));
+    md.addEventListener('devicechange', onChange);
+    return () => md.removeEventListener('devicechange', onChange);
+  }, []);
+
+  const openCamera = useCallback(async (id: string | undefined, m: Mode) => {
     setError(null);
-    try {
-      stopStream();
-      const stream = await navigator.mediaDevices.getUserMedia({
+    setNote(null);
+    setCam('opening');
+    stopStream();
+    const tryOpen = (withId: boolean) =>
+      navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: {
-          deviceId: id ? { exact: id } : undefined,
-          // Ask for the camera's fastest mode; it gives what it supports.
-          frameRate: { ideal: 240 },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
+        video: { ...MODES[m].video, ...(withId && id ? { deviceId: { exact: id } } : {}) },
       });
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await tryOpen(true);
+      } catch (e) {
+        // The saved camera is unplugged: fall back to any camera.
+        if (id && e instanceof DOMException && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) stream = await tryOpen(false);
+        else throw e;
+      }
       streamRef.current = stream;
-      const s = stream.getVideoTracks()[0]?.getSettings();
-      setLiveInfo(s ? `${s.width}×${s.height} · ${Math.round(s.frameRate ?? 0)} fps` : '');
-      if (s?.deviceId) setDeviceId(s.deviceId);
-      const all = await navigator.mediaDevices.enumerateDevices();
-      setDevices(all.filter((d) => d.kind === 'videoinput'));
+      const track = stream.getVideoTracks()[0];
+      // Push to the camera's fastest rate at this size if it reports one.
+      const caps = track.getCapabilities?.() as MediaTrackCapabilities | undefined;
+      if (m === 'speed' && caps?.frameRate?.max) {
+        await track.applyConstraints({ ...MODES[m].video, frameRate: { ideal: caps.frameRate.max } }).catch(() => {});
+      }
+      const s = track.getSettings();
+      setLive({ w: s.width ?? 0, h: s.height ?? 0, fps: Math.round(s.frameRate ?? 0) });
+      if (s.deviceId) {
+        setDeviceId(s.deviceId);
+        localStorage.setItem('proven.camera', s.deviceId);
+      }
+      setDevices((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'));
+      if ((s.frameRate ?? 0) < 59) setNote(`This camera gives ${Math.round(s.frameRate ?? 0)} fps here. Contact times need 120+; try Max fps or another camera.`);
       setCam('live');
-      requestAnimationFrame(() => {
-        if (previewRef.current) {
-          previewRef.current.srcObject = stream;
-          previewRef.current.play().catch(() => {});
-        }
-      });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Camera not available');
+      setError(cameraError(e));
+      stopStream();
       setCam('off');
     }
   }, [stopStream]);
+
+  const finish = useCallback(async (raw: Blob, type: string, fps: number) => {
+    setCam('processing');
+    stopStream();
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const rawFile = new File([raw], `rec-${stamp}.${ext}`, { type });
+    try {
+      const fd = new FormData();
+      fd.append('file', rawFile);
+      const res = await fetch(`${BACKEND}/proven/normalize?camera_fps=${fps || ''}`, { method: 'POST', body: fd });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `server ${res.status}`);
+      const blob = await res.blob();
+      const outFps = res.headers.get('X-Proven-Fps');
+      setNote(outFps ? `Recorded at ${Number(outFps).toFixed(0)} fps.` : null);
+      onRecorded(new File([blob], `rec-${stamp}.mp4`, { type: 'video/mp4' }));
+    } catch (e) {
+      // Still give the coach the clip, but say the timing is not trustworthy.
+      setError(`Could not re-time the recording (${e instanceof Error ? e.message : 'error'}). Loaded as recorded: check times against the gates.`);
+      onRecorded(rawFile);
+    }
+    setCam('off');
+  }, [onRecorded, stopStream]);
 
   const startRecording = useCallback(() => {
     const stream = streamRef.current;
     if (!stream) return;
     const mime = pickMime();
     chunks.current = [];
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 16_000_000 } : undefined);
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 20_000_000 } : undefined);
+    } catch (e) {
+      setError(`Recording not supported here: ${e instanceof Error ? e.message : ''}`);
+      return;
+    }
+    const fps = live?.fps ?? 0;
     rec.ondataavailable = (ev) => { if (ev.data.size) chunks.current.push(ev.data); };
+    rec.onerror = () => setError('Recording stopped by the camera.');
     rec.onstop = () => {
-      const type = rec.mimeType || 'video/webm';
-      const ext = type.includes('mp4') ? 'mp4' : 'webm';
-      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-      const file = new File(chunks.current, `rec-${stamp}.${ext}`, { type });
-      stopStream();
-      setCam('off');
-      onRecorded(file);
+      const type = rec.mimeType || mime || 'video/webm';
+      const blob = new Blob(chunks.current, { type });
+      chunks.current = [];
+      if (blob.size < 1000) {
+        setError('Nothing was recorded. Try again.');
+        stopStream();
+        setCam('off');
+        return;
+      }
+      void finish(blob, type, fps);
     };
     recRef.current = rec;
     startedAt.current = Date.now();
     setElapsed(0);
-    rec.start(250);
+    setError(null);
+    rec.start(500);
     setCam('recording');
-  }, [onRecorded, stopStream]);
+  }, [finish, live, stopStream]);
 
   const stopRecording = useCallback(() => {
-    recRef.current?.stop();
+    if (recRef.current?.state === 'recording') recRef.current.stop();
     recRef.current = null;
   }, []);
 
@@ -117,27 +214,53 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
     setCam('off');
   }, [stopStream]);
 
+  const camOpen = cam === 'live' || cam === 'recording';
+
   return (
-    <div className="flex items-center gap-2 px-4 py-1.5 flex-wrap">
+    <div className="relative flex items-center gap-2 px-4 py-1.5 flex-wrap">
+      {/* Large live view over the video, for framing the shot */}
+      {camOpen && (
+        <div className="absolute left-4 right-4 bottom-full mb-2 z-30 flex justify-center pointer-events-none">
+          <div className="relative pointer-events-auto border border-zinc-700 bg-black" style={{ height: 'min(60vh, 540px)', aspectRatio: live && live.h ? `${live.w} / ${live.h}` : '16 / 9' }}>
+            <video ref={previewRef} muted playsInline className="w-full h-full object-contain" />
+            {/* framing guides: middle line and a ground band */}
+            <div className="absolute inset-y-0 left-1/2 w-px bg-proven/50" />
+            <div className="absolute inset-x-0 bottom-[8%] h-px bg-proven-cyan/40" />
+            <div className="absolute top-2 left-2 flex items-center gap-2">
+              {cam === 'recording' ? (
+                <span className="flex items-center gap-1.5 px-2 py-0.5 bg-red-600 text-white text-[11px] font-metric">
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> REC {elapsed.toFixed(1)}s
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 bg-black/70 text-[10px] font-label tracking-widest text-zinc-300">LIVE</span>
+              )}
+              {live && (
+                <span className="px-2 py-0.5 bg-black/70 text-[10px] font-metric text-proven-cyan">
+                  {live.w}×{live.h} · {live.fps} fps
+                </span>
+              )}
+            </div>
+            <span className="absolute bottom-2 left-2 right-2 text-center text-[11px] text-zinc-300 bg-black/60 px-2 py-0.5">
+              Whole body in frame, side-on, feet above the bottom line.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Playback */}
       <button
-        className={`${btn} border-zinc-400 dark:border-zinc-600 hover:border-sky-500`}
+        className={`${btn} border-zinc-600 hover:border-proven`}
         disabled={!hasVideo || cam !== 'off'}
         onClick={() => setIsPlaying(!isPlaying)}
       >
         {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
         {isPlaying ? 'Pause' : 'Play'}
       </button>
-      <button
-        className={`${btn} border-zinc-400 dark:border-zinc-600 hover:border-sky-500`}
-        disabled={!hasVideo || cam !== 'off'}
-        onClick={onStop}
-      >
+      <button className={`${btn} border-zinc-600 hover:border-proven`} disabled={!hasVideo || cam !== 'off'} onClick={onStop}>
         <Square className="w-3.5 h-3.5" /> Stop
       </button>
-
       <button
-        className={`${btn} ${trimCropOpen ? 'border-sky-500 text-sky-500' : 'border-zinc-400 dark:border-zinc-600 hover:border-sky-500'}`}
+        className={`${btn} ${trimCropOpen ? 'border-proven text-proven' : 'border-zinc-600 hover:border-proven'}`}
         disabled={!hasVideo || cam !== 'off'}
         onClick={onTrimCrop}
         title="Cut the clip to the run before analysis"
@@ -145,48 +268,58 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
         <Scissors className="w-3.5 h-3.5" /> Trim &amp; crop
       </button>
 
-      <div className="h-6 w-px bg-zinc-300 dark:bg-zinc-700 mx-1" />
+      <div className="h-6 w-px bg-zinc-700 mx-1" />
 
-      {/* Record */}
+      {/* Camera */}
       {cam === 'off' && (
-        <button className={`${btn} border-red-500/70 text-red-500 hover:bg-red-500/10`} onClick={() => openCamera(deviceId || undefined)}>
+        <button className={`${btn} border-red-500/70 text-red-400 hover:bg-red-500/10`} onClick={() => openCamera(deviceId || undefined, mode)}>
           <Video className="w-3.5 h-3.5" /> Camera
         </button>
       )}
+      {cam === 'opening' && (
+        <span className="flex items-center gap-1.5 text-xs text-zinc-400"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Opening camera…</span>
+      )}
       {cam === 'live' && (
         <>
-          <button className={`${btn} border-red-500 bg-red-500 text-white hover:bg-red-600`} onClick={startRecording}>
+          <button className={`${btn} border-red-500 bg-red-600 text-white hover:bg-red-500`} onClick={startRecording}>
             <Circle className="w-3.5 h-3.5 fill-current" /> Record
           </button>
-          <button className={`${btn} border-zinc-400 dark:border-zinc-600`} onClick={closeCamera}>
+          <button className={`${btn} border-zinc-600`} onClick={closeCamera}>
             <VideoOff className="w-3.5 h-3.5" /> Close
           </button>
           {devices.length > 1 && (
-            <select
-              value={deviceId}
-              onChange={(e) => openCamera(e.target.value)}
-              className="h-8 px-2 rounded-sm bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs"
-            >
+            <select value={deviceId} onChange={(e) => openCamera(e.target.value, mode)} className={SELECT} title="Camera">
               {devices.map((d, i) => (
                 <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>
               ))}
             </select>
           )}
+          <select
+            value={mode}
+            onChange={(e) => {
+              const m = e.target.value as Mode;
+              setMode(m);
+              localStorage.setItem('proven.cameraMode', m);
+              void openCamera(deviceId || undefined, m);
+            }}
+            className={SELECT}
+            title="Camera mode"
+          >
+            {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}
+          </select>
         </>
       )}
       {cam === 'recording' && (
-        <button className={`${btn} border-red-500 bg-red-500 text-white hover:bg-red-600 animate-pulse`} onClick={stopRecording}>
-          <Square className="w-3.5 h-3.5 fill-current" /> Stop recording · {elapsed.toFixed(1)}s
+        <button className={`${btn} border-red-500 bg-red-600 text-white hover:bg-red-500`} onClick={stopRecording}>
+          <Square className="w-3.5 h-3.5 fill-current" /> Stop recording · <span className="font-metric">{elapsed.toFixed(1)}s</span>
         </button>
       )}
-
-      {cam !== 'off' && (
-        <div className="flex items-center gap-2">
-          <video ref={previewRef} muted playsInline className="h-12 aspect-video rounded-sm bg-black border border-zinc-700 object-cover" />
-          <span className="text-[10px] font-mono text-zinc-500">{liveInfo}</span>
-        </div>
+      {cam === 'processing' && (
+        <span className="flex items-center gap-1.5 text-xs text-proven-cyan"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Preparing clip for analysis…</span>
       )}
-      {error && <span className="text-[11px] text-red-500">{error}</span>}
+
+      {error && <span className="text-[11px] text-red-400 max-w-[28rem]">{error}</span>}
+      {!error && note && <span className="text-[11px] text-zinc-500 max-w-[28rem]">{note}</span>}
     </div>
   );
 }

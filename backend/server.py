@@ -147,6 +147,32 @@ async def infer_video(file: UploadFile = File(...)):
 
 
 # ---------------------------------------------------------------------------
+
+# PROVEN: camera recordings → constant-frame-rate MP4 the timing can trust.
+@app.post("/proven/normalize")
+async def proven_normalize(file: UploadFile = File(...), camera_fps: float | None = None):
+    from fastapi.responses import FileResponse, JSONResponse
+    from starlette.background import BackgroundTask
+    from proven_recording import normalize
+
+    suffix = os.path.splitext(file.filename or "")[1] or ".webm"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(await file.read())
+        src = tmp.name
+    dst = src + ".proven.mp4"
+    try:
+        info = normalize(src, dst, camera_fps)
+    except Exception as e:  # noqa: BLE001
+        os.unlink(src)
+        return JSONResponse({"error": str(e)}, status_code=422)
+    os.unlink(src)
+    name = os.path.splitext(file.filename or "recording")[0] + ".mp4"
+    return FileResponse(
+        dst, media_type="video/mp4", filename=name,
+        headers={"X-Proven-Fps": str(info["fps"]), "Access-Control-Expose-Headers": "X-Proven-Fps"},
+        background=BackgroundTask(lambda: os.path.exists(dst) and os.unlink(dst)),
+    )
+
 # PROVEN: serve the built frontend from this same server, so the whole app
 # (screens + pose API) lives at one address. Set FRONTEND_DIR to the Vite
 # build output (frontend/dist). API routes above take priority.
