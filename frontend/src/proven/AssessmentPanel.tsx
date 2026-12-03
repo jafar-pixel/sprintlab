@@ -1,0 +1,544 @@
+// PROVEN Assessment: one flow that advances itself.
+// Check-in → Testing (battery order) → Review flags → Assessment report.
+// The coach enters the athlete once, then just loads or records a clip for
+// each test; the AI analyzes it, the coach accepts, the next test comes up.
+import type { ReactNode } from 'react';
+import {
+  AlertTriangle, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Crosshair, Download,
+  Repeat, RotateCcw, SkipForward, Upload, UserRound,
+} from 'lucide-react';
+import { BATTERY, CAMERAS, testById } from './battery';
+import type { FlowReport } from './analysis';
+import { parseHeight } from './analysis';
+import type { ProvenFlow } from './useProvenFlow';
+import { assessmentRecord, session, useSession } from './session';
+import type { Session, Stage } from './session';
+
+// ── PROVEN primitives ─────────────────────────────────────────────────────
+const LABEL = 'font-label text-[9px] uppercase tracking-[0.18em] text-zinc-500';
+const INPUT =
+  'h-9 px-2.5 rounded-sm bg-zinc-950 border border-zinc-800 focus:border-proven outline-none text-sm text-zinc-100 placeholder:text-zinc-600';
+const BTN =
+  'flex items-center justify-center gap-1.5 h-9 px-3 rounded-sm border border-zinc-700 text-zinc-200 hover:border-proven hover:text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const BTN_PRIMARY =
+  'flex items-center justify-center gap-2 h-10 px-3 rounded-sm bg-proven text-white font-display text-[13px] tracking-wide hover:bg-sky-400 cursor-pointer disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed';
+
+const Label = ({ children }: { children: ReactNode }) => <span className={LABEL}>{children}</span>;
+
+const STAGES: { id: Stage; name: string }[] = [
+  { id: 'checkin', name: 'Check-in' },
+  { id: 'testing', name: 'Testing' },
+  { id: 'review', name: 'Review' },
+  { id: 'report', name: 'Report' },
+];
+
+function StageRail({ s }: { s: Session }) {
+  const at = STAGES.findIndex((x) => x.id === s.stage);
+  return (
+    <div className="flex items-center gap-1 px-3 py-2 border-b border-zinc-800">
+      {STAGES.map((x, i) => (
+        <div key={x.id} className="flex items-center gap-1 flex-1 min-w-0">
+          <div className="flex flex-col gap-1 flex-1 min-w-0">
+            <div className={`h-[2px] ${i < at ? 'bg-proven' : i === at ? 'bg-proven-cyan' : 'bg-zinc-800'}`} />
+            <span className={`font-label text-[8px] uppercase tracking-[0.16em] truncate ${i === at ? 'text-zinc-100' : 'text-zinc-600'}`}>
+              {x.name}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AthleteBar({ s }: { s: Session }) {
+  if (s.stage === 'checkin') return null;
+  const done = s.plan.filter((id) => s.results[id]).length;
+  return (
+    <div className="flex items-center gap-2 px-3 py-2 border-b border-zinc-800">
+      <UserRound className="w-3.5 h-3.5 text-proven" />
+      <span className="font-display text-[13px] text-zinc-100 truncate">{s.athlete}</span>
+      <span className="text-zinc-500 text-[11px]">{s.heightText}</span>
+      <span className="ml-auto font-metric text-[11px] text-proven-cyan tabular-nums">
+        {done}/{s.plan.length}
+      </span>
+    </div>
+  );
+}
+
+// ── Check-in ──────────────────────────────────────────────────────────────
+function CheckIn({ s }: { s: Session }) {
+  const h = parseHeight(s.heightText);
+  const ready = !!s.athlete.trim() && !!h && s.plan.length > 0;
+  return (
+    <div className="px-3 py-3 flex flex-col gap-3">
+      <div className="grid grid-cols-[1fr_6.5rem] gap-2">
+        <label className="flex flex-col gap-1">
+          <Label>Athlete</Label>
+          <input value={s.athlete} onChange={(e) => session.setAthlete(e.target.value)} placeholder="Name" className={INPUT} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <Label>Height</Label>
+          <input
+            value={s.heightText}
+            onChange={(e) => session.setHeight(e.target.value)}
+            placeholder="ft'in"
+            className={`${INPUT} ${s.heightText && !h ? 'border-red-500' : ''}`}
+          />
+        </label>
+      </div>
+      <span className="text-[11px] text-zinc-500 -mt-1">
+        {s.heightText && !h
+          ? "Height not recognized. Type it like 5'10, 70 (inches) or 178cm."
+          : 'Height lets the AI measure distances from the body when no poles are marked.'}
+      </span>
+
+      <div className="flex flex-col gap-1">
+        <Label>Today's battery</Label>
+        {BATTERY.map((t, i) => {
+          const on = s.plan.includes(t.id);
+          return (
+            <button
+              key={t.id}
+              disabled={!t.available}
+              onClick={() => session.togglePlan(t.id)}
+              className={`flex items-center gap-2 text-left px-2 py-1.5 rounded-sm border ${
+                !t.available
+                  ? 'border-zinc-900 text-zinc-600 cursor-not-allowed'
+                  : on
+                    ? 'border-proven/60 bg-proven/10 text-zinc-100 cursor-pointer'
+                    : 'border-zinc-800 text-zinc-500 cursor-pointer hover:border-zinc-600'
+              }`}
+            >
+              <span className="font-metric text-[10px] w-4 text-zinc-500">{i + 1}</span>
+              <span className="flex-1">{t.name}</span>
+              <span className="font-label text-[8px] tracking-widest text-zinc-500">{CAMERAS[t.camera].label}</span>
+              {t.available ? (
+                <span className={`w-3.5 h-3.5 rounded-sm border flex items-center justify-center ${on ? 'bg-proven border-proven' : 'border-zinc-600'}`}>
+                  {on && <Check className="w-3 h-3 text-white" />}
+                </span>
+              ) : (
+                <span className="text-[9px] text-zinc-600">soon</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <button disabled={!ready} onClick={session.begin} className={BTN_PRIMARY}>
+        Begin assessment <ArrowRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+// ── Result body (shared by Testing and the final report) ───────────────────
+function MetricTable({ r }: { r: FlowReport }) {
+  return (
+    <table className="w-full">
+      <tbody>
+        {r.metrics.map((m) => (
+          <tr key={m.label} className="border-b border-zinc-900 align-top">
+            <td className="py-1.5 pr-2 text-zinc-400">
+              {m.label}
+              {m.note && <span className="block text-[10px] text-zinc-600">{m.note}</span>}
+            </td>
+            <td className="py-1.5 text-right font-metric text-[12px] text-proven-cyan tabular-nums whitespace-nowrap">{m.value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ResultBody({ r, seek }: { r: FlowReport; seek?: (f: number) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <MetricTable r={r} />
+
+      {r.reps && r.reps.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <Label>{r.reps.length > 1 ? `Reps · ${r.reps.length}` : 'Jump'}</Label>
+          <table className="w-full text-[11px]">
+            <thead>
+              <tr className="text-zinc-600 text-left">
+                <th className="font-normal">#</th>
+                <th className="font-normal text-right">Contact</th><th className="font-normal text-right">Flight</th>
+                <th className="font-normal text-right">Height</th><th className="font-normal text-right">RSI</th>{seek && <th />}
+              </tr>
+            </thead>
+            <tbody className="font-metric text-[10px] tabular-nums text-zinc-300">
+              {r.reps.map((x) => (
+                <tr key={x.n} className="border-t border-zinc-900">
+                  <td className="py-0.5">{x.n}</td>
+                  <td className="text-right">{x.contactMs != null ? `${x.contactMs.toFixed(0)}` : '—'}</td>
+                  <td className="text-right">{x.flightMs.toFixed(0)}</td>
+                  <td className="text-right">{x.heightCm.toFixed(1)}</td>
+                  <td className="text-right text-proven-cyan">{x.rsi != null ? x.rsi.toFixed(2) : '—'}</td>
+                  {seek && <td className="text-right"><button onClick={() => seek(x.frame)} className="text-proven cursor-pointer">Go</button></td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <span className="text-[10px] text-zinc-600">ms · ms · cm · m/s</span>
+        </div>
+      )}
+
+      {r.steps.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <Label>Steps · {r.steps.length}</Label>
+          <table className="w-full text-[11px]">
+            <thead>
+              <tr className="text-zinc-600 text-left">
+                <th className="font-normal">#</th><th className="font-normal">Foot</th>
+                <th className="font-normal text-right">Contact</th><th className="font-normal text-right">Flight</th>
+                <th className="font-normal text-right">Length</th>{seek && <th />}
+              </tr>
+            </thead>
+            <tbody className="font-metric text-[10px] tabular-nums text-zinc-300">
+              {r.steps.map((st) => (
+                <tr key={st.n} className="border-t border-zinc-900">
+                  <td className="py-0.5">{st.n}</td>
+                  <td className={st.foot === 'left' ? 'text-proven-cyan' : 'text-proven-orange'}>{st.foot === 'left' ? 'L' : 'R'}</td>
+                  <td className="text-right">{st.contactMs}</td>
+                  <td className="text-right">{st.flightMs ?? '—'}</td>
+                  <td className="text-right">{st.lengthM != null ? st.lengthM.toFixed(2) : '—'}</td>
+                  {seek && <td className="text-right"><button onClick={() => seek(st.frame)} className="text-proven cursor-pointer">Go</button></td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <span className="text-[10px] text-zinc-600">{r.stepSource} · ms · ms · m</span>
+        </div>
+      )}
+
+      {r.limiters.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <Label>Limiters · {r.limiters.filter((l) => l.hit).length} of {r.limiters.length}</Label>
+          {r.limiters.map((l) => (
+            <div key={l.ruleId} className={`p-1.5 rounded-sm border ${l.hit ? 'border-proven-orange/60' : 'border-zinc-800'}`}>
+              <div className="flex items-center gap-1.5">
+                <span className={`font-label text-[8px] px-1 py-px rounded-sm uppercase tracking-widest ${l.hit ? 'bg-proven-orange/15 text-proven-orange' : 'bg-zinc-800 text-zinc-400'}`}>
+                  {l.hit ? 'Limiter' : 'Pass'}
+                </span>
+                <span className="flex-1 text-zinc-300">{l.label} <span className="text-zinc-600">({l.measuredAt})</span></span>
+                <span className="font-metric text-[11px] tabular-nums text-proven-cyan">{l.value}</span>
+              </div>
+              <span className="block text-[10px] text-zinc-500 mt-0.5">Rule {l.rule}{l.hit ? ` · ${l.description}` : ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {r.flags.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <Label>For coach review · {r.flags.length}</Label>
+          {r.flags.map((fl, i) => (
+            <div key={i} className={`flex gap-1.5 p-1.5 rounded-sm border ${fl.level === 'error' ? 'border-red-800 text-red-300' : 'border-amber-900/70 text-amber-200'}`}>
+              <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
+              <span className="flex-1">{fl.message}</span>
+              {seek && fl.frame !== undefined && (
+                <button onClick={() => seek(fl.frame!)} className="shrink-0 text-proven cursor-pointer">Go</button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Testing ───────────────────────────────────────────────────────────────
+function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
+  const t = f.test;
+  const cam = CAMERAS[t.camera];
+  const n = s.current + 1;
+  return (
+    <div className="flex flex-col">
+      {/* Test queue */}
+      <div className="flex gap-1 px-3 pt-2.5">
+        {s.plan.map((id, i) => {
+          const done = !!s.results[id];
+          const skipped = s.skipped.includes(id);
+          return (
+            <button
+              key={id}
+              title={testById(id).name}
+              onClick={() => session.goTo(i)}
+              className={`h-1.5 flex-1 rounded-full cursor-pointer ${
+                i === s.current ? 'bg-proven-cyan' : done ? 'bg-proven' : skipped ? 'bg-zinc-700' : 'bg-zinc-800'
+              }`}
+            />
+          );
+        })}
+      </div>
+
+      <div className="px-3 pt-2.5 pb-3 flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <Label>Test {n} of {s.plan.length} · {cam.label}</Label>
+          <span className="font-display text-[15px] text-zinc-100 leading-snug">{t.name}</span>
+          <span className="text-[11px] text-zinc-500">{cam.where}</span>
+        </div>
+
+        {/* AI actions */}
+        {f.phase !== 'setup' && f.actions.length > 0 && (
+          <div className="rounded-sm border border-zinc-800 px-2 py-1.5 flex flex-col gap-1">
+            <span className={`${LABEL} flex items-center gap-1 text-proven`}><Bot className="w-3 h-3" /> AI</span>
+            {f.actions.map((x, i) => (
+              <span key={i} className="flex gap-1.5 text-[11px] text-zinc-300">
+                <Check className="w-3 h-3 shrink-0 mt-0.5 text-proven" />
+                <span>{x.label}{x.detail && <span className="text-zinc-500"> · {x.detail}</span>}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {f.phase === 'setup' && (
+          <>
+            <ul className="flex flex-col gap-1 text-[11px] text-zinc-400">
+              {t.measures.map((m) => (
+                <li key={m} className="flex gap-1.5"><ChevronRight className="w-3 h-3 mt-0.5 text-proven shrink-0" />{m}</li>
+              ))}
+            </ul>
+            <button onClick={f.loadClip} className={BTN_PRIMARY}>
+              <Upload className="w-4 h-4" /> Load clip
+            </button>
+            <span className="text-[11px] text-zinc-500 -mt-1.5">
+              Or record with the camera below. The AI starts as soon as the clip is in.
+            </span>
+            {f.canAnalyzeNow && f.hasVideo && (
+              <button onClick={f.kickOff} className={BTN}>Analyze the loaded clip</button>
+            )}
+            {!f.isJump && <Poles f={f} />}
+          </>
+        )}
+
+        {f.phase === 'analyzing' && (
+          <div className="flex flex-col gap-2">
+            {f.poseError ? (
+              <span className="text-red-400">Pose server not reachable. Check that PROVEN Lab is running.</span>
+            ) : (
+              <>
+                <div className="h-1 bg-zinc-900 overflow-hidden">
+                  <div className="h-full bg-proven-cyan transition-all" style={{ width: `${f.posePct ?? 2}%` }} />
+                </div>
+                <span className="flex justify-between text-[11px] text-zinc-500">
+                  <span>{f.posePct === null ? 'Uploading clip' : 'Tracking the athlete'}</span>
+                  <span className="font-metric text-proven-cyan">{(f.posePct ?? 0).toFixed(0)}%</span>
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {f.phase === 'report' && f.failure && (
+          <div className="flex flex-col gap-2">
+            <span className="flex gap-1.5 text-red-400"><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {f.failure}</span>
+            <button onClick={f.loadClip} className={BTN}><Upload className="w-3.5 h-3.5" /> Load another clip</button>
+          </div>
+        )}
+
+        {f.phase === 'report' && !f.report && !f.failure && <span className="text-zinc-500">Measuring…</span>}
+
+        {f.phase === 'report' && f.report && (
+          <>
+            <ResultBody r={f.report} seek={f.seek} />
+            <button onClick={f.replay} className={BTN}><Repeat className="w-3.5 h-3.5" /> Replay at ¼ speed</button>
+            <button onClick={f.accept} className={BTN_PRIMARY}>
+              <Check className="w-4 h-4" /> Accept · {n < s.plan.length ? 'next test' : 'review'}
+            </button>
+            <button onClick={f.loadClip} className={BTN}><RotateCcw className="w-3.5 h-3.5" /> Retake (load a new clip)</button>
+          </>
+        )}
+
+        <div className="flex gap-2 pt-1 border-t border-zinc-900">
+          <button onClick={f.skip} className="flex items-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer pt-2">
+            <SkipForward className="w-3 h-3" /> Skip this test
+          </button>
+          {s.plan.some((id) => s.results[id]) && (
+            <button onClick={session.toReview} className="ml-auto flex items-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer pt-2">
+              Finish testing <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Poles({ f }: { f: ProvenFlow }) {
+  return (
+    <details className="rounded-sm border border-zinc-800 px-2 py-1.5 text-[11px]">
+      <summary className="cursor-pointer text-zinc-500">
+        Exact distances (optional){f.usePoles ? ': poles marked' : ''}
+      </summary>
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className="text-zinc-500">
+          Without poles the AI sizes distances from the athlete's height. For exact distances, mark this camera's poles
+          once per session (the {f.test.lines[0]} and {f.test.lines[1]} yd lines, {f.zoneMeters.toFixed(2)} m apart).
+        </span>
+        {f.station && f.stationMatchesVideo ? (
+          <span className="flex items-center gap-1 text-emerald-400">
+            <CheckCircle2 className="w-3 h-3" /> Poles marked; used for every clip.
+            <button onClick={f.resetStation} className="ml-auto text-zinc-500 hover:text-zinc-300 cursor-pointer" title="Clear and re-mark">
+              <RotateCcw className="w-3 h-3" />
+            </button>
+          </span>
+        ) : f.markingStation ? (
+          <span className="text-proven">
+            On the video: click the <b>{f.test.lines[0]}-yd</b> pole at hip height, then the <b>{f.test.lines[1]}-yd</b> pole.
+            Enter <b>{f.zoneMeters.toFixed(2)}</b> m.
+          </span>
+        ) : (
+          <button onClick={f.markStation} disabled={!f.hasVideo} className={`${BTN} h-7`}>
+            <Crosshair className="w-3.5 h-3.5" /> Mark the poles
+          </button>
+        )}
+      </div>
+    </details>
+  );
+}
+
+// ── Review flags ──────────────────────────────────────────────────────────
+function Review({ s }: { s: Session }) {
+  const items = s.plan.flatMap((id) =>
+    (s.results[id]?.report.flags ?? []).map((fl, i) => ({ id, key: `${id}:${i}`, fl })),
+  );
+  const open = items.filter((x) => !s.reviewed.includes(x.key)).length;
+  const missing = s.plan.filter((id) => !s.results[id]);
+  return (
+    <div className="px-3 py-3 flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <Label>Review</Label>
+        <span className="font-display text-[15px] text-zinc-100">
+          {items.length === 0 ? 'Nothing flagged' : `${open} of ${items.length} flags to check`}
+        </span>
+        <span className="text-[11px] text-zinc-500">Tick each one after you've looked at it. Retake a test if a flag is real.</span>
+      </div>
+
+      {s.plan.map((id, i) => {
+        const fl = items.filter((x) => x.id === id);
+        if (!fl.length) return null;
+        return (
+          <div key={id} className="flex flex-col gap-1">
+            <div className="flex items-center">
+              <Label>{testById(id).short}</Label>
+              <button onClick={() => session.goTo(i)} className="ml-auto text-[10px] text-proven cursor-pointer">Retake</button>
+            </div>
+            {fl.map(({ key, fl: f }) => {
+              const done = s.reviewed.includes(key);
+              return (
+                <button
+                  key={key}
+                  onClick={() => session.toggleReviewed(key)}
+                  className={`flex gap-1.5 p-1.5 rounded-sm border text-left cursor-pointer ${
+                    done ? 'border-zinc-800 text-zinc-500' : f.level === 'error' ? 'border-red-800 text-red-300' : 'border-amber-900/70 text-amber-200'
+                  }`}
+                >
+                  <span className={`w-3.5 h-3.5 mt-px shrink-0 rounded-sm border flex items-center justify-center ${done ? 'bg-proven border-proven' : 'border-zinc-600'}`}>
+                    {done && <Check className="w-3 h-3 text-white" />}
+                  </span>
+                  <span className="flex-1">{f.message}</span>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
+
+      {missing.length > 0 && (
+        <div className="flex flex-col gap-1 text-[11px] text-zinc-500">
+          <Label>Not run</Label>
+          {missing.map((id) => (
+            <button key={id} onClick={() => session.goTo(s.plan.indexOf(id))} className="flex items-center text-left hover:text-zinc-300 cursor-pointer">
+              {testById(id).name}{s.skipped.includes(id) ? ' · skipped' : ''}<ChevronRight className="w-3 h-3 ml-auto" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <button onClick={session.toReport} disabled={open > 0} className={BTN_PRIMARY}>
+        Build assessment report <ArrowRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+// ── Assessment report ─────────────────────────────────────────────────────
+function FinalReport({ s }: { s: Session }) {
+  const done = s.plan.filter((id) => s.results[id]);
+  const priorities = done.flatMap((id) =>
+    s.results[id].report.limiters.filter((l) => l.hit).map((l) => ({ id, l })),
+  );
+  const save = () => {
+    const rec = assessmentRecord(s);
+    const blob = new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safe = (x: string) => x.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+    a.href = url;
+    a.download = `PROVEN-assessment-${safe(s.athlete || 'athlete')}-${rec.completedAt.slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="px-3 py-3 flex flex-col gap-4">
+      <div className="flex flex-col gap-0.5">
+        <Label>Assessment report</Label>
+        <span className="font-display text-[17px] text-zinc-100">{s.athlete}</span>
+        <span className="text-[11px] text-zinc-500">
+          {new Date(s.startedAt).toLocaleDateString()} · {done.length} of {s.plan.length} tests · {s.heightText}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <Label>Development priorities</Label>
+        {priorities.length === 0 ? (
+          <span className="text-[11px] text-zinc-500">No limiters hit in the tests that have rules.</span>
+        ) : (
+          priorities.map(({ id, l }) => (
+            <div key={`${id}:${l.ruleId}`} className="flex gap-2 p-1.5 rounded-sm border border-proven-orange/50">
+              <span className="font-label text-[8px] uppercase tracking-widest text-proven-orange mt-0.5">{testById(id).short}</span>
+              <span className="flex-1 text-zinc-300">{l.label}: <span className="text-zinc-500">{l.description}</span></span>
+              <span className="font-metric text-[11px] text-proven-cyan">{l.value}</span>
+            </div>
+          ))
+        )}
+      </div>
+
+      {done.map((id) => (
+        <div key={id} className="flex flex-col gap-1.5 border-t border-zinc-900 pt-3">
+          <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
+          <MetricTable r={s.results[id].report} />
+        </div>
+      ))}
+
+      <div className="flex gap-2">
+        <button onClick={save} className={`${BTN_PRIMARY} flex-1`}><Download className="w-4 h-4" /> Save assessment</button>
+      </div>
+      <div className="flex gap-2">
+        <button onClick={session.backToTesting} className={`${BTN} flex-1`}>Back to testing</button>
+        <button
+          onClick={() => { if (window.confirm(`Start a new athlete? ${s.athlete}'s results stay only in the saved file.`)) session.reset(); }}
+          className={`${BTN} flex-1`}
+        >
+          New athlete
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function AssessmentPanel({ flow }: { flow: ProvenFlow | null }) {
+  const s = useSession();
+  if (!flow) return <div className={`p-4 ${LABEL}`}>Loading…</div>;
+  return (
+    <div className="flex flex-col text-xs text-zinc-300 font-sans bg-zinc-950">
+      <StageRail s={s} />
+      <AthleteBar s={s} />
+      {s.stage === 'checkin' && <CheckIn s={s} />}
+      {s.stage === 'testing' && <Testing f={flow} s={s} />}
+      {s.stage === 'review' && <Review s={s} />}
+      {s.stage === 'report' && <FinalReport s={s} />}
+    </div>
+  );
+}

@@ -53,7 +53,7 @@ export const StatusBar = () => {
     "
     >
       <span className="text-zinc-400 dark:text-zinc-600 uppercase mr-3 shrink-0">
-        SprintLab
+        PROVEN
       </span>
       <span className="text-zinc-300 dark:text-zinc-700 mr-3 shrink-0">·</span>
 

@@ -1,28 +1,28 @@
-// The PROVEN panel inside the Telemetry sidebar: its own header and body,
-// stacked above SprintLab's telemetry (which is left unchanged).
+// The PROVEN Assessment panel inside the Telemetry sidebar, stacked above
+// SprintLab's telemetry (which is left unchanged).
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { ProvenFlowPanel } from './ProvenFlowPanel';
+import { AssessmentPanel } from './AssessmentPanel';
 import { useFlowFromStore } from './flowStore';
 
 export function ProvenSection() {
   const flow = useFlowFromStore();
   const [open, setOpen] = useState(true);
   return (
-    <div className={`flex flex-col shrink-0 ${open ? 'max-h-[62%]' : ''} border-x border-b border-zinc-400 dark:border-zinc-600 bg-white dark:bg-zinc-950`}>
+    <div className={`flex flex-col shrink-0 ${open ? 'max-h-[78%]' : ''} border-x border-b border-zinc-400 dark:border-zinc-800 bg-zinc-950`}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="h-5 shrink-0 flex items-center px-3 gap-2 border-b border-zinc-200 dark:border-zinc-800 cursor-pointer"
+        className="h-7 shrink-0 flex items-center px-3 gap-2 border-b border-zinc-800 cursor-pointer"
       >
-        <div className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-        <span className="text-[11px] uppercase tracking-[0.2em] text-sky-600 dark:text-sky-300 font-sans whitespace-nowrap">
-          PROVEN · Assessment Flow
+        <div className="w-1.5 h-1.5 rounded-full bg-proven-cyan" />
+        <span className="font-label text-[10px] uppercase tracking-[0.22em] text-zinc-100 whitespace-nowrap">
+          PROVEN <span className="text-proven">Assessment</span>
         </span>
-        <span className="ml-auto text-zinc-400">{open ? <ChevronUp size={11} /> : <ChevronDown size={11} />}</span>
+        <span className="ml-auto text-zinc-500">{open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</span>
       </button>
       {open && (
         <div className="min-h-0 overflow-y-auto overscroll-contain scrollbar-thin">
-          <ProvenFlowPanel flow={flow} />
+          <AssessmentPanel flow={flow} />
         </div>
       )}
     </div>

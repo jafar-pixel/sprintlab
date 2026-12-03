@@ -2,6 +2,11 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/figtree';
+/* PROVEN type: Sora display, Inter UI, Orbitron metric values, Michroma labels */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/sora';
+@import '@fontsource-variable/orbitron';
+@import '@fontsource/michroma';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -41,11 +46,11 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: #000000;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: #0b0c0f;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: #0b0c0f;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.87 0 0);
   --primary-foreground: oklch(0.205 0 0);
@@ -79,8 +84,27 @@
   src: url('./assets/Fonts/TheSansMonoSCdW5Regular.OTF');
 }
 
+/* PROVEN brand: Electric Blue replaces SprintLab's sky accent everywhere,
+   true-black surfaces, Cyan Glow for measured values. */
+@theme {
+  --color-sky-50: #eef4ff;
+  --color-sky-300: #8db6ff;
+  --color-sky-400: #5a97ff;
+  --color-sky-500: #2d7bff;
+  --color-sky-600: #1f62db;
+  --color-sky-950: #071733;
+  --color-zinc-950: #000000;
+  --color-zinc-900: #0b0c0f;
+  --color-proven: #2d7bff;
+  --color-proven-orange: #ff7a00;
+  --color-proven-cyan: #00e5ff;
+}
+
 @theme inline {
-  --font-sans: 'Figtree Variable', sans-serif;
+  --font-sans: 'Inter Variable', 'Figtree Variable', sans-serif;
+  --font-display: 'Sora Variable', sans-serif;
+  --font-metric: 'Orbitron Variable', monospace;
+  --font-label: 'Michroma', sans-serif;
   --font-mono: 'TheSansMonoSCd', monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);

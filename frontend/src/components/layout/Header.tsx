@@ -1,11 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { HelpCircle, Search } from 'lucide-react';
 import { ThemeToggle } from './primitives/themeToggle';
 import { AppLogo } from './primitives/appLogo';
 import { HelpModal } from './HelpModal';
 import { isHelpDismissed, dismissHelp, undismissHelp } from './helpModalStore';
+import { useSession } from '../../proven/session';
+
+const STAGE_NAME = { checkin: 'Check-in', testing: 'Testing', review: 'Review', report: 'Report' } as const;
 
 const Header = () => {
+  const sess = useSession();
   const [helpOpen, setHelpOpen] = useState(false);
   // showOnStartup = true means the modal WILL appear next time (i.e. not dismissed)
   const [showOnStartup, setShowOnStartup] = useState(!isHelpDismissed());
@@ -16,10 +20,8 @@ const Header = () => {
     window.electronAPI.onFullscreenChange(setIsFullscreen);
   }, []);
 
-  // Auto-open on first visit (when not previously dismissed)
-  useEffect(() => {
-    if (!isHelpDismissed()) setHelpOpen(true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // PROVEN: SprintLab's getting-started modal does not open by itself on the
+  // kiosk; the Assessment panel is the guide. It is still under the ? button.
 
   const handleToggleShowOnStartup = (checked: boolean) => {
     setShowOnStartup(checked);
@@ -34,6 +36,15 @@ const Header = () => {
   return (
     <header className="h-10 w-full flex justify-items-start items-center px-3 border border-zinc-400 dark:border-zinc-600 bg-white dark:bg-zinc-950">
       <AppLogo />
+      {sess.athlete.trim() && sess.stage !== 'checkin' && (
+        <div className="ml-6 flex items-center gap-2 text-xs">
+          <span className="font-display text-zinc-100">{sess.athlete}</span>
+          <span className="font-label text-[9px] uppercase tracking-[0.2em] text-zinc-500">{STAGE_NAME[sess.stage]}</span>
+          <span className="font-metric text-[10px] text-proven-cyan">
+            {sess.plan.filter((id) => sess.results[id]).length}/{sess.plan.length}
+          </span>
+        </div>
+      )}
       <div className="ml-auto flex items-center gap-3">
         {/* Command palette trigger */}
         <button

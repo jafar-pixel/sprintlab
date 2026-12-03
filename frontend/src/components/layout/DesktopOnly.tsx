@@ -20,7 +20,7 @@ export function DesktopOnly({ children }: { children: React.ReactNode }) {
         <div className="fixed top-0 left-0 right-0 h-5 border-b border-zinc-400 dark:border-zinc-600 bg-white dark:bg-zinc-950 flex items-center px-3 gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-sky-500" />
           <span className="text-[0.8rem] uppercase tracking-[0.2em] text-zinc-700 dark:text-zinc-300 font-mono">
-            SprintLab
+            PROVEN
           </span>
           <div className="ml-auto flex gap-1">
             {[...Array(3)].map((_, i) => (
@@ -54,7 +54,7 @@ export function DesktopOnly({ children }: { children: React.ReactNode }) {
               </span>
               <div className="w-8 h-px bg-zinc-400 dark:bg-zinc-600" />
               <p className="text-[0.8rem] text-zinc-500 dark:text-zinc-400 font-mono leading-relaxed text-center max-w-55">
-                SprintLab requires a desktop environment. Please reopen on a
+                PROVEN requires a desktop environment. Please reopen on a
                 larger screen to begin analysis.
               </p>
             </div>

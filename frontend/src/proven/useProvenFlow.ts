@@ -9,6 +9,7 @@ import type { SprintMetrics, GroundContactEvent } from '../components/dashboard/
 import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/PoseOverlay';
 import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
+import { session, useSession } from './session';
 import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
@@ -61,9 +62,11 @@ interface Placed {
 
 export function useProvenFlow(a: FlowArgs) {
   const [phase, setPhase] = useState<FlowPhase>('setup');
-  const [athlete, setAthlete] = useState('');
-  const [heightText, setHeightText] = useState('');
-  const [testId, setTestId] = useState(BATTERY[0].id);
+  // Athlete, height and which test is up come from the assessment session.
+  const sess = useSession();
+  const athlete = sess.athlete;
+  const heightText = sess.heightText;
+  const testId = sess.plan[sess.current] ?? BATTERY[0].id;
   const [stationVersion, setStationVersion] = useState(0);
   const [markingStation, setMarkingStation] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -101,6 +104,21 @@ export function useProvenFlow(a: FlowArgs) {
       setActions([]);
     }
   }, [clipKey]);
+
+  // A new test starts clean, and does not reuse the last test's clip.
+  const lastTest = useRef(testId);
+  const lastAutoClip = useRef(clipKey);
+  useEffect(() => {
+    if (testId !== lastTest.current) {
+      lastTest.current = testId;
+      lastAutoClip.current = clipKey;
+      setPhase('setup');
+      setPlaced(null);
+      setJumpDone(false);
+      setFailure(null);
+      setActions([]);
+    }
+  }, [testId, clipKey]);
 
   // ── Optional: mark the poles once per camera for exact distances ───────
   const markStation = useCallback(() => {
@@ -172,6 +190,15 @@ export function useProvenFlow(a: FlowArgs) {
     if (!a.poseEnabled) a.setPoseEnabled(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a, station, usePoles, test.mode, test.lines, isJump, test.name]);
+
+  // Self-advancing: a clip loaded (or recorded) for the test that is up is
+  // analyzed straight away; no Start button.
+  useEffect(() => {
+    if (sess.stage !== 'testing' || phase !== 'setup' || !canStart || !clipKey || markingStation) return;
+    if (clipKey === lastAutoClip.current) return;
+    lastAutoClip.current = clipKey;
+    kickOff();
+  }, [sess.stage, phase, canStart, clipKey, markingStation, kickOff]);
 
   // ── Analysis done → AI sets scale, lines, direction, first movement ─────
   // Works from the raw pose, because SprintLab computes nothing until it has
@@ -333,6 +360,13 @@ export function useProvenFlow(a: FlowArgs) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [report, a.video, test.short]);
 
+  /** Keep this result in the assessment and move to the next test. */
+  const accept = useCallback(() => {
+    if (report) session.accept(test.id, report, a.video?.title ?? null);
+  }, [report, test.id, a.video]);
+
+  const skip = useCallback(() => session.skip(test.id), [test.id]);
+
   const nextClip = useCallback(() => {
     setPhase('setup');
     a.onLoadClip();
@@ -340,9 +374,13 @@ export function useProvenFlow(a: FlowArgs) {
 
   return {
     phase,
-    athlete, setAthlete,
-    heightText, setHeightText, heightM,
-    test, testId, setTestId,
+    athlete, setAthlete: session.setAthlete,
+    heightText, setHeightText: session.setHeight, heightM,
+    test, testId,
+    stage: sess.stage,
+    accept, skip,
+    /** Clip loaded but not analyzed (same clip as before): run it by hand. */
+    canAnalyzeNow: sess.stage === 'testing' && phase === 'setup' && canStart,
     zoneMeters,
     yardM: YARD_M,
     station, stationMatchesVideo, usePoles, markingStation, markStation, resetStation,

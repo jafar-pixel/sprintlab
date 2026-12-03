@@ -3,25 +3,22 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@/components/ui/hover-card';
-import Logo from '@/assets/Images/logo.svg';
 
 export function AppLogo() {
   return (
     <HoverCard openDelay={100} closeDelay={200}>
       <HoverCardTrigger asChild>
         <button className="flex items-center gap-2 cursor-pointer group">
-          <img
-            src={Logo}
-            alt=""
-            className="inline h-5 opacity-70 group-hover:opacity-100 transition-opacity"
-          />
-          <span className="text-[12px] uppercase tracking-[0.2em] text-zinc-700 dark:text-zinc-300 dark:bg-zinc-950 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition-colors font-sans">
-            SprintLab
+          <span className="font-display font-semibold text-[15px] tracking-[0.28em] text-zinc-900 dark:text-white">
+            PROVEN
+          </span>
+          <span className="font-label text-[9px] uppercase tracking-[0.22em] text-proven">
+            Assessment
           </span>
         </button>
       </HoverCardTrigger>
       <HoverCardContent className="ml-1.5 text-xs text-zinc-700 dark:text-zinc-300 dark:bg-zinc-950 font-sans">
-        Sprint Kinematics Analysis by @mach_1_ne
+        PROVEN · JL Speed Benchmark Method. Engines: SprintLab by @mach_1_ne, Sports2D, Kinemotion.
       </HoverCardContent>
     </HoverCard>
   );
