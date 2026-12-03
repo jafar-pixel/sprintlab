@@ -4,7 +4,7 @@
 // each test; the AI analyzes it, the coach accepts, the next test comes up.
 import type { ReactNode } from 'react';
 import {
-  AlertTriangle, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Crosshair, Download,
+  Activity, AlertTriangle, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Crosshair, Download,
   Repeat, RotateCcw, SkipForward, Upload, UserRound,
 } from 'lucide-react';
 import { BATTERY, CAMERAS, FAMILY, familyOf, testById } from './battery';
@@ -558,6 +558,13 @@ function FinalReport({ s }: { s: Session }) {
         );
       })}
 
+      <a
+        href="/bio/"
+        className="flex items-center justify-center gap-2 h-10 px-3 rounded-sm border border-proven-orange/70 text-zinc-100 font-display text-[13px] hover:bg-proven-orange/10"
+        style={{ background: 'linear-gradient(90deg,#FF7A0022,#2D7BFF22)' }}
+      >
+        <Activity className="w-4 h-4 text-proven-orange" /> Bio-diagnostic map · weak &amp; strong muscles
+      </a>
       <div className="flex gap-2">
         <button onClick={save} className={`${BTN_PRIMARY} flex-1`}><Download className="w-4 h-4" /> Save assessment</button>
       </div>

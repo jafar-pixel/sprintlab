@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROVEN Bio-Diagnostic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Michroma&family=Orbitron:wght@500;700&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* VOICE: clinical HUD, quiet until touched, then it lights up.
+   IDEA: the bio-diagnostic scanner from the MOV, cut down to one job: which drills load which muscles.
+   PICTURE: front + back hologram bodies, clickable muscles, scan sweep, callout lines.
+   COLOUR and TYPE: true black + teal panel lines, Cyan Glow for data, Electric Blue secondary, Neon Orange for selection; Orbitron numbers, Michroma labels, Inter body.
+   LAYOUT: target readout | body map | drill matrix, then a full-width load-velocity band. */
+:root{color-scheme:dark;--bg:#020708;--panel:#06131600;--pfill:rgba(6,22,26,.72);--line:rgba(0,229,255,.22);--line2:rgba(0,229,255,.5);
+--ink:#d4f3f6;--dim:#6f9aa0;--cy:#00E5FF;--bl:#2D7BFF;--st:#1f8a93;--or:#FF7A00;--ok:#38f2a0;
+--sec:#9D8CFF;--z1:#38f2a0;--z2:#00E5FF;--z3:#2D7BFF;--z4:#FF7A00}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;
+background-image:linear-gradient(rgba(0,229,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.035) 1px,transparent 1px);background-size:28px 28px}
+button,input,select{font:inherit;color:inherit}
+.mi{font-family:Michroma,"Space Grotesk",sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.num{font-family:Orbitron,"Space Grotesk",monospace;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:18px;padding:14px max(2vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo b{font-family:Michroma,sans-serif;font-size:18px;letter-spacing:.12em;color:#fff}
+.logo span{color:var(--cy);font-size:22px;line-height:1}
+.assess{border:1px solid var(--line);padding:10px;margin:0 0 12px;background:linear-gradient(160deg,rgba(255,122,0,.07),rgba(45,123,255,.07) 70%,transparent)}
+.assess .who{font:600 17px "Space Grotesk",Inter,sans-serif;color:#fff}
+.frow{display:grid;gap:2px;width:100%;text-align:left;padding:6px 8px;border:0;border-left:3px solid;background:rgba(255,255,255,.02);cursor:pointer;margin-top:4px}
+.frow:hover{background:rgba(255,255,255,.06)}.frow .ev{font-size:11.5px;color:var(--dim)}
+.frow.w{border-left-color:var(--or)}.frow.g{border-left-color:var(--bl)}
+.frow[aria-pressed=true]{background:rgba(255,122,0,.12)}.frow.g[aria-pressed=true]{background:rgba(45,123,255,.14)}
+.tagu{font:9px Michroma,sans-serif;color:var(--dim);border:1px solid var(--line);padding:1px 4px;margin-left:6px}
+.flow{display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--line);border-radius:999px}
+.flow b{color:var(--cy);font-weight:400}.flow .here{color:#fff;text-shadow:0 0 10px rgba(0,229,255,.7)}
+.status{margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);display:inline-block;margin-right:6px;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.35}}
+main{display:grid;grid-template-columns:300px minmax(0,1fr) 380px;gap:14px;padding:14px max(2vw,14px)}
+.panel{position:relative;background:var(--pfill);border:1px solid var(--line);padding:14px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.panel::before{content:"";position:absolute;left:0;top:0;width:40px;height:2px;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.ph h2{margin:0;font:13px Michroma,sans-serif;letter-spacing:.1em;color:#fff;text-transform:uppercase}
+/* body map */
+.map{display:flex;flex-direction:column;min-height:640px}
+.bodies{flex:1;display:grid;grid-template-columns:1fr;gap:8px;position:relative;align-items:center;justify-items:center;padding:0 90px}
+.view{position:relative;height:min(64vh,600px);cursor:crosshair;display:none}
+.bodies[data-show=front] .v-front,.bodies[data-show=back] .v-back,.bodies[data-show=left] .v-left,.bodies[data-show=right] .v-right{display:block}
+.bodies[data-show=all]{grid-template-columns:292fr 282fr 444fr 442fr;padding:0 4px;gap:6px;align-items:center}
+.bodies[data-show=all] .view{display:block;width:100%;height:auto}
+.bodies[data-show=all] svg.call,.bodies[data-show=all] .scan{display:none}
+.tabs{display:flex;justify-content:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs .chip{min-width:92px;text-align:center;border-radius:6px;clip-path:none}
+.tabs .chip[aria-pressed=true]{box-shadow:0 0 12px rgba(0,229,255,.45),inset 0 0 10px rgba(0,229,255,.18)}
+.view canvas,.view svg{position:absolute;inset:0;width:100%;height:100%}.view svg{overflow:visible;pointer-events:none}
+.view .hot{animation:pulse 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(255,140,40,.7))}
+.view .sel{filter:drop-shadow(0 0 8px var(--or))}
+.view .base{filter:drop-shadow(0 0 3px rgba(0,229,255,.35))}
+@keyframes pulse{50%{opacity:.55}}
+.vlabel{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%)}
+.scan{position:absolute;left:0;right:0;height:70px;top:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(0,229,255,.12) 70%,rgba(0,229,255,.55) 98%,transparent);animation:scan 4.5s linear infinite;mix-blend-mode:screen}
+@keyframes scan{from{top:-70px}to{top:100%}}
+.tip{position:fixed;pointer-events:none;background:#031114;border:1px solid var(--line2);padding:6px 10px;font-size:13px;display:none;z-index:5;white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:28px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.mobtog{display:none}
+/* chips + buttons */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:rgba(0,229,255,.04);padding:6px 10px;min-height:34px;cursor:pointer;font-size:12.5px;font-family:"Space Grotesk",Inter,sans-serif;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.chip:hover{border-color:var(--line2)}
+.chip[aria-pressed=true]{background:rgba(0,229,255,.16);border-color:var(--cy);color:#fff}
+.chip.or[aria-pressed=true]{background:rgba(255,122,0,.16);border-color:var(--or)}
+button:focus-visible,input:focus-visible,select:focus-visible,.drill:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+/* target readout */
+.big{font:700 28px/1.1 Orbitron,sans-serif;color:var(--cy);text-shadow:0 0 14px rgba(0,229,255,.5);margin:2px 0 6px;overflow-wrap:anywhere}
+.big.or{color:var(--or);text-shadow:0 0 14px rgba(255,122,0,.45)}
+.sub{color:var(--dim);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.stat{border:1px solid var(--line);padding:8px;text-align:center}
+.stat b{display:block;font:700 20px Orbitron,sans-serif}
+.mlist{display:grid;gap:4px;margin-top:8px}
+.mrow{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 8px;border-left:2px solid var(--line);cursor:pointer;background:none;border-top:0;border-right:0;border-bottom:0;text-align:left;min-height:30px;align-items:center}
+.mrow:hover{background:rgba(0,229,255,.06)}
+/* drills */
+.search{width:100%;background:#031013;border:1px solid var(--line);padding:10px 12px;font-size:16px;margin-bottom:8px}
+.dlist{max-height:560px;overflow:auto;display:grid;gap:4px;padding-right:4px;scrollbar-color:var(--st) transparent}
+.drill{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid transparent;background:rgba(0,229,255,.03);cursor:pointer;text-align:left;min-height:44px}
+.drill:hover{border-color:var(--line)}
+.drill[aria-pressed=true]{border-color:var(--or);background:rgba(255,122,0,.1)}
+.drill .t{font-size:14px;color:#fff}
+.drill .c{font-size:11.5px;color:var(--dim)}
+.role{font:10px Michroma,sans-serif;padding:3px 6px;border:1px solid}
+.r1{color:var(--cy);border-color:var(--cy)}.r2{color:var(--sec);border-color:var(--sec)}.r3{color:var(--st);border-color:var(--st)}
+.bar{width:6px;height:28px;background:var(--line)}
+.empty{color:var(--dim);padding:20px 4px;font-size:14px}
+/* load velocity */
+.lv{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,.95fr);gap:14px;align-items:start}
+.lvin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+label.f{display:grid;gap:4px}
+label.f input,select{background:#031013;border:1px solid var(--line);padding:8px;font-size:16px;width:100%;min-height:40px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font:10px Michroma,sans-serif;color:var(--dim);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);letter-spacing:.06em}
+th:first-child,td:first-child{text-align:left}
+td{padding:3px 2px;border-bottom:1px solid rgba(0,229,255,.08);text-align:right;white-space:nowrap}
+td input{width:50px;background:#031013;border:1px solid var(--line);padding:5px 4px;text-align:right;font-size:13px}td input.vm{width:54px;font-family:Inter,sans-serif;color:var(--cy)}td input.vm::placeholder{color:var(--cy);opacity:.9}
+td input.l{width:58px}
+.scroll{overflow-x:auto}
+
+.fig{position:relative;height:330px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fit{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+input[type=range]{width:100%;accent-color:var(--or);height:32px}
+.zone{display:inline-block;padding:4px 10px;border:1px solid;font:11px Michroma,sans-serif;margin:4px 0 10px}
+.ptable tr{cursor:pointer}
+.ptable tr:hover td{background:rgba(0,229,255,.06)}
+.ptable tr.on td{background:rgba(255,122,0,.12)}
+.zc{display:inline-block;width:8px;height:8px;margin-right:6px}
+.btn{border:1px solid var(--line2);background:rgba(0,229,255,.08);padding:8px 12px;cursor:pointer;min-height:40px;font-size:13px}
+.btn:hover{background:rgba(0,229,255,.16)}
+.note{font-size:12.5px;color:var(--dim);margin-top:8px}
+@media(max-width:1180px){main{grid-template-columns:280px minmax(0,1fr)}.drills{grid-column:1/-1}.lv{grid-template-columns:1fr 1fr}.lv .pres{grid-column:1/-1}}
+@media(max-width:760px){main{grid-template-columns:1fr}.logo .mi{display:none}.map{order:-1}.map{min-height:0}.lv{grid-template-columns:1fr}
+.bodies{padding:0 40px}.view{height:min(70vh,520px)}.bodies[data-show=all]{grid-template-columns:1fr 1fr}
+.status .mi:not(:first-child){display:none}.lvin{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.scan,.view .hot,.dot{animation:none}.scan{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span>✚</span><b>PROVEN</b><span class="mi" style="color:var(--cy)">Sprinter bio-diagnostic · Muscle × Drill</span></div>
+  <nav class="flow mi" aria-label="Where this sits"><a href="/" style="color:inherit;text-decoration:none" title="Back to the assessment">‹ Assessment</a><b>›</b><span class="here">Bio-diagnostic</span><b>›</b><span>Fitness</span></nav>
+  <div class="status">
+    <span class="mi"><span class="dot"></span>System online</span>
+    <span class="mi">Library <b class="num" id="sLib" style="color:#fff">—</b> drills</span>
+    <span class="mi">Muscles <b class="num" id="sMus" style="color:#fff">—</b></span>
+  </div>
+</header>
+
+<main>
+  <!-- TARGET -->
+  <section class="panel target" aria-label="Target readout">
+    <div class="ph"><h2>Target</h2><button class="btn" id="clear" type="button">Reset</button></div>
+    <div class="assess" id="assess"></div>
+    <input type="file" id="afile" accept=".json,application/json" hidden>
+    <div class="mi" id="tKind">Select a muscle or drill</div>
+    <div class="big" id="tName">Full body</div>
+    <div class="sub" id="tSub">Tap any muscle on the scan to see every drill that loads it.</div>
+    <div class="stats">
+      <div class="stat"><b class="num" id="c1" style="color:var(--cy)">0</b><span class="mi">Primary</span></div>
+      <div class="stat"><b class="num" id="c2" style="color:var(--sec)">0</b><span class="mi">Second.</span></div>
+      <div class="stat"><b class="num" id="c3" style="color:var(--st)">0</b><span class="mi">Stabil.</span></div>
+    </div>
+    <div class="mi" style="margin:4px 0 8px">Muscle groups</div>
+    <div class="chips" id="groups"></div>
+    <div class="mlist" id="mlist"></div>
+  </section>
+
+  <!-- MAP -->
+  <section class="panel map" aria-label="Body map">
+    <div class="ph"><h2>Sprinter scan</h2><span class="mi" id="mode">Mode · explore</span></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="View">
+      <button class="chip" role="tab" aria-pressed="true" data-v="front" type="button">Front</button><button class="chip" role="tab" aria-pressed="false" data-v="back" type="button">Back</button><button class="chip" role="tab" aria-pressed="false" data-v="left" type="button">Left side</button><button class="chip" role="tab" aria-pressed="false" data-v="right" type="button">Right side</button><button class="chip" role="tab" aria-pressed="false" data-v="all" type="button">All</button>
+    </div>
+    <div class="bodies" id="bodies" data-show="front">
+      <div class="view v-front" data-side="front"><canvas class="base"></canvas><canvas class="hot"></canvas><canvas class="sel"></canvas><svg class="call"></svg><div class="scan"></div><span class="mi vlabel">Anterior</span></div>
+      <div class="view v-back" data-side="back"><canvas class="base"></canvas><canvas class="hot"></canvas><canvas class="sel"></canvas><svg class="call"></svg><div class="scan" style="animation-delay:-1.1s"></div><span class="mi vlabel">Posterior</span></div>
+      <div class="view v-left" data-side="left"><canvas class="base"></canvas><canvas class="hot"></canvas><canvas class="sel"></canvas><svg class="call"></svg><div class="scan" style="animation-delay:-2.2s"></div><span class="mi vlabel">Left side</span></div>
+      <div class="view v-right" data-side="right"><canvas class="base"></canvas><canvas class="hot"></canvas><canvas class="sel"></canvas><svg class="call"></svg><div class="scan" style="animation-delay:-3.3s"></div><span class="mi vlabel">Right side</span></div>
+    </div>
+    <div class="legend mi">
+      <span><i style="background:var(--or);outline:1px solid #ffd2a8"></i>Weak · limiter</span><span><i style="background:linear-gradient(90deg,#1E5BEB,#2D7BFF,#3FB8FF)"></i>Strong · strength</span><span><i style="background:var(--or)"></i>Selected</span><span><i style="background:var(--cy)"></i>Primary</span><span><i style="background:var(--sec)"></i>Secondary</span><span><i style="background:var(--st)"></i>Stabilizer</span>
+    </div>
+  </section>
+
+  <!-- DRILLS -->
+  <section class="panel drills" aria-label="Drill matrix">
+    <div class="ph"><h2>Drill matrix</h2><span class="mi" id="dCount">—</span></div>
+    <input class="search" id="q" type="search" placeholder="Search drills and exercises" autocomplete="off">
+    <div class="chips" id="cats" style="margin-bottom:8px"></div>
+    <div class="chips" id="roles" style="margin-bottom:10px"></div>
+    <div class="dlist" id="dlist" role="list"></div>
+  </section>
+
+  <!-- LOAD VELOCITY -->
+  <section class="lv">
+    <div class="panel">
+      <div class="ph"><h2>Sled profile</h2>
+        <select id="preset" aria-label="Preset"><option value="mysprint">MySprint splits</option><option value="anyspeed">Any-speed Vmax</option><option value="blank">New athlete</option></select></div>
+      <div class="lvin">
+        <label class="f"><span class="mi">Body mass kg</span><input id="bm" type="number" step="0.1" inputmode="decimal"></label>
+        <label class="f"><span class="mi">V0 m/s</span><input id="v0" type="number" step="0.01" inputmode="decimal"></label>
+        <label class="f"><span class="mi">Gate gap m</span><input id="gap" type="number" step="0.1" inputmode="decimal"></label>
+      </div>
+      <div class="scroll"><table id="trials"></table></div>
+      <div class="fit"><button class="btn" id="addT" type="button">+ Trial</button><button class="btn" id="useV0" type="button">V0 = unloaded Vmax</button></div>
+      <p class="note">Enter cumulative gate times from the start (5 m, 10 m …) or type Vmax straight in. Vmax is the fastest gate-to-gate interval.</p>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Load vs Vmax</h2><span class="mi" id="r2">R² —</span></div>
+      <div class="fig"><canvas id="chart"></canvas></div>
+      <div class="fit">
+        <span class="mi">Slope <b class="num" id="slope" style="color:#fff">—</b> m/s per kg</span>
+        <span class="mi">Intercept <b class="num" id="icpt" style="color:#fff">—</b> m/s</span>
+      </div>
+    </div>
+    <div class="panel pres">
+      <div class="ph"><h2>Prescription</h2><span class="mi">Cahill FV zones</span></div>
+      <label class="f"><span class="mi">Velocity drop from V0 · <b class="num" id="vdTxt" style="color:var(--or)">25</b>%</span>
+      <input id="vd" type="range" min="5" max="80" step="1" value="25"></label>
+      <span class="zone" id="zone">—</span>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:end">
+        <div><div class="mi">Sled load</div><div class="big or" id="pKg">—</div></div>
+        <div><div class="mi">% body mass</div><div class="big" id="pBm">—</div></div>
+        <div><div class="mi">Target V</div><div class="big" style="color:#fff;text-shadow:none" id="pV">—</div></div>
+      </div>
+      <div class="scroll"><table class="ptable" id="ptab"></table></div>
+      <p class="note">The zone you pick lights its working muscles on the scan and opens the matching sled drill.</p>
+    </div>
+  </section>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL={0:'#FF7A00',1:'#00E5FF',2:'#9D8CFF',3:'#1f8a93'};
+// Strong muscles: Electric Blue family, a different shade per muscle so
+// neighbours read apart. Weak muscles: Neon Orange family.
+const STRONG=['#2D7BFF','#4C9BFF','#1E5BEB','#3FB8FF','#5C6CFF','#2A8CF0','#6FA8FF'];
+const WEAK=['#FF7A00','#FF9A3D','#FF5E1A','#FFB066','#FF8A1F'];
+const shade=(pal,i)=>pal[(i*3)%pal.length];
+// Everyday names first; the anatomical name stays in the tooltip.
+const COMMON={sternocleidomastoid:'Neck',omohyoid:'Throat',deltoids:'Shoulders',infraspinatus:'Rotator cuff',trapezius_upper:'Traps',trapezius_lower:'Lower traps',teres_major:'Upper back',latissimus_dorsi:'Lats',pectoralis_major:'Chest',biceps_brachii:'Biceps',brachialis:'Upper arm',triceps_brachii:'Triceps',brachioradialis:'Forearm',extensor_carpi_radialis:'Wrist extensors',flexor_carpi_radialis:'Wrist flexors',flexor_carpi_ulnaris:'Inner forearm',rectus_abdominis:'Abs',external_obliques:'Obliques',serratus_anterior:'Side ribs',thoracolumbar_fascia:'Lower back',gluteus_maximus:'Glutes',gluteus_medius:'Side glute',tensor_fasciae_latae:'Hip / IT band',sartorius:'Inner hip flexor',adductor_longus_pectineus:'Groin',adductor_magnus:'Inner thigh',rectus_femoris:'Quad / hip flexor',vastus_lateralis:'Outer quad',vastus_medialis:'Inner quad',biceps_femoris:'Outer hamstring',semitendinosus:'Inner hamstring',gastrocnemius:'Calf',soleus:'Lower calf',extensor_digitorum_longus:'Shin'};
+const ROLE={1:'Primary',2:'Secondary',3:'Stabilizer'};
+const CAT={acceleration_drill:'Acceleration',sprint_drill:'Sprint',speed_drill:'Sprint',mechanics_frontside:'Front-side mech',mechanics_backside:'Back-side mech',agility_drill:'Agility',plyometric:'Plyometric',conditioning:'Conditioning',strength:'Strength',squat:'Strength',accessory:'Strength',press:'Upper body',pull:'Upper body',olympic:'Strength',core:'Core',mobility_recovery:'Mobility & warm-up',warmup:'Mobility & warm-up'};
+const ZONES=[{max:10,n:'Technical competency',c:'var(--z1)',drill:'Resisted Sprint',emph:[29,30,20,31]},
+ {max:35,n:'Speed-strength',c:'var(--z2)',drill:'Resisted Sprint',emph:[20,27,28,26,32,31]},
+ {max:65,n:'Power',c:'var(--z3)',drill:'Resisted Sled Sprint',emph:[20,27,28,31,32,25]},
+ {max:101,n:'Strength-speed',c:'var(--z4)',drill:'Resisted March',emph:[20,27,28,25,24,19]}];
+const zoneOf=d=>ZONES.find(z=>d<=z.max);
+let D, S={sel:null,group:null,drill:null,zone:null,focus:null,q:'',cat:'All',role:0,hover:-1};
+// ---------- assessment → weak / strong muscles ----------
+// From the PROVEN database (Coaches Dashboard): metric_rule → coaching_tag,
+// and proven_fault_muscles (fault → muscles, role). Snapshot 2026-12-03.
+const RULE_TAG={'7fec9b7e-46be-4b9b-b35a-93e9e5c0aa9c':'hips_rise_early','4b52c51a-c3ff-403f-aaec-00cd91339b24':'short_first_step','d4aaec4e-c3aa-4f2f-b3f5-0b8bd977e61c':'shin_angle_vertical','570162a5-f92e-4a75-aa7d-b2e029c99253':'overstride','c8c0aa39-b3ea-4392-9764-067a2cabb228':'posture_drop','5d16131e-44b0-4713-ad32-6f7bb9c1d5bb':'heavy_landing','b1429ca1-8220-4507-9097-e6db927e7aa4':'cadence_drop','ac449581-85b3-4dec-a851-3e026d1d12d9':'asymmetry'};
+const TAG_FAULT={hips_rise_early:'popping_up',short_first_step:'popping_up',shin_angle_vertical:'popping_up',overstride:'overstride',posture_drop:'trunk_control',heavy_landing:'long_contact',cadence_drop:'low_knee_drive',asymmetry:'left_right'};
+const FAULTS={
+ popping_up:{n:'Popping up in acceleration',lim:'Strength & power',m:[['gluteus_maximus',1],['vastus_lateralis',1],['vastus_medialis',1],['gastrocnemius',2],['soleus',2]]},
+ long_contact:{n:'Long ground contact, low reactivity',lim:'Strength & power',m:[['gastrocnemius',1],['soleus',1],['extensor_digitorum_longus',2],['gluteus_maximus',3]]},
+ overstride:{n:'Overstriding, foot lands ahead of the hip',lim:'Coordination',m:[['biceps_femoris',1],['gluteus_maximus',1],['semitendinosus',1],['rectus_femoris',2],['rectus_abdominis',3]]},
+ trunk_control:{n:'Trunk control, lean or collapse at speed',lim:'Coordination',m:[['external_obliques',1],['rectus_abdominis',1],['thoracolumbar_fascia',1],['gluteus_maximus',2]]},
+ low_knee_drive:{n:'Low knee drive, slow switch',lim:'Coordination',m:[['rectus_femoris',1],['sartorius',1],['tensor_fasciae_latae',1],['adductor_longus_pectineus',2],['rectus_abdominis',3]]},
+ left_right:{n:'Left–right difference',lim:'Asymmetry',m:[['adductor_longus_pectineus',1],['gluteus_medius',1],['tensor_fasciae_latae',1],['external_obliques',2]]},
+ backside_recovery:{n:'Back-side mechanics',lim:'Coordination',m:[['rectus_femoris',1],['sartorius',1],['biceps_femoris',2],['gluteus_maximus',2]]},
+ arm_swing:{n:'Arm swing restricted',lim:'Coordination',m:[['deltoids',1],['latissimus_dorsi',1],['trapezius_upper',2],['external_obliques',3]]},
+ rhythm_break:{n:'Rhythm breaks',lim:'Rhythm',m:[['gastrocnemius',2],['rectus_femoris',2],['soleus',2]]}};
+let A=null; // loaded assessment
+function readAssessment(rec){
+  const tests=Array.isArray(rec.tests)?rec.tests:(rec.testId?[{id:rec.testId,name:rec.testName,limiters:rec.limiters,data:rec.data,status:'done'}]:[]);
+  if(!tests.length)throw new Error('This file is not a PROVEN assessment.');
+  const F={}; // fault -> {weak:[ev], strong:[ev]}
+  const add=(f,kind,ev)=>{(F[f]=F[f]||{weak:[],strong:[]})[kind].push(ev)};
+  for(const t of tests){if(t.status&&t.status!=='done')continue;const tn=t.name||t.id;
+    for(const l of t.limiters||[]){const f=TAG_FAULT[RULE_TAG[l.ruleId]];if(!f)continue;
+      add(f,l.hit?'weak':'strong',`${tn} · ${l.label} ${l.value} (rule ${l.rule})`)}
+    const d=t.data||{};const ct=t.id==='drop12'?d.contactMs:t.id==='hops'?d.avgContactMs:null;
+    if(ct!=null)add('long_contact',ct>250?'weak':'strong',`${tn} · contact ${Math.round(ct)} ms (rule > 250 ms)`)}
+  const idx=k=>D.muscles.findIndex(m=>m.k===k);
+  const state=new Map(),weak=[],strong=[];
+  for(const [f,v] of Object.entries(F)){const fd=FAULTS[f];if(!fd)continue;
+    if(v.weak.length){weak.push({f,ev:v.weak});fd.m.forEach(([k,r])=>{const i=idx(k);if(i>=0&&r<=2)state.set(i,'W')})}}
+  for(const [f,v] of Object.entries(F)){const fd=FAULTS[f];if(!fd||v.weak.length||!v.strong.length)continue;
+    strong.push({f,ev:v.strong});fd.m.forEach(([k,r])=>{const i=idx(k);if(i>=0&&r===1&&!state.has(i))state.set(i,'G')})}
+  return {athlete:rec.athlete||'Athlete',date:rec.completedAt||rec.recordedAt||rec.startedAt||'',tests:tests.filter(t=>!t.status||t.status==='done').length,weak,strong,state}}
+function musclesOf(f,weakOnly){const idx=k=>D.muscles.findIndex(m=>m.k===k);return FAULTS[f].m.filter(([,r])=>weakOnly?r<=2:r===1).map(([k])=>idx(k)).filter(i=>i>=0)}
+function renderAssess(){const el=$('#assess');
+  if(!A){el.innerHTML=`<div class="ph" style="margin:0 0 6px"><span class="mi" style="color:#fff">Assessment</span><button class="btn" type="button" data-a="load">Load assessment</button></div>
+    <div class="sub">Load the file saved from PROVEN Assessment (Save assessment). Weak muscles from its limiters light orange, strong muscles from its strengths light green.</div>`;return}
+  const dt=A.date?new Date(A.date).toLocaleDateString():'';
+  el.innerHTML=`<div class="ph" style="margin:0 0 4px"><span class="mi" style="color:#fff">Assessment</span><span style="display:flex;gap:6px"><button class="btn" type="button" data-a="load" style="min-height:30px;padding:2px 8px">Load</button><button class="btn" type="button" data-a="clear" style="min-height:30px;padding:2px 8px">×</button></span></div>
+   <div class="who">${esc(A.athlete)}</div><div class="sub">${esc(dt)} · ${A.tests} tests${A.live?' · <span style="color:var(--cy)">live from this assessment</span>':''}</div>
+   <div class="mi" style="margin:10px 0 2px;color:var(--or)">Limiters · weak muscles · ${A.weak.length}</div>
+   ${A.weak.length?A.weak.map(w=>`<button class="frow w" type="button" data-f="${w.f}" data-k="w" aria-pressed="${S.focus&&S.focus.f===w.f}"><span>${esc(FAULTS[w.f].n)}<span class="tagu">${esc(FAULTS[w.f].lim)}</span></span><span class="ev">${w.ev.map(esc).join('<br>')}</span></button>`).join(''):'<div class="sub">No limiters hit.</div>'}
+   <div class="mi" style="margin:10px 0 2px;color:var(--bl)">Strengths · strong muscles · ${A.strong.length}</div>
+   ${A.strong.length?A.strong.map(w=>`<button class="frow g" type="button" data-f="${w.f}" data-k="g" aria-pressed="${S.focus&&S.focus.f===w.f}"><span>${esc(FAULTS[w.f].n)}: passed</span><span class="ev">${w.ev.map(esc).join('<br>')}</span></button>`).join(''):'<div class="sub">No rules passed yet.</div>'}
+   ${A.weak.length?`<button class="btn" type="button" data-a="fix" style="width:100%;margin-top:10px;border-color:var(--or)">Drills for every weak muscle</button>`:''}`}
+function setAssessment(rec,save=true){A=readAssessment(rec);if(save){try{localStorage.setItem('proven-biodiag-assessment',JSON.stringify(rec))}catch(e){}}S.focus=null;renderAll()}
+// Inside the PROVEN app the assessment in progress is read straight from
+// this device (the Assessment flow keeps it here); a file still works.
+function liveSession(){try{const s=JSON.parse(localStorage.getItem('proven.session.v1'));if(!s||!s.results)return null;
+  const tests=(s.plan||Object.keys(s.results)).filter(id=>s.results[id]).map(id=>{const r=s.results[id].report;return {id,name:r.testName||id,status:'done',limiters:r.limiters||[],data:r.data||{}}});
+  if(!tests.length)return null;return {type:'PROVEN assessment',athlete:s.athlete,startedAt:s.startedAt,completedAt:Object.values(s.results).map(x=>x.savedAt).sort().pop(),tests,live:true}}catch(e){return null}}
+function initAssess(){
+  const live=liveSession();
+  if(live){try{A=readAssessment(live);A.live=true}catch(e){}}
+  else try{const r=JSON.parse(localStorage.getItem('proven-biodiag-assessment'));if(r)A=readAssessment(r)}catch(e){}
+  $('#assess').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.a==='load')$('#afile').click();
+    else if(b.dataset.a==='clear'){A=null;S.focus=null;try{localStorage.removeItem('proven-biodiag-assessment')}catch(e){}renderAll()}
+    else if(b.dataset.a==='fix'){const ids=[...A.state].filter(([,v])=>v==='W').map(([i])=>i);S.focus={f:'*',kind:'Assessment',name:'Weak muscles',sub:`${A.athlete} · drills that load every limiter muscle`,ids,tone:'W'};Object.assign(S,{sel:null,group:null,drill:null,zone:null});renderAll()}
+    else if(b.dataset.f){const f=b.dataset.f,w=b.dataset.k==='w';if(S.focus&&S.focus.f===f){S.focus=null}else{S.focus={f,kind:w?'Limiter':'Strength',name:FAULTS[f].n,sub:`${FAULTS[f].lim} · ${w?'weak':'strong'} muscles${w?' and the drills that load them':''}`,ids:musclesOf(f,w),tone:w?'W':'G'};Object.assign(S,{sel:null,group:null,drill:null,zone:null})}renderAll()}};
+  $('#afile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{setAssessment(JSON.parse(await file.text()))}catch(err){alert(err.message||'Could not read that file.')}e.target.value=''};
+}
+const SIDES=['front','back','left','right'];
+const V={}; // per side: {w,h,ctx..., hit:Uint8Array, imgs}
+const tinted=new Map();
+function tint(img,color){const k=img.src+color;if(tinted.has(k))return tinted.get(k);
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');
+  x.drawImage(img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);tinted.set(k,c);return c}
+// Outline of a muscle mask: the mask grown by w px, minus the mask itself.
+const ringed=new Map();
+function ring(img,color,w){const k=img.src+color+w;if(ringed.has(k))return ringed.get(k);
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');
+  for(let a=0;a<16;a++){const t=a/16*Math.PI*2;x.drawImage(img,Math.cos(t)*w,Math.sin(t)*w)}
+  x.globalCompositeOperation='destination-out';x.drawImage(img,0,0);
+  x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);ringed.set(k,c);return c}
+// Muscle: soft fill, crisp outline, and the drawing's own lines kept on top inside it.
+function paintMuscle(x,v,img,color,fill,w){
+  x.globalAlpha=fill;x.drawImage(tint(img,color),0,0);x.globalAlpha=1;
+  const t=document.createElement('canvas');t.width=v.w;t.height=v.h;const tx=t.getContext('2d');
+  tx.drawImage(tint(v.lines,'#e9fdff'),0,0);tx.globalCompositeOperation='destination-in';tx.drawImage(img,0,0);
+  x.globalAlpha=.9;x.drawImage(t,0,0);x.globalAlpha=1;
+  x.drawImage(ring(img,color,w),0,0)}
+const load=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+
+async function init(){
+  D=await (await fetch('data.json')).json();
+  D.muscles.forEach(m=>{m.sci=m.n;m.n=COMMON[m.k]||m.n});
+  $('#sLib').textContent=D.exercises.length;$('#sMus').textContent=D.muscles.length;
+  for(const side of ['front','back','left','right']){
+    const [w,h]=D.dims[side], el=$(`.v-${side}`);
+    const v=V[side]={w,h,el,imgs:{},hit:new Int16Array(w*h).fill(-1)};
+    el.style.aspectRatio=`${w}/${h}`;
+    for(const c of el.querySelectorAll('canvas')){c.width=w;c.height=h}
+    el.querySelector('svg').setAttribute('viewBox',`0 0 ${w} ${h}`);
+    v.body=await load(`masks/${side}_body.png`);v.lines=await load(`masks/${side}_lines.png`);
+    const idx=D.muscles.map((m,i)=>i).filter(i=>D.muscles[i].v[side]);
+    await Promise.all(idx.map(async i=>{v.imgs[i]=await load(`masks/${side}_${D.muscles[i].k}.png`)}));
+    // hit map: larger muscles first so small ones win overlaps
+    const t=document.createElement('canvas');t.width=w;t.height=h;const tx=t.getContext('2d',{willReadFrequently:true});
+    const area={};
+    for(const i of idx){tx.clearRect(0,0,w,h);tx.drawImage(v.imgs[i],0,0);const a=tx.getImageData(0,0,w,h).data;let n=0;
+      for(let p=3;p<a.length;p+=4)if(a[p]>127)n++;area[i]=n}
+    for(const i of idx.sort((a,b)=>area[b]-area[a])){tx.clearRect(0,0,w,h);tx.drawImage(v.imgs[i],0,0);const a=tx.getImageData(0,0,w,h).data;
+      for(let p=0;p<w*h;p++)if(a[p*4+3]>127)v.hit[p]=i}
+    bindView(side);
+  }
+  D.byMuscle=D.muscles.map(()=>[]);
+  D.exercises.forEach((e,ei)=>{e.cat=CAT[e.c]||'Other';e.i=ei;e.m.forEach(([mi,r])=>D.byMuscle[mi].push([ei,r]))});
+  buildChips();initAssess();renderAll();initLV();
+}
+
+function hitAt(side,ev){const v=V[side],r=v.el.getBoundingClientRect();
+  const x=Math.floor((ev.clientX-r.left)/r.width*v.w),y=Math.floor((ev.clientY-r.top)/r.height*v.h);
+  if(x<0||y<0||x>=v.w||y>=v.h)return -1;
+  for(const [dx,dy] of [[0,0],[3,0],[-3,0],[0,3],[0,-3]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<v.w&&yy<v.h){const m=v.hit[yy*v.w+xx];if(m>=0)return m}}return -1}
+function bindView(side){const el=V[side].el,tip=$('#tip');
+  el.addEventListener('pointermove',ev=>{const m=hitAt(side,ev);if(m!==S.hover){S.hover=m;drawSel()}
+    if(m>=0){const mm=D.muscles[m];tip.style.display='block';tip.innerHTML=`<b>${esc(mm.n)}</b> <span class="sub">· ${esc(mm.sci)} · ${D.byMuscle[m].length} drills</span>`;
+      tip.style.left=Math.min(ev.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(ev.clientY+14)+'px';el.style.cursor='pointer'}
+    else{tip.style.display='none';el.style.cursor='crosshair'}});
+  el.addEventListener('pointerleave',()=>{S.hover=-1;tip.style.display='none';drawSel()});
+  el.addEventListener('click',ev=>{const m=hitAt(side,ev);if(m>=0)selectMuscle(m)});
+}
+
+// ---------- state -> what lights up ----------
+function lit(){ // returns Map muscle -> role (0 = selected)
+  const L=new Map();
+  if(S.drill!=null){D.exercises[S.drill].m.forEach(([m,r])=>L.set(m,r))}
+  else if(S.zone!=null){ZONES[S.zone].emph.forEach(m=>L.set(m,1));const d=D.exercises.find(e=>e.n===ZONES[S.zone].drill);if(d)d.m.forEach(([m,r])=>{if(!L.has(m))L.set(m,r)})}
+  if(S.sel!=null)L.set(S.sel,0);
+  if(S.group){D.muscles.forEach((m,i)=>{if(m.g===S.group&&!L.has(i))L.set(i,0)})}
+  if(S.focus){S.focus.ids.forEach(i=>{if(!L.has(i))L.set(i,S.focus.tone==='G'?'G':0)})}
+  if(A&&S.drill==null&&S.zone==null)A.state.forEach((v,i)=>{if(!L.has(i))L.set(i,v)});
+  return L}
+function drawBase(){const L=lit();
+  for(const side in V){const v=V[side],[b,h,s]=v.el.querySelectorAll('canvas');
+    const bx=b.getContext('2d'),hx=h.getContext('2d');bx.clearRect(0,0,v.w,v.h);hx.clearRect(0,0,v.w,v.h);
+    const g=bx.createLinearGradient(0,0,0,v.h);g.addColorStop(0,'rgba(0,229,255,.16)');g.addColorStop(1,'rgba(45,123,255,.06)');
+    bx.drawImage(tint(v.body,'#08262b'),0,0);bx.globalAlpha=1;
+    bx.globalAlpha=1;bx.drawImage(tint(v.lines,'#3fe9f6'),0,0);
+    // every mapped muscle keeps a faint outline so the map reads as muscles
+    bx.globalAlpha=.45;for(const i in v.imgs)bx.drawImage(ring(v.imgs[i],'#7ff3ff',1),0,0);bx.globalAlpha=1;
+    for(const i in v.imgs){const r=L.get(+i);if(r==='G')paintMuscle(bx,v,v.imgs[i],shade(STRONG,+i),.55,2);else if(r==='W'){paintMuscle(bx,v,v.imgs[i],shade(WEAK,+i),.68,2.2);hx.drawImage(ring(v.imgs[i],'#FFB066',2.6),0,0)}}
+    for(const i in v.imgs){const r=L.get(+i);if(r===2||r===3)paintMuscle(bx,v,v.imgs[i],COL[r],r===2?.42:.34,1.6)}
+    for(const i in v.imgs){const r=L.get(+i);if(r===1)paintMuscle(hx,v,v.imgs[i],COL[1],.42,2)}
+    hx.globalAlpha=.35;hx.drawImage(tint(v.lines,'#bff9ff'),0,0);hx.globalAlpha=1;
+  }
+  drawSel();callouts(L)}
+function drawSel(){const L=lit();
+  for(const side in V){const v=V[side],s=v.el.querySelectorAll('canvas')[2],x=s.getContext('2d');x.clearRect(0,0,v.w,v.h);
+    for(const i in v.imgs){if(L.get(+i)===0)paintMuscle(x,v,v.imgs[i],shade(WEAK,+i),.5,2.4)}
+    if(S.hover>=0&&v.imgs[S.hover]){x.globalAlpha=.22;x.drawImage(tint(v.imgs[S.hover],'#ffffff'),0,0);x.globalAlpha=1;x.drawImage(ring(v.imgs[S.hover],'#ffffff',1.6),0,0)}}}
+const centroid={};
+function cen(side,i){const k=side+i;if(centroid[k])return centroid[k];const v=V[side];let sx=0,sy=0,n=0,minx=1e9;
+  for(let p=0;p<v.hit.length;p++)if(v.hit[p]===i){const x=p%v.w;if(x<v.w/2){sx+=x;sy+=(p/v.w|0);n++}}
+  if(!n){for(let p=0;p<v.hit.length;p++)if(v.hit[p]===i){sx+=p%v.w;sy+=p/v.w|0;n++}}
+  return centroid[k]=n?[sx/n,sy/n]:null}
+function callouts(L){const sel=[...L].filter(([m,r])=>r===0||r===1||(S.focus&&r==='G')).map(([m])=>m).slice(0,8);
+  for(const side in V){const v=V[side],svg=v.el.querySelector('svg');let out='',ys=[];const left=side==='front'||side==='left';
+    sel.filter(i=>v.imgs[i]).map(i=>[i,cen(side,i)]).filter(x=>x[1]).sort((a,b)=>a[1][1]-b[1][1]).forEach(([i,c])=>{const k0=v.h/Math.max(1,v.el.clientHeight),gapY=20*k0;let ly=c[1];while(ys.some(y=>Math.abs(y-ly)<gapY))ly+=gapY;ys.push(ly);
+      const k=v.h/Math.max(1,v.el.clientHeight),lx=left?-10*k:v.w+10*k,col=L.get(i)===0?shade(WEAK,i):L.get(i)==='G'?shade(STRONG,i):'#00E5FF',nm=D.muscles[i].n;
+      out+=`<polyline points="${c[0]},${c[1]} ${left?-4:v.w+4},${ly} ${lx},${ly}" fill="none" stroke="${col}" stroke-width="1.2" opacity=".8"/><circle cx="${c[0]}" cy="${c[1]}" r="${3*k}" fill="${col}"/>`+
+      `<text x="${lx}" y="${ly-4*k}" fill="${col}" font-size="${12*k}" font-family="Space Grotesk,Inter,sans-serif" font-weight="600" text-anchor="${left?'end':'start'}">${esc(nm)}</text>`});
+    svg.innerHTML=out}}
+// ---------- UI ----------
+function buildChips(){
+  $('#groups').innerHTML=D.groups.map(g=>`<button class="chip or" type="button" aria-pressed="false" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+  const cats=['All',...new Set(D.exercises.map(e=>e.cat))];
+  $('#cats').innerHTML=cats.map(c=>`<button class="chip" type="button" aria-pressed="${c==='All'}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#roles').innerHTML=[[0,'Any role'],[1,'Primary'],[2,'Secondary'],[3,'Stabilizer']].map(([r,n])=>`<button class="chip" type="button" aria-pressed="${r===0}" data-r="${r}">${n}</button>`).join('');
+  $('#groups').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;S.group=S.group===g?null:g;S.sel=null;S.drill=null;S.zone=null;S.focus=null;renderAll()};
+  $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;renderList()};
+  $('#roles').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;S.role=+b.dataset.r;renderList()};
+  $('#q').oninput=e=>{S.q=e.target.value.toLowerCase();renderList()};
+  $('#dlist').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const i=+b.dataset.e;S.drill=S.drill===i?null:i;S.zone=null;renderAll(false)};
+  $('#mlist').onclick=e=>{const b=e.target.closest('[data-m]');if(b)selectMuscle(+b.dataset.m)};
+  $('#clear').onclick=()=>{Object.assign(S,{sel:null,group:null,drill:null,zone:null,focus:null});renderAll()};
+  $$('#tabs .chip').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+}
+function showView(v){$('#bodies').dataset.show=v;$$('#tabs .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));drawBase()}
+function selectMuscle(m){S.sel=S.sel===m&&S.drill==null?null:m;S.group=null;S.drill=null;S.zone=null;S.focus=null;
+  const cur=$('#bodies').dataset.show,mv=D.muscles[m].v;
+  if(cur!=='all'&&!mv[cur]){const side=SIDES.find(s=>mv[s]);if(side){showView(side);return}}
+  renderAll()}
+function focusSet(){ // muscles that define the drill filter
+  if(S.focus)return S.focus.ids;if(S.sel!=null)return [S.sel];if(S.group)return D.muscles.map((m,i)=>m.g===S.group?i:-1).filter(i=>i>=0);return null}
+function renderList(){
+  $$('#cats .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.cat));
+  $$('#roles .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.role));
+  const F=focusSet();
+  let rows=D.exercises.map(e=>{let r=0,cov=0;if(F){for(const [m,rr] of e.m)if(F.includes(m)){if(r===0||rr<r)r=rr;if(rr===1)cov++}}return {e,r,cov}});
+  if(F)rows=rows.filter(x=>x.r>0);
+  if(S.role)rows=rows.filter(x=>F?x.r===S.role:x.e.m.some(([,rr])=>rr===S.role));
+  if(S.cat!=='All')rows=rows.filter(x=>x.e.cat===S.cat);
+  if(S.q)rows=rows.filter(x=>x.e.n.toLowerCase().includes(S.q));
+  // With several target muscles (a limiter, or every weak muscle), the drills
+  // that load the most of them as a primary mover come first.
+  rows.sort((a,b)=>(F&&F.length>1?b.cov-a.cov:0)||(a.r||9)-(b.r||9)||a.e.n.localeCompare(b.e.n));
+  $('#dCount').textContent=rows.length+' shown';
+  $('#dlist').innerHTML=rows.length?rows.map(({e,r,cov})=>`<button type="button" class="drill" role="listitem" data-e="${e.i}" aria-pressed="${S.drill===e.i}">
+    <span class="bar" style="background:${r?COL[r]:'var(--line)'}"></span>
+    <span><span class="t">${esc(e.n)}</span><br><span class="c">${esc(e.cat)} · ${F&&F.length>1&&cov?`<b style="color:${S.focus&&S.focus.tone==='G'?'var(--bl)':'var(--or)'}">loads ${cov} of ${F.length} target muscles</b>`:`${e.m.filter(x=>x[1]===1).length} primary muscles`}</span></span>
+    ${r?`<span class="role r${r}">${ROLE[r].slice(0,4).toUpperCase()}</span>`:''}</button>`).join(''):'<div class="empty">No drills match. Clear the search or pick another category.</div>';
+}
+function renderTarget(){
+  let kind,name,sub,counts=[0,0,0],rows=[];
+  if(S.drill!=null){const e=D.exercises[S.drill];kind='Drill';name=e.n;sub=`${e.cat} · ${e.l==='lib'?'Exercise library':'MovementOS'} · ${e.m.length} muscles worked`;
+    e.m.forEach(([m,r])=>counts[r-1]++);rows=[...e.m].sort((a,b)=>a[1]-b[1]).map(([m,r])=>[m,ROLE[r],COL[r]])}
+  else if(S.zone!=null){const z=ZONES[S.zone];kind='Load zone';name=z.n;sub=`Sled drill · ${z.drill}. Emphasis muscles shown in cyan.`;rows=z.emph.map(m=>[m,'Emphasis',COL[1]]);const zd=D.exercises.find(e=>e.n===z.drill);if(zd)zd.m.forEach(([m,r])=>counts[r-1]++)}
+  else{const F=focusSet();
+    if(F&&S.focus){kind=S.focus.kind;name=S.focus.name;sub=S.focus.sub;const c=S.focus.tone==='G'?'#2D7BFF':'#FF7A00';
+      const seen=new Map();F.forEach(m=>D.byMuscle[m].forEach(([ei,r])=>{if(!seen.has(ei)||r<seen.get(ei))seen.set(ei,r)}));seen.forEach(r=>counts[r-1]++);
+      rows=F.map(m=>[m,S.focus.tone==='G'?'Strong':'Weak',c])}
+    else if(F){kind=S.sel!=null?'Muscle':'Muscle group';name=S.sel!=null?D.muscles[S.sel].n:S.group;sub=S.sel!=null?D.muscles[S.sel].g:`${F.length} muscles`;
+      const seen=new Map();F.forEach(m=>D.byMuscle[m].forEach(([ei,r])=>{if(!seen.has(ei)||r<seen.get(ei))seen.set(ei,r)}));seen.forEach(r=>counts[r-1]++);
+      if(S.group)rows=F.map(m=>[m,D.byMuscle[m].length+' drills','#FF7A00'])}
+    else{kind='Select a muscle or drill';name='Full body';sub='Tap any muscle on the scan to see every drill that loads it.'}}
+  $('#tKind').textContent=kind;$('#tName').textContent=name;$('#tSub').textContent=sub;
+  $('#tName').className='big'+(S.drill!=null||S.zone!=null?'':(S.focus?(S.focus.tone==='G'?'':' or'):(S.sel!=null||S.group?' or':'')));
+  if(S.focus&&S.focus.tone==='G')$('#tName').style.color='var(--bl)';else $('#tName').style.color='';
+  renderAssess();
+  ['#c1','#c2','#c3'].forEach((s,i)=>$(s).textContent=counts[i]);
+  $('#mlist').innerHTML=rows.map(([m,t,c])=>`<button class="mrow" type="button" data-m="${m}" style="border-left-color:${c}"><span>${esc(D.muscles[m].n)} <span class="sub" style="font-size:11px">${esc(D.muscles[m].sci)}</span></span><span class="mi" style="color:${c}">${esc(t)}</span></button>`).join('');
+  $$('#groups .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===S.group));
+  $('#mode').textContent='Mode · '+(S.drill!=null?'drill load':S.zone!=null?'sled zone':S.focus?'assessment':S.sel!=null||S.group?'muscle focus':A?'assessment':'explore');
+}
+function renderAll(list=true){renderTarget();if(list)renderList();else $$('#dlist .drill').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.e===S.drill));drawBase()}
+
+// ---------- load-velocity ----------
+const PRESETS={
+ mysprint:{bm:92,v0:9.5,gap:5,trials:[[0,[1.19,1.925,2.58,3.188,3.784,4.31]],[25,[1.19,1.925,2.58,3.188,3.784,4.45]],[50,[1.19,1.925,2.58,3.3,4.111,5.001]],[75,[1.19,2.21,3.6,4.5,5.55,6.3]],[100,[1.19,2.111,3.12,3.99,4.98,6]]]},
+ anyspeed:{bm:85,v0:7.74,gap:5,trials:[[0,null,7.6],[25,null,6.71],[35,null,6.24],[45,null,5.36],[55,null,4.52]]},
+ blank:{bm:70,v0:8,gap:5,trials:[[0,[]],[10,[]],[20,[]]]}};
+const L={bm:92,v0:9.5,gap:5,trials:[],vd:25};
+const NS=6;
+function vmaxOf(t){if(t.v!=null&&!(t.s&&t.s.some(x=>x>0)))return t.v;const s=(t.s||[]).filter(x=>x>0);if(!s.length)return null;
+  let best=0,prev=0;for(const x of s){const dt=x-prev;if(dt>0)best=Math.max(best,L.gap/dt);prev=x}return best||null}
+function fit(){const pts=L.trials.map(t=>[t.load,vmaxOf(t)]).filter(p=>p[1]!=null&&isFinite(p[0]));if(pts.length<2)return null;
+  const n=pts.length,mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n;let sxy=0,sxx=0,syy=0;
+  pts.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2;syy+=(y-my)**2});if(!sxx)return null;const b=sxy/sxx,a=my-b*mx;
+  return {b,a,r2:syy?sxy*sxy/(sxx*syy):1,pts}}
+function setPreset(k){const p=PRESETS[k];Object.assign(L,{bm:p.bm,v0:p.v0,gap:p.gap});L.trials=p.trials.map(([load,s,v])=>({load,s:s?[...s]:[],v:v??null}));
+  $('#bm').value=L.bm;$('#v0').value=L.v0;$('#gap').value=L.gap;renderTrials();calc()}
+function renderTrials(){
+  $('#trials').innerHTML=`<thead><tr><th>Load kg</th><th>Vmax</th>${Array.from({length:NS},(_,i)=>`<th>${(i+1)*L.gap}m</th>`).join('')}<th></th></tr></thead><tbody>`+
+  L.trials.map((t,ti)=>`<tr><td><input class="l" type="number" step="0.5" data-t="${ti}" data-k="load" value="${t.load}" aria-label="Load trial ${ti+1}"></td><td><input type="number" step="0.01" data-t="${ti}" data-k="v" value="${t.s.some(x=>x>0)?'':(t.v??'')}" placeholder="${(vmaxOf(t)||0).toFixed(2)}" aria-label="Trial ${ti+1} Vmax" class="vm"></td>${
+   Array.from({length:NS},(_,i)=>`<td><input type="number" step="0.001" data-t="${ti}" data-k="${i}" value="${t.s[i]??''}" aria-label="Trial ${ti+1} gate ${i+1}"></td>`).join('')}
+   <td><button class="btn" style="min-height:30px;padding:2px 8px" type="button" data-del="${ti}" aria-label="Remove trial">×</button></td></tr>`).join('')+'</tbody>';
+}
+function calc(){const f=fit();L.f=f;
+  $('#slope').textContent=f?f.b.toFixed(4):'—';$('#icpt').textContent=f?f.a.toFixed(3):'—';$('#r2').textContent='R² '+(f?f.r2.toFixed(3):'—');
+  $$('#trials input[data-k=v]').forEach(i=>{const t=L.trials[+i.dataset.t];i.placeholder=(vmaxOf(t)||0).toFixed(2)});
+  const DEC=[10,20,25,30,40,50,60,70,75];
+  $('#ptab').innerHTML='<thead><tr><th>Drop</th><th>Target V</th><th>Load kg</th><th>% BM</th><th>Zone</th></tr></thead><tbody>'+DEC.map(d=>{const z=zoneOf(d),v=L.v0*(1-d/100),kg=f?(v-f.a)/f.b:NaN;
+    return `<tr data-d="${d}" class="${d===L.vd?'on':''}"><td class="num">${d}%</td><td class="num">${v.toFixed(2)}</td><td class="num">${isFinite(kg)?kg.toFixed(1):'—'}</td><td class="num">${isFinite(kg)?(kg/L.bm*100).toFixed(0):'—'}</td><td style="text-align:left"><span class="zc" style="background:${z.c}"></span>${z.n}</td></tr>`}).join('')+'</tbody>';
+  pres();}
+function pres(){const f=L.f,d=L.vd,v=L.v0*(1-d/100),kg=f?(v-f.a)/f.b:NaN,z=zoneOf(d);
+  $('#vdTxt').textContent=d;$('#pV').textContent=v.toFixed(2);$('#pKg').textContent=isFinite(kg)?Math.max(0,kg).toFixed(1):'—';
+  $('#pBm').textContent=isFinite(kg)?Math.max(0,kg/L.bm*100).toFixed(0)+'%':'—';
+  const zz=$('#zone');zz.textContent=z.n;zz.style.color=z.c;zz.style.borderColor=z.c;
+  $$('#ptab tr[data-d]').forEach(r=>r.classList.toggle('on',+r.dataset.d===d));
+  drawChart()}
+function zoneSelect(){const zi=ZONES.indexOf(zoneOf(L.vd));S.zone=zi;S.drill=null;S.sel=null;S.group=null;
+  S.q='resisted';$('#q').value='resisted';S.cat='All';renderAll()}
+function drawChart(){const c=$('#chart'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;if(!W)return;c.width=W*dpr;c.height=H*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);const f=L.f;
+  const pad={l:44,r:14,t:14,b:34};const pts=f?f.pts:[];
+  const target=f?(L.v0*(1-L.vd/100)-f.a)/f.b:0;
+  const xmax=Math.max(10,...pts.map(p=>p[0]),isFinite(target)?target:0)*1.12,ymax=Math.max(L.v0,...pts.map(p=>p[1]))*1.08;
+  const X=v=>pad.l+v/xmax*(W-pad.l-pad.r),Y=v=>H-pad.b-v/ymax*(H-pad.t-pad.b);
+  x.font='10px Michroma,sans-serif';x.fillStyle='#6f9aa0';x.strokeStyle='rgba(0,229,255,.1)';x.lineWidth=1;
+  const xs=W<520?4:8;for(let i=0;i<=xs;i++){const v=xmax/xs*i;x.beginPath();x.moveTo(X(v),pad.t);x.lineTo(X(v),H-pad.b);x.stroke();x.textAlign='center';x.fillText(v.toFixed(0),X(v),H-pad.b+14)}
+  for(let i=0;i<=5;i++){const v=ymax/5*i;x.beginPath();x.moveTo(pad.l,Y(v));x.lineTo(W-pad.r,Y(v));x.stroke();x.textAlign='right';x.fillText(v.toFixed(1),pad.l-6,Y(v)+3)}
+  x.textAlign='center';x.fillText('SLED LOAD KG',pad.l+(W-pad.l-pad.r)/2,H-4);
+  x.save();x.translate(11,pad.t+(H-pad.t-pad.b)/2);x.rotate(-Math.PI/2);x.fillText('VMAX M/S',0,0);x.restore();
+  // zone bands on V axis
+  ZONES.forEach((z,i)=>{const hi=L.v0*(1-(i?ZONES[i-1].max:0)/100),lo=L.v0*(1-Math.min(z.max,100)/100);x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--z'+(i+1));x.globalAlpha=.07;x.fillRect(pad.l,Y(hi),W-pad.l-pad.r,Y(lo)-Y(hi));x.globalAlpha=1});
+  if(f){x.strokeStyle='#00E5FF';x.lineWidth=2;x.shadowColor='#00E5FF';x.shadowBlur=8;x.beginPath();x.moveTo(X(0),Y(f.a));const xe=Math.min(xmax,-f.a/f.b);x.lineTo(X(xe),Y(f.a+f.b*xe));x.stroke();x.shadowBlur=0;
+    pts.forEach(([a,b])=>{x.fillStyle='#020708';x.strokeStyle='#bff9ff';x.lineWidth=2;x.beginPath();x.arc(X(a),Y(b),5,0,7);x.fill();x.stroke()});
+    if(isFinite(target)&&target>=0){const ty=L.v0*(1-L.vd/100);x.strokeStyle='#FF7A00';x.setLineDash([4,4]);x.lineWidth=1;x.beginPath();x.moveTo(pad.l,Y(ty));x.lineTo(X(target),Y(ty));x.lineTo(X(target),H-pad.b);x.stroke();x.setLineDash([]);
+      x.fillStyle='#FF7A00';x.shadowColor='#FF7A00';x.shadowBlur=12;x.beginPath();x.arc(X(target),Y(ty),6,0,7);x.fill();x.shadowBlur=0;
+      x.textAlign=X(target)>W-110?'right':'left';x.font='12px Orbitron,sans-serif';x.fillText(target.toFixed(1)+' kg',X(target)+(x.textAlign==='left'?10:-10),Y(ty)-10)}}
+  else{x.fillStyle='#6f9aa0';x.textAlign='center';x.font='13px Inter,sans-serif';x.fillText('Enter at least two trials to draw the profile',W/2,H/2)}
+}
+function initLV(){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('proven-lv'))}catch(e){}
+  if(saved&&saved.trials){Object.assign(L,saved);$('#bm').value=L.bm;$('#v0').value=L.v0;$('#gap').value=L.gap;$('#vd').value=L.vd;$('#preset').value=saved.preset||'mysprint';renderTrials();calc()}else setPreset('mysprint');
+  const save=()=>{try{localStorage.setItem('proven-lv',JSON.stringify({bm:L.bm,v0:L.v0,gap:L.gap,vd:L.vd,trials:L.trials,preset:$('#preset').value}))}catch(e){}};
+  $('#preset').onchange=e=>{setPreset(e.target.value);save()};
+  for(const k of ['bm','v0','gap'])$('#'+k).oninput=e=>{const v=parseFloat(e.target.value);if(v>0){L[k]=v;if(k==='gap'){$$('#trials th').forEach((th,i)=>{if(i>1&&i<=NS+1)th.textContent=(i-1)*v+'m'})}calc();save()}};
+  $('#trials').oninput=e=>{const i=e.target;if(!i.dataset.t)return;const t=L.trials[+i.dataset.t],v=i.value===''?null:parseFloat(i.value);
+    if(i.dataset.k==='load')t.load=v??0;else if(i.dataset.k==='v')t.v=v;else{t.s[+i.dataset.k]=v}calc();save()};
+  $('#trials').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;L.trials.splice(+b.dataset.del,1);renderTrials();calc();save()};
+  $('#addT').onclick=()=>{const last=L.trials[L.trials.length-1];L.trials.push({load:last?last.load+10:0,s:[],v:null});renderTrials();calc();save()};
+  $('#useV0').onclick=()=>{const t=[...L.trials].sort((a,b)=>a.load-b.load)[0],v=t&&vmaxOf(t);if(v){L.v0=+v.toFixed(2);$('#v0').value=L.v0;calc();save()}};
+  $('#vd').oninput=e=>{L.vd=+e.target.value;pres();save();const zi=ZONES.indexOf(zoneOf(L.vd));if(S.zone!==zi&&S.zone!=null){S.zone=zi;renderAll()}};
+  $('#vd').onchange=()=>zoneSelect();
+  $('#ptab').onclick=e=>{const r=e.target.closest('tr[data-d]');if(!r)return;L.vd=+r.dataset.d;$('#vd').value=L.vd;pres();save();zoneSelect()};
+  new ResizeObserver(()=>drawChart()).observe($('#chart'));
+}
+init().catch(err=>{$('#tSub').textContent='Could not load the muscle data. Reload the page.';console.error(err)});
+}
+</script>
+</body>
+</html>
