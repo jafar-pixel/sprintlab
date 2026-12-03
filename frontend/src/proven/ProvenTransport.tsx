@@ -1,7 +1,7 @@
 // PROVEN control bar: Play/Pause, Stop and Record.
 // Everything else (calibration, pose, lines, measuring) is run by the AI Flow.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, Square, Circle, Video, VideoOff } from 'lucide-react';
+import { Play, Pause, Square, Circle, Video, VideoOff, Scissors } from 'lucide-react';
 
 interface Props {
   isPlaying: boolean;
@@ -9,6 +9,8 @@ interface Props {
   onStop: () => void;
   onRecorded: (file: File) => void;
   hasVideo: boolean;
+  onTrimCrop: () => void;
+  trimCropOpen: boolean;
 }
 
 type CamState = 'off' | 'live' | 'recording';
@@ -22,7 +24,7 @@ function pickMime(): string {
 const btn =
   'flex items-center gap-1.5 h-8 px-3 rounded-sm border text-xs uppercase tracking-widest transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 
-export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, hasVideo }: Props) {
+export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, hasVideo, onTrimCrop, trimCropOpen }: Props) {
   const [cam, setCam] = useState<CamState>('off');
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState('');
@@ -132,6 +134,15 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
         onClick={onStop}
       >
         <Square className="w-3.5 h-3.5" /> Stop
+      </button>
+
+      <button
+        className={`${btn} ${trimCropOpen ? 'border-sky-500 text-sky-500' : 'border-zinc-400 dark:border-zinc-600 hover:border-sky-500'}`}
+        disabled={!hasVideo || cam !== 'off'}
+        onClick={onTrimCrop}
+        title="Cut the clip to the run before analysis"
+      >
+        <Scissors className="w-3.5 h-3.5" /> Trim &amp; crop
       </button>
 
       <div className="h-6 w-px bg-zinc-300 dark:bg-zinc-700 mx-1" />

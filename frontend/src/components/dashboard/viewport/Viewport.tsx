@@ -1010,6 +1010,8 @@ export const Viewport = () => {
               video.handleFileChange({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>)
             }
             hasVideo={!!video.videoMeta}
+            onTrimCrop={() => { trimCrop.togglePanel(); zoom.resetTransform(); }}
+            trimCropOpen={trimCrop.showTrimCropPanel}
           />
         )}
       </div>
