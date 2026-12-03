@@ -7,6 +7,7 @@ import { listVideos, loadGrowth, usePrescribed } from './api';
 import type { Growth, Me, Video } from './api';
 import { betterOf } from './metrics';
 import { BLUE, CYAN, Card, Label, ORANGE, fmtDate, plural } from './ui';
+import { GuideCards } from './Cards';
 
 const KEY_METRICS: Record<string, { key: string; label: string; unit: string; digits: number }[]> = {
   start10: [{ key: 'gate_total', label: '40 yd', unit: 's', digits: 2 }, { key: 'gate_split0_10', label: '10 yd', unit: 's', digits: 2 }],
@@ -75,6 +76,8 @@ export function Path({ me }: { me: Me }) {
           )}
         </Card>
       )}
+
+      <GuideCards />
 
       {/* Timeline */}
       <div className="relative pl-6">

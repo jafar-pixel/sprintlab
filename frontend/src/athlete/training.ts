@@ -2,6 +2,7 @@
 // work out which week it is and which session is today (or next), and log it.
 
 import { sb } from '../proven/cloud';
+import type { SensorSummary } from './sensors';
 
 export interface Block { name: string; dose?: string; note?: string }
 export interface PlanSession { key: string; day: string; kind: 'training' | 'assessment' | string; title: string; blocks: Block[] }
@@ -81,11 +82,18 @@ export async function logSet(userId: string, p: Program, week: number, sessionKe
   if (error && !/duplicate/i.test(error.message)) throw error;
 }
 
-export async function finishSession(p: Program, week: number, sessionKey: string, rpe: number, notes: string) {
+export async function finishSession(p: Program, week: number, sessionKey: string, rpe: number, notes: string, sensors?: SensorSummary | null) {
   if (!sb) return;
   const { error } = await sb.from('proven_workout_logs').upsert(
     { program_id: p.id, athlete_id: p.athlete_id, week, session_key: sessionKey, rpe, notes: notes || null, completed_at: new Date().toISOString() },
     { onConflict: 'program_id,week,session_key' },
   );
   if (error) throw error;
+  if (sensors && (sensors.hr || sensors.motion)) {
+    // Sensor data is a bonus: the session counts even if this table isn't set up yet.
+    await sb.from('proven_sensor_sessions').insert({
+      athlete_id: p.athlete_id, program_id: p.id, week, session_key: sessionKey,
+      devices: sensors.devices, hr: sensors.hr, motion: sensors.motion, hr_samples: sensors.hr_samples,
+    });
+  }
 }

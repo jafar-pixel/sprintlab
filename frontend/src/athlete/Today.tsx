@@ -6,6 +6,9 @@ import type { Me } from './api';
 import { drillKey, finishSession, loadProgram, logSet, pickSession, setsOf } from './training';
 import type { Log, Program, RepRow } from './training';
 import { BLUE, Btn, Card, Label, ORANGE } from './ui';
+import { CardView, useCards } from './Cards';
+import { SensorBar } from './SensorBar';
+import type { SensorSummary } from './sensors';
 
 export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, drillName: string) => void }) {
   const athleteId = me.athlete?.id;
@@ -15,12 +18,20 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
+  const [openCard, setOpenCard] = useState<number | null>(null);
+  const [sensors, setSensors] = useState<SensorSummary | null>(null);
 
   const load = useCallback(async () => {
     if (!athleteId) return;
     try { setState(await loadProgram(athleteId)); } catch (e) { setErr((e as Error).message); }
   }, [athleteId]);
   useEffect(() => { void load(); }, [load]);
+
+  const pickNow = state?.program ? pickSession(state.program, state.logs) : null;
+  const cardsReq = pickNow && pickNow.session.kind === 'training'
+    ? { kind: 'workout' as const, week: pickNow.week.week, sessionKey: pickNow.session.key, session: { title: pickNow.session.title, blocks: pickNow.session.blocks } }
+    : null;
+  const ai = useCards(cardsReq);
 
   if (!athleteId) return <Card className="text-sm text-zinc-400">Your account isn't linked to an athlete profile yet.</Card>;
   if (!state) return <div className="text-sm text-zinc-500">Loading…</div>;
@@ -39,7 +50,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   };
   const finish = async () => {
     setBusy(true); setErr(null);
-    try { await finishSession(program, week.week, session.key, rpe, notes); await load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try { await finishSession(program, week.week, session.key, rpe, notes, sensors); await load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
   return (
@@ -56,7 +67,12 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
         <div className="mt-1 text-[11px] text-zinc-500">{completed} of {total} program sessions done{program.focus?.length ? ` · ${program.focus.join(', ')}` : ''}</div>
       </Card>
 
+      {session.kind === 'training' && !done && <SensorBar onSummary={setSensors} />}
+      {ai.busy && !ai.cards && <div className="text-[11px] text-sky-300 animate-pulse px-1">PROVEN Coach is writing your workout cards…</div>}
+      {ai.err && <div className="text-[11px] text-zinc-500 px-1">Workout cards: {ai.err}</div>}
+
       {session.blocks.map((b, i) => {
+        const card = ai.cards?.find((c) => String(c.ref) === String(i));
         const sets = setsOf(b.dose);
         const isWarmup = /warm-?up/i.test(b.name);
         return (
@@ -67,10 +83,15 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
                 {b.dose && <div className="text-xs text-sky-300">{b.dose}</div>}
                 {b.note && <div className="text-[11px] text-zinc-500 mt-0.5">{b.note}</div>}
               </div>
+              {card && (
+                <button type="button" onClick={() => setOpenCard(openCard === i ? null : i)}
+                  className={`h-8 px-2.5 rounded-full border text-[11px] font-semibold ${openCard === i ? 'border-proven bg-proven/20 text-sky-200' : 'border-zinc-700 text-sky-300'}`}>Why · What · How</button>
+              )}
               {!isWarmup && session.kind === 'training' && (
                 <button type="button" onClick={() => onRecord(drillKey(b.name), b.name)} className="h-8 px-2.5 rounded-full border border-zinc-700 text-[11px] text-zinc-300">● Film</button>
               )}
             </div>
+            {card && openCard === i && <div className="mt-1 pt-3 border-t border-zinc-900"><CardView c={card} compact /></div>}
             {session.kind === 'training' && (
               <div className="flex flex-wrap gap-1.5">
                 {Array.from({ length: sets }, (_, k) => k + 1).map((r) => {
