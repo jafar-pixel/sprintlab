@@ -16,7 +16,8 @@ export type JumpKind = 'cmj' | 'drop' | 'hops' | 'broad';
 export interface BatteryTest {
   id: string;
   /** sprint = SprintLab timing lines; jump = PROVEN jump engine (Kinemotion). */
-  kind: 'sprint' | 'jump';
+  /** sprint = SprintLab timing lines; cod = change of direction (raw pose); jump = jump engine. */
+  kind: 'sprint' | 'cod' | 'jump';
   jump?: JumpKind;
   name: string;
   short: string;
@@ -83,25 +84,25 @@ export const BATTERY: BatteryTest[] = [
   },
   {
     id: 'agility5105',
-    kind: 'sprint',
+    kind: 'cod',
     name: '5-10-5 agility',
     short: '5-10-5',
     camera: 'camA',
     mode: 'static',
     lines: [0, 10],
-    measures: ['Total time, leg times, plant contact times'],
-    available: false,
+    measures: ['Total time and each leg', 'Plant-foot contact at both turns', 'Line reach at each turn'],
+    available: true,
   },
   {
     id: 'accelDecel',
-    kind: 'sprint',
+    kind: 'cod',
     name: '10-yd accel to decel (stop within 5)',
     short: 'Accel–Decel',
     camera: 'camB',
     mode: 'static',
     lines: [15, 25],
-    measures: ['Stopping distance, time to stop, braking steps'],
-    available: false,
+    measures: ['Speed at the 20-yd line', 'Stopping distance and time to stop (within 5 yd)', 'Braking steps and peak deceleration'],
+    available: true,
   },
   {
     id: 'start10',

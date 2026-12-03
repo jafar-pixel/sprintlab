@@ -14,6 +14,7 @@ import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
 import { buildJumpReport, jumpReplayFrame } from './jumps';
+import { agilityReport, analyzeAgility, analyzeDecel, decelReport } from './cod';
 import type { JumpAnalysis } from './jumps';
 
 export type FlowPhase = 'setup' | 'analyzing' | 'report';
@@ -77,6 +78,9 @@ export function useProvenFlow(a: FlowArgs) {
 
   const test = testById(testId);
   const isJump = test.kind === 'jump';
+  const isCod = test.kind === 'cod';
+  /** Change-of-direction tests: report built straight from the raw pose. */
+  const [codReport, setCodReport] = useState<{ report: FlowReport; replayFrom: number } | null>(null);
   /** Jump tests are done once the jump engine has answered. */
   const [jumpDone, setJumpDone] = useState(false);
   const zoneMeters = yardsToMeters(test.lines[1] - test.lines[0]);
@@ -100,6 +104,7 @@ export function useProvenFlow(a: FlowArgs) {
       setPhase('setup');
       setPlaced(null);
       setJumpDone(false);
+      setCodReport(null);
       setFailure(null);
       setActions([]);
     }
@@ -115,6 +120,7 @@ export function useProvenFlow(a: FlowArgs) {
       setPhase('setup');
       setPlaced(null);
       setJumpDone(false);
+      setCodReport(null);
       setFailure(null);
       setActions([]);
     }
@@ -165,12 +171,14 @@ export function useProvenFlow(a: FlowArgs) {
   const canStart = missing.length === 0 && test.available;
 
   const kickOff = useCallback(() => {
-    if (isJump) {
+    if (isJump || isCod) {
+      if (isCod && usePoles && station) log('Calibration', `from the marked ${test.lines[0]} and ${test.lines[1]} yd poles`);
+      setCodReport(null);
       setJumpDone(false);
       setFailure(null);
       setPhase('analyzing');
       setActions([]);
-      log('Test settings', `${test.name}: timed from flight and contact, no lines needed`);
+      log('Test settings', isJump ? `${test.name}: timed from flight and contact, no lines needed` : `${test.name}: timed from the hips, self-start`);
       log('Pose analysis started');
       if (!a.poseEnabled) a.setPoseEnabled(true);
       return;
@@ -189,7 +197,7 @@ export function useProvenFlow(a: FlowArgs) {
     log('Pose analysis started');
     if (!a.poseEnabled) a.setPoseEnabled(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, station, usePoles, test.mode, test.lines, isJump, test.name]);
+  }, [a, station, usePoles, test.mode, test.lines, isJump, isCod, test.name]);
 
   // Self-advancing: a clip loaded (or recorded) for the test that is up is
   // analyzed straight away; no Start button.
@@ -218,8 +226,64 @@ export function useProvenFlow(a: FlowArgs) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isJump, phase, poseReady, jumpDone, a.jumps]);
 
+  // Change-of-direction tests: measured from the raw pose here.
   useEffect(() => {
-    if (isJump || phase !== 'analyzing' || !poseReady || placed || failure) return;
+    if (!isCod || phase !== 'analyzing' || !poseReady || codReport || failure) return;
+    const W = a.poseFrameW;
+    const H = a.poseFrameH;
+    const com = hipTrack(a.getKeypoints, a.totalFrames);
+    let ppm: number | null = null;
+    let poles: { a: number; b: number } | null = null;
+    if (usePoles && station) {
+      ppm = station.calibration.pixelsPerMeter * H;
+      poles = { a: station.calibration.lineStart.x * W, b: station.calibration.lineEnd.x * W };
+    } else if (heightM) {
+      ppm = bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM);
+      if (ppm) log('Calibration', `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
+    }
+    if (!ppm) {
+      setFailure('Could not size the athlete from this clip (body not clearly visible). Mark the poles instead.');
+      setPhase('report');
+      return;
+    }
+    log('Pose analysis finished', `${a.totalFrames} frames, athlete tracked`);
+    let report: FlowReport;
+    let replayFrom = 0;
+    if (test.id === 'agility5105') {
+      const r = analyzeAgility({
+        com, getKeypoints: a.getKeypoints, fps: a.fps, frameW: W, ppm,
+        lines: poles ? { mid: (poles.a + poles.b) / 2, a: poles.a, b: poles.b } : null,
+      });
+      log('Start, both turns and the finish found', r ? `turns at frames ${r.turn1 ?? '?'} and ${r.turn2 ?? '?'}` : 'start not found');
+      report = agilityReport(test, athlete.trim(), a.fps, r);
+      replayFrom = Math.max(0, (r?.start ?? 0) - 3);
+    } else {
+      const d: Dir = detectDirection(com) ?? 'ltr';
+      const line20 = poles ? (poles.a + poles.b) / 2 : W / 2;
+      log('Direction', d === 'ltr' ? 'left → right' : 'right → left');
+      const r = analyzeDecel({ com, getKeypoints: a.getKeypoints, fps: a.fps, ppm, dir: d, line20 });
+      log('20-yd line crossing and stop found', r.stop !== null ? `stopped at frame ${r.stop}` : 'no stop found');
+      report = decelReport(test, athlete.trim(), a.fps, d, r);
+      replayFrom = Math.max(0, Math.round(r.cross ?? 0) - Math.round(a.fps * 0.3));
+    }
+    if (!poles) {
+      report.flags.unshift({
+        level: 'check',
+        message: `Distances scaled from the athlete's height (${heightText.trim()}). Mark the poles once for exact line positions.`,
+      });
+    }
+    report.data.heightM = heightM;
+    log('Measurements computed');
+    log('Replaying at ¼ speed');
+    setCodReport({ report, replayFrom });
+    setPhase('report');
+    a.seek(replayFrom);
+    a.play(0.25);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCod, phase, poseReady, codReport, failure]);
+
+  useEffect(() => {
+    if (isJump || isCod || phase !== 'analyzing' || !poseReady || placed || failure) return;
     const W = a.poseFrameW;
     const H = a.poseFrameH;
     const com = hipTrack(a.getKeypoints, a.totalFrames);
@@ -300,6 +364,7 @@ export function useProvenFlow(a: FlowArgs) {
 
   // ── Report (recomputes as SprintLab's contacts update) ──────────────────
   const report: FlowReport | null = useMemo(() => {
+    if (isCod) return phase === 'report' ? codReport?.report ?? null : null;
     if (isJump) {
       if (phase !== 'report' || !jumpDone) return null;
       const r = buildJumpReport(test, athlete.trim(), a.fps, a.jumps, heightM);
@@ -344,7 +409,7 @@ export function useProvenFlow(a: FlowArgs) {
     }
     r.data.heightM = heightM;
     return r;
-  }, [phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, placed, test, athlete, zoneMeters, heightText, heightM]);
+  }, [phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -391,7 +456,7 @@ export function useProvenFlow(a: FlowArgs) {
     scale: placed?.scale ?? null,
     seek: a.seek,
     replay: () => {
-      a.seek(isJump ? jumpReplayFrame(test, a.jumps) : Math.max(0, (placed?.firstMovement ?? 0) - 3));
+      a.seek(isJump ? jumpReplayFrame(test, a.jumps) : isCod ? codReport?.replayFrom ?? 0 : Math.max(0, (placed?.firstMovement ?? 0) - 3));
       a.play(0.25);
     },
     isJump,
