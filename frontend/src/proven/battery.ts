@@ -107,13 +107,14 @@ export const BATTERY: BatteryTest[] = [
   {
     id: 'start10',
     kind: 'sprint',
-    name: '40 yd · Start (0–10 yd)',
-    short: 'Start 0–10',
+    name: '40 yd dash · splits 0–10–20–30–40',
+    short: '40 yd',
     camera: 'camA',
     mode: 'static',
     lines: [0, 10],
     measures: [
-      '0–10 yd time from first movement',
+      '0–10 yd from first movement (Cam A video)',
+      '10–20, 20–30, 30–40 yd from the camera gates; 40 time and top-speed segment',
       'First step length and first contact time',
       'Shin and torso angle at first touchdown (projection)',
       'Steps, contact time, step length and frequency',

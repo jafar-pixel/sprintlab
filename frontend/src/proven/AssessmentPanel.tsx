@@ -11,6 +11,7 @@ import { BATTERY, CAMERAS, testById } from './battery';
 import type { FlowReport } from './analysis';
 import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
+import { GatesPanel } from './GatesPanel';
 import { assessmentRecord, session, useSession } from './session';
 import type { Session, Stage } from './session';
 
@@ -278,6 +279,8 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="font-display text-[15px] text-zinc-100 leading-snug">{t.name}</span>
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
+
+        {t.id === 'start10' && <GatesPanel />}
 
         {/* AI actions */}
         {f.phase !== 'setup' && f.actions.length > 0 && (

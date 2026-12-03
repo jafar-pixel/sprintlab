@@ -14,6 +14,7 @@ import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
 import { buildJumpReport, jumpReplayFrame } from './jumps';
+import { fortyMetrics, gates, useGates } from './gates';
 import { agilityReport, analyzeAgility, analyzeDecel, decelReport } from './cod';
 import type { JumpAnalysis } from './jumps';
 
@@ -65,6 +66,7 @@ export function useProvenFlow(a: FlowArgs) {
   const [phase, setPhase] = useState<FlowPhase>('setup');
   // Athlete, height and which test is up come from the assessment session.
   const sess = useSession();
+  const gateState = useGates();
   const athlete = sess.athlete;
   const heightText = sess.heightText;
   const testId = sess.plan[sess.current] ?? BATTERY[0].id;
@@ -408,8 +410,16 @@ export function useProvenFlow(a: FlowArgs) {
       r.flags.unshift(note);
     }
     r.data.heightM = heightM;
+    if (test.id === 'start10' && gateState.lastRun) {
+      const g = fortyMetrics(r.data.time ?? null, gateState.lastRun);
+      const at = r.metrics.findIndex((m) => m.label.startsWith('0–10'));
+      r.metrics.splice(at >= 0 ? at + 1 : 0, 0, ...g.metrics);
+      Object.assign(r.data, g.data);
+    } else if (test.id === 'start10') {
+      r.flags.push({ level: 'check', message: 'No gate times for 10–40 yd yet: start the gates and arm them before the rep, or enter split times.' });
+    }
     return r;
-  }, [phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM]);
+  }, [gateState.lastRun, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -427,7 +437,12 @@ export function useProvenFlow(a: FlowArgs) {
 
   /** Keep this result in the assessment and move to the next test. */
   const accept = useCallback(() => {
-    if (report) session.accept(test.id, report, a.video?.title ?? null);
+    if (!report) return;
+    session.accept(test.id, report, a.video?.title ?? null);
+    if (test.id === 'start10') {
+      gates.clearRun();
+      if (gates.get().running) gates.arm();
+    }
   }, [report, test.id, a.video]);
 
   const skip = useCallback(() => session.skip(test.id), [test.id]);
