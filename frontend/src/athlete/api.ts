@@ -1,0 +1,218 @@
+// PROVEN athlete app: data layer.
+// Same database and sign-in as the Assessment. What each person can see is decided
+// by the database's own rules (row-level security), not by this code:
+//   Private library — the athlete, their coach and linked coaches (coaches: only themselves)
+//   PROVEN Public   — anyone signed in to PROVEN
+//   Shared          — the coach the athlete sent it to
+
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { sb } from '../proven/cloud';
+import { BATTERY } from '../proven/battery';
+
+export type Role = 'athlete' | 'coach' | 'admin' | string;
+export interface AthleteRow { id: string; first_name: string; last_name: string; coach_id: string | null; sport: string | null; position: string | null }
+export interface CoachRef { id: string; name: string }
+export interface Me { userId: string; profileId: string; role: Role; name: string; athlete: AthleteRow | null; coaches: CoachRef[] }
+
+export type Library = 'private' | 'public';
+export interface Video {
+  id: string; athlete_id: string | null; coach_id: string | null; uploaded_by: string | null; storage_path: string;
+  drill: string | null; title: string | null; library: Library; shared_with_coach_id: string | null; shared_at: string | null;
+  analysis_status: string; created_at: string; recorded_on: string | null; duration_seconds: number | null; camera_view: string | null;
+  self_recorded: boolean;
+}
+export interface Analysis { video_id: string; status: string; measurements: Record<string, number> | null; created_at: string }
+
+// ── session ────────────────────────────────────────────────────────────────
+interface State { ready: boolean; me: Me | null; error: string | null }
+let state: State = { ready: !sb, me: null, error: sb ? null : 'PROVEN database is not configured.' };
+const subs = new Set<() => void>();
+const emit = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
+export const useMe = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state);
+
+const fullName = (r: { first_name?: string | null; last_name?: string | null } | null) => [r?.first_name, r?.last_name].filter(Boolean).join(' ');
+
+async function loadMe() {
+  if (!sb) return;
+  const { data: auth } = await sb.auth.getSession();
+  const u = auth.session?.user;
+  if (!u) { emit({ ready: true, me: null }); return; }
+  const { data: p, error } = await sb.from('profiles').select('id, role, first_name, last_name').eq('user_id', u.id).maybeSingle();
+  if (error || !p) { emit({ ready: true, me: null, error: error?.message ?? 'No PROVEN profile for this account.' }); return; }
+  let athlete: AthleteRow | null = null;
+  const coaches: CoachRef[] = [];
+  if (p.role === 'athlete') {
+    const { data: a } = await sb.from('athletes').select('id, first_name, last_name, coach_id, sport, position').eq('profile_id', p.id).limit(1).maybeSingle();
+    athlete = (a as AthleteRow) ?? null;
+    const ids = new Set<string>();
+    if (athlete?.coach_id) ids.add(athlete.coach_id);
+    const { data: links } = await sb.from('coach_athlete_relationships').select('coach_profile_id').eq('athlete_profile_id', p.id).eq('status', 'active');
+    for (const l of links ?? []) ids.add(l.coach_profile_id);
+    if (ids.size) {
+      const { data: cs } = await sb.from('profiles').select('id, first_name, last_name').in('id', [...ids]);
+      for (const id of ids) {
+        const c = (cs ?? []).find((x) => x.id === id);
+        coaches.push({ id, name: c ? fullName(c) || 'My coach' : 'My coach' });
+      }
+    }
+  }
+  emit({ ready: true, error: null, me: { userId: u.id, profileId: p.id, role: p.role, name: fullName(p), athlete, coaches } });
+}
+
+if (sb) {
+  void loadMe();
+  sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') void loadMe(); });
+}
+
+export async function signIn(email: string, password: string) {
+  if (!sb) throw new Error('PROVEN database is not configured.');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  await loadMe();
+}
+export async function signOut() { await sb?.auth.signOut(); emit({ me: null }); }
+
+// ── drills ─────────────────────────────────────────────────────────────────
+export interface Drill { key: string; name: string; group: string }
+export const BASE_DRILLS: Drill[] = [
+  ...BATTERY.map((t) => ({ key: t.id, name: t.name, group: 'PROVEN tests' })),
+  ...[
+    ['a_skip', 'A-skip'], ['b_skip', 'B-skip'], ['wall_drill', 'Wall drill'], ['dribbles', 'Ankle dribbles'],
+    ['wickets', 'Wickets'], ['fly_10', 'Flying 10'], ['sled_push', 'Sled push'], ['pogo', 'Pogo hops'],
+    ['bounds', 'Bounds'], ['hurdle_hops', 'Hurdle hops'], ['split_squat', 'Split squat'], ['rdl', 'RDL'],
+  ].map(([key, name]) => ({ key, name, group: 'Speed drills' })),
+];
+export const drillName = (key: string | null | undefined, extra: { key: string; name: string }[] = []) =>
+  [...extra, ...BASE_DRILLS].find((d) => d.key === key)?.name ?? (key ? key.replace(/_/g, ' ') : 'Drill');
+
+export function usePrescribed(athleteId: string | null | undefined) {
+  const [drills, setDrills] = useState<{ key: string; name: string; fault: string | null; limiter: string | null }[]>([]);
+  useEffect(() => {
+    if (!sb || !athleteId) return;
+    void sb.from('proven_prescribed_drills').select('exercise_id, exercise_name, fault_key, fault_name, limiter').eq('athlete_id', athleteId).limit(60)
+      .then(({ data }) => {
+        const seen = new Set<string>();
+        setDrills((data ?? []).filter((d) => d.exercise_name && !seen.has(d.exercise_name) && seen.add(d.exercise_name))
+          .map((d) => ({ key: `ex_${d.exercise_id}`, name: d.exercise_name as string, fault: d.fault_name, limiter: d.limiter })));
+      });
+  }, [athleteId]);
+  return drills;
+}
+
+// ── videos ─────────────────────────────────────────────────────────────────
+const COLS = 'id, athlete_id, coach_id, uploaded_by, storage_path, drill, title, library, shared_with_coach_id, shared_at, analysis_status, created_at, recorded_on, duration_seconds, camera_view, self_recorded';
+export type Scope = 'mine' | 'public' | 'shared';
+
+export async function listVideos(me: Me, scope: Scope): Promise<Video[]> {
+  if (!sb) return [];
+  let q = sb.from('videos').select(COLS).order('created_at', { ascending: false }).limit(200);
+  if (scope === 'public') q = q.eq('library', 'public');
+  else if (scope === 'shared') q = q.eq('shared_with_coach_id', me.profileId);
+  else if (me.athlete) q = q.or(`uploaded_by.eq.${me.profileId},athlete_id.eq.${me.athlete.id}`);
+  else q = q.eq('coach_id', me.profileId).eq('library', 'private');
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []) as Video[];
+}
+
+export async function analysesFor(ids: string[]): Promise<Record<string, Analysis>> {
+  if (!sb || !ids.length) return {};
+  const { data } = await sb.from('proven_video_analyses').select('video_id, status, measurements, created_at').in('video_id', ids).order('created_at', { ascending: true });
+  const out: Record<string, Analysis> = {};
+  for (const a of (data ?? []) as Analysis[]) out[a.video_id] = a; // latest wins
+  return out;
+}
+
+const urlCache = new Map<string, { url: string; until: number }>();
+export async function videoUrl(path: string): Promise<string | null> {
+  if (!sb) return null;
+  const c = urlCache.get(path);
+  if (c && c.until > Date.now()) return c.url;
+  const { data } = await sb.storage.from('videos').createSignedUrl(path, 3600);
+  if (!data?.signedUrl) return null;
+  urlCache.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60_000 });
+  return data.signedUrl;
+}
+
+export interface NewVideo { blob: Blob; drill: string; title: string; library: Library; shareWith: string | null; view: string; recorded: boolean }
+
+const extOf = (type: string) => (type.includes('mp4') ? 'mp4' : type.includes('quicktime') ? 'mov' : 'webm');
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'clip';
+
+export async function uploadVideo(me: Me, v: NewVideo, onProgress?: (msg: string) => void): Promise<Video> {
+  if (!sb) throw new Error('PROVEN database is not configured.');
+  const type = v.blob.type || 'video/mp4';
+  const path = `${me.userId}/${Date.now()}-${slug(v.drill)}.${extOf(type)}`;
+  onProgress?.('Uploading…');
+  const up = await sb.storage.from('videos').upload(path, v.blob, { contentType: type, upsert: false });
+  if (up.error) throw up.error;
+  const athlete = me.role === 'athlete';
+  if (athlete && !me.athlete) throw new Error('Your account is not linked to an athlete profile yet. Ask your coach.');
+  const row = {
+    storage_path: path, drill: v.drill, title: v.title || null, library: v.library,
+    shared_with_coach_id: athlete ? v.shareWith : null,
+    category: 'training', source_type: v.recorded ? 'record' : 'upload',
+    capture_method: athlete ? 'independent' : 'upload', camera_view: v.view,
+    recorded_on: new Date().toISOString().slice(0, 10), uploaded_by: me.profileId,
+    self_recorded: athlete, athlete_id: athlete ? me.athlete!.id : null, coach_id: athlete ? null : me.profileId,
+    analysis_status: 'queued', analysis_requested_at: new Date().toISOString(),
+  };
+  onProgress?.('Saving…');
+  const { data, error } = await sb.from('videos').insert(row).select(COLS).single();
+  if (error) {
+    await sb.storage.from('videos').remove([path]);
+    throw new Error(friendly(error.message));
+  }
+  return data as Video;
+}
+
+export async function updateVideo(id: string, patch: Partial<Pick<Video, 'library' | 'shared_with_coach_id' | 'title' | 'drill'>>) {
+  if (!sb) return;
+  const { error } = await sb.from('videos').update(patch).eq('id', id);
+  if (error) throw new Error(friendly(error.message));
+}
+
+export async function deleteVideo(v: Video) {
+  if (!sb) return;
+  const { error } = await sb.from('videos').delete().eq('id', v.id);
+  if (error) throw new Error(friendly(error.message));
+  await sb.storage.from('videos').remove([v.storage_path]);
+}
+
+function friendly(msg: string) {
+  if (/row-level security/i.test(msg)) return "You don't have permission to do that.";
+  if (/videos_library_check|library/i.test(msg) && /column/i.test(msg)) return 'The video library is not switched on in the database yet.';
+  return msg;
+}
+
+// ── path to growth ─────────────────────────────────────────────────────────
+export interface Assessment { id: string; date: string; values: Record<string, Record<string, number>>; faults: string[] }
+export interface Growth { assessments: Assessment[]; muscles: { muscle: string; state: string }[]; workouts: { completed_at: string }[] }
+
+export async function loadGrowth(athleteId: string): Promise<Growth> {
+  const empty: Growth = { assessments: [], muscles: [], workouts: [] };
+  if (!sb) return empty;
+  const { data: sess } = await sb.from('proven_assessment_sessions').select('id, session_date, created_at').eq('athlete_id', athleteId).eq('category', 'battery').order('created_at', { ascending: true }).limit(24);
+  const ids = (sess ?? []).map((s) => s.id);
+  const [meas, finds, mus, logs] = await Promise.all([
+    ids.length ? sb.from('proven_measurements').select('session_id, exercise_key, metric, value').in('session_id', ids) : Promise.resolve({ data: [] }),
+    ids.length ? sb.from('proven_limiter_findings').select('session_id, fault_key, is_primary').in('session_id', ids) : Promise.resolve({ data: [] }),
+    sb.from('athlete_muscle_states').select('muscle_group, state').eq('athlete_id', athleteId),
+    sb.from('proven_workout_logs').select('completed_at').eq('athlete_id', athleteId).not('completed_at', 'is', null).order('completed_at'),
+  ]);
+  const assessments: Assessment[] = (sess ?? []).map((s) => ({ id: s.id, date: s.session_date ?? s.created_at, values: {}, faults: [] }));
+  const byId = Object.fromEntries(assessments.map((a) => [a.id, a]));
+  for (const m of (meas.data ?? []) as { session_id: string; exercise_key: string; metric: string; value: number }[]) {
+    const a = byId[m.session_id];
+    if (a) (a.values[m.exercise_key] ??= {})[m.metric] = Number(m.value);
+  }
+  for (const f of (finds.data ?? []) as { session_id: string; fault_key: string | null }[]) {
+    const a = byId[f.session_id];
+    if (a && f.fault_key && !a.faults.includes(f.fault_key)) a.faults.push(f.fault_key);
+  }
+  return {
+    assessments,
+    muscles: ((mus.data ?? []) as { muscle_group: string; state: string }[]).map((m) => ({ muscle: m.muscle_group, state: m.state })),
+    workouts: (logs.data ?? []) as { completed_at: string }[],
+  };
+}

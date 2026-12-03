@@ -33,6 +33,14 @@ blank = np.zeros((64, 64, 3), dtype=np.uint8)
 tracker(blank)
 print("✅ Wholebody3d ready")
 
+# PROVEN: athlete-video queue (phones upload, this server analyses). Off unless
+# SUPABASE_URL and SUPABASE_SERVICE_KEY are set. Uses its own tracker.
+try:
+    import proven_worker
+    proven_worker.start(lambda: PoseTracker(Wholebody3d, det_frequency=7, tracking=False, backend="onnxruntime", device="cpu"))
+except Exception as e:  # noqa: BLE001
+    print(f"[worker] not started: {e}")
+
 
 @app.get("/health")
 def health():

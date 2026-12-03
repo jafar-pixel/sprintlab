@@ -9,6 +9,11 @@ services:
     volumes:
       # Pose model weights (~440 MB) download once on first start and stay here.
       - proven-models:/root/.cache/rtmlib
+    # Athlete-video queue: put SUPABASE_URL and SUPABASE_SERVICE_KEY in a file
+    # named .env next to this one (never commit it). Without it the queue is off.
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:-}
     restart: unless-stopped
 
 volumes:

@@ -12,6 +12,15 @@ export default defineConfig({
     },
   },
   base: './',
+  // Two apps from one codebase: the Assessment (coach PC) and the athlete phone app at /athlete/.
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        athlete: path.resolve(__dirname, 'athlete/index.html'),
+      },
+    },
+  },
   server: {
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
