@@ -1,7 +1,9 @@
 // Video libraries: my private library, PROVEN Public, and (coaches) clips athletes shared.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { analysesFor, deleteVideo, drillName, listVideos, updateVideo, usePrescribed } from './api';
+import { analysesFor, deleteVideo, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, usePrescribed, videoUrl } from './api';
+import { measure, trackClip } from './pose';
+import type { PoseTrack } from './pose';
 import type { Analysis, Me, Scope, Video } from './api';
 import { Btn, Card, Clip, LibraryChip, Segmented, StatusChip, fmtDate } from './ui';
 
@@ -66,10 +68,28 @@ function VideoCard({ v, a, me, prescribed, onChanged, onCompare }: { v: Video; a
     setBusy(true); setErr(null);
     try { await f(); onChanged(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
+  const [track, setTrack] = useState<PoseTrack | null>(null);
+  const [poseMsg, setPoseMsg] = useState<string | null>(null);
+  const showPose = async () => {
+    if (track) { setTrack(null); return; }
+    setPoseMsg('Loading pose…');
+    const saved = await loadPose(v.id);
+    if (saved) { setTrack(saved); setPoseMsg(null); return; }
+    try {
+      const url = await videoUrl(v.storage_path);
+      if (!url) throw new Error('Video unavailable');
+      const t = await trackClip(url, (p) => setPoseMsg(`Tracking pose on this phone… ${Math.round(p * 100)}%`));
+      setTrack(t); setPoseMsg(null);
+      if (mine || v.coach_id === me.profileId) {
+        try { await savePhoneAnalysis(me, v, t, measure(t, me.heightM)); onChanged(); } catch (e) { setPoseMsg((e as Error).message); }
+      }
+    } catch (e) { setPoseMsg(`Pose tracking failed: ${(e as Error).message}`); }
+  };
   const shared = v.shared_with_coach_id ? me.coaches.find((c) => c.id === v.shared_with_coach_id)?.name ?? 'your coach' : null;
   return (
     <Card className="p-0 overflow-hidden">
-      <Clip path={v.storage_path} className="w-full aspect-video" />
+      <Clip path={v.storage_path} track={track} className="w-full aspect-video" />
+      {poseMsg && <div className="px-3 pt-2 text-[11px] text-sky-300">{poseMsg}</div>}
       <div className="p-3 flex flex-col gap-2">
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
@@ -84,6 +104,7 @@ function VideoCard({ v, a, me, prescribed, onChanged, onCompare }: { v: Video; a
         {shared && <div className="text-[11px] text-sky-300">Sent to {shared}</div>}
         {err && <div className="text-xs text-orange-400">{err}</div>}
         <div className="flex flex-wrap gap-2">
+          <Btn kind={track ? 'primary' : 'ghost'} onClick={() => void showPose()} className="h-9 text-xs">{track ? 'Hide pose' : 'Pose'}</Btn>
           <Btn kind="ghost" onClick={onCompare} className="h-9 text-xs">Compare</Btn>
           {mine && (
             <Btn kind="ghost" disabled={busy} className="h-9 text-xs"

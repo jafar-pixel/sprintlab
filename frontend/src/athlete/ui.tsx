@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { videoUrl } from './api';
+import { drawPose, frameAt } from './pose';
+import type { PoseTrack } from './pose';
 import type { Analysis, Video } from './api';
 
 export const BLUE = '#2D7BFF';
@@ -54,21 +56,58 @@ export function LibraryChip({ v }: { v: Video }) {
   );
 }
 
-/** A clip from storage (signed link, made on demand). */
-export function Clip({ path, className = '', controls = true, videoRef, onLoaded }: { path: string; className?: string; controls?: boolean; videoRef?: React.Ref<HTMLVideoElement>; onLoaded?: (d: number) => void }) {
-  const [url, setUrl] = useState<string | null>(null);
+/** A clip from storage (signed link, made on demand), or a local URL. */
+export function Clip({ path, src, className = '', controls = true, videoRef, onLoaded, track }: { path?: string; src?: string; className?: string; controls?: boolean; videoRef?: React.RefObject<HTMLVideoElement | null>; onLoaded?: (d: number) => void; track?: PoseTrack | null }) {
+  const [url, setUrl] = useState<string | null>(src ?? null);
   const [err, setErr] = useState(false);
   useEffect(() => {
+    if (src) { setUrl(src); return; }
+    if (!path) return;
     let live = true;
     void videoUrl(path).then((u) => { if (live) { setUrl(u); setErr(!u); } });
     return () => { live = false; };
-  }, [path]);
+  }, [path, src]);
   if (err) return <div className={`grid place-items-center bg-zinc-900 text-xs text-zinc-500 ${className}`}>Video unavailable</div>;
   if (!url) return <div className={`bg-zinc-900 animate-pulse ${className}`} />;
+  return <PoseVideo url={url} className={className} controls={controls} videoRef={videoRef} onLoaded={onLoaded} track={track ?? null} />;
+}
+
+/** Video with the skeleton drawn on top, in step with playback. */
+function PoseVideo({ url, className, controls, videoRef, onLoaded, track }: { url: string; className: string; controls: boolean; videoRef?: React.RefObject<HTMLVideoElement | null>; onLoaded?: (d: number) => void; track: PoseTrack | null }) {
+  const own = useRef<HTMLVideoElement>(null);
+  const vref = videoRef ?? own;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const v = vref.current, c = canvas.current;
+    if (!v || !c) return;
+    let raf = 0;
+    const draw = () => {
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      const r = v.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (!track || !v.videoWidth) return;
+      // Fit the video frame inside the element (object-contain).
+      const s = Math.min(c.width / v.videoWidth, c.height / v.videoHeight);
+      const w = v.videoWidth * s, h = v.videoHeight * s;
+      ctx.translate((c.width - w) / 2, (c.height - h) / 2);
+      const f = frameAt(track, v.currentTime);
+      if (f?.k) drawPose(ctx, f.k, w, h);
+    };
+    const loop = () => { draw(); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [track, vref]);
   return (
-    <video ref={videoRef} src={url} crossOrigin="anonymous" playsInline muted controls={controls} preload="metadata"
-      onLoadedMetadata={(e) => onLoaded?.(e.currentTarget.duration)}
-      className={`bg-black object-contain ${className}`} />
+    <div className={`relative ${className}`}>
+      <video ref={vref} src={url} crossOrigin="anonymous" playsInline muted controls={controls} preload="metadata"
+        onLoadedMetadata={(e) => onLoaded?.(e.currentTarget.duration)}
+        className="absolute inset-0 w-full h-full bg-black object-contain" />
+      <canvas ref={canvas} className="absolute inset-0 w-full h-full pointer-events-none" />
+    </div>
   );
 }
 

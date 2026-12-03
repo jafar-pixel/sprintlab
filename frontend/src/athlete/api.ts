@@ -8,11 +8,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { sb } from '../proven/cloud';
 import { BATTERY } from '../proven/battery';
+import type { PoseTrack } from './pose';
 
 export type Role = 'athlete' | 'coach' | 'admin' | string;
 export interface AthleteRow { id: string; first_name: string; last_name: string; coach_id: string | null; sport: string | null; position: string | null }
 export interface CoachRef { id: string; name: string }
-export interface Me { userId: string; profileId: string; role: Role; name: string; athlete: AthleteRow | null; coaches: CoachRef[] }
+export interface Me { userId: string; profileId: string; role: Role; name: string; athlete: AthleteRow | null; coaches: CoachRef[]; heightM: number | null }
 
 export type Library = 'private' | 'public';
 export interface Video {
@@ -40,10 +41,15 @@ async function loadMe() {
   const { data: p, error } = await sb.from('profiles').select('id, role, first_name, last_name').eq('user_id', u.id).maybeSingle();
   if (error || !p) { emit({ ready: true, me: null, error: error?.message ?? 'No PROVEN profile for this account.' }); return; }
   let athlete: AthleteRow | null = null;
+  let heightM: number | null = null;
   const coaches: CoachRef[] = [];
   if (p.role === 'athlete') {
     const { data: a } = await sb.from('athletes').select('id, first_name, last_name, coach_id, sport, position').eq('profile_id', p.id).limit(1).maybeSingle();
     athlete = (a as AthleteRow) ?? null;
+    if (athlete) {
+      const { data: body } = await sb.from('proven_athlete_body').select('height_m, height_in').eq('athlete_id', athlete.id).maybeSingle();
+      heightM = body?.height_m ?? (body?.height_in ? body.height_in * 0.0254 : null);
+    }
     const ids = new Set<string>();
     if (athlete?.coach_id) ids.add(athlete.coach_id);
     const { data: links } = await sb.from('coach_athlete_relationships').select('coach_profile_id').eq('athlete_profile_id', p.id).eq('status', 'active');
@@ -56,7 +62,7 @@ async function loadMe() {
       }
     }
   }
-  emit({ ready: true, error: null, me: { userId: u.id, profileId: p.id, role: p.role, name: fullName(p), athlete, coaches } });
+  emit({ ready: true, error: null, me: { userId: u.id, profileId: p.id, role: p.role, name: fullName(p), athlete, coaches, heightM } });
 }
 
 if (sb) {
@@ -118,9 +124,13 @@ export async function listVideos(me: Me, scope: Scope): Promise<Video[]> {
 
 export async function analysesFor(ids: string[]): Promise<Record<string, Analysis>> {
   if (!sb || !ids.length) return {};
-  const { data } = await sb.from('proven_video_analyses').select('video_id, status, measurements, created_at').in('video_id', ids).order('created_at', { ascending: true });
+  const { data } = await sb.from('proven_video_analyses').select('video_id, status, measurements, created_at').in('video_id', ids).neq('status', 'failed').order('created_at', { ascending: true });
+  // Phone analysis first, AiQ's later check fills in / overrides the same numbers.
   const out: Record<string, Analysis> = {};
-  for (const a of (data ?? []) as Analysis[]) out[a.video_id] = a; // latest wins
+  for (const a of (data ?? []) as Analysis[]) {
+    const prev = out[a.video_id];
+    out[a.video_id] = { ...a, measurements: { ...(prev?.measurements ?? {}), ...(a.measurements ?? {}) } };
+  }
   return out;
 }
 
@@ -216,4 +226,23 @@ export async function loadGrowth(athleteId: string): Promise<Growth> {
     muscles: ((mus.data ?? []) as { muscle_group: string; state: string }[]).map((m) => ({ muscle: m.muscle_group, state: m.state })),
     workouts: (logs.data ?? []) as { completed_at: string }[],
   };
+}
+
+// ── pose data ──────────────────────────────────────────────────────────────
+/** Save the phone's pose analysis for a clip (draft until the coach checks it). */
+export async function savePhoneAnalysis(me: Me, v: Pick<Video, 'id' | 'athlete_id'>, track: PoseTrack, measurements: Record<string, number>) {
+  if (!sb) return;
+  const { error } = await sb.from('proven_video_analyses').insert({
+    video_id: v.id, athlete_id: v.athlete_id, status: 'draft', source: 'phone', pose_model: track.model,
+    frames_analyzed: track.frames.length, sample_fps: track.fps, measurements, pose: track, created_by: me.profileId,
+  });
+  if (error) throw new Error(/row-level|column/i.test(error.message) ? 'Pose saved on this phone only (the database is not set up for phone analysis yet).' : error.message);
+}
+
+/** The most recent pose track saved for a clip, if any. */
+export async function loadPose(videoId: string): Promise<PoseTrack | null> {
+  if (!sb) return null;
+  const { data, error } = await sb.from('proven_video_analyses').select('pose').eq('video_id', videoId).not('pose', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) return null;
+  return (data?.pose as PoseTrack) ?? null;
 }

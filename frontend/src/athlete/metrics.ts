@@ -12,6 +12,11 @@ const FIXED: Record<string, MetricInfo> = {
   drop_height_cm: { label: 'Drop jump height', unit: 'cm', better: 'higher', order: 7 },
   drop_contact_ms: { label: 'Drop jump contact', unit: 'ms', better: 'lower', order: 8 },
   drop_rsi: { label: 'Drop jump RSI', unit: '', better: 'higher', order: 9 },
+  step_rate_hz: { label: 'Step rate', unit: '/s', better: 'higher', order: 10 },
+  steps: { label: 'Steps', unit: '', better: null, order: 11 },
+  max_knee_drive: { label: 'Knee drive', unit: '°', better: 'higher', order: 12 },
+  trunk_lean_deg: { label: 'Trunk lean', unit: '°', better: null, order: 13 },
+  knee_asym_pct: { label: 'L–R knee difference', unit: '%', better: 'lower', order: 14 },
   duration_s: { label: 'Clip length', unit: 's', better: null, order: 90 },
   tracked_pct: { label: 'Athlete tracked', unit: '%', better: null, order: 91 },
 };

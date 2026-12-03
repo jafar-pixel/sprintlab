@@ -19,7 +19,9 @@ ENV VITE_POSE_BACKEND_URL= \
     VITE_SUPABASE_KEY=sb_publishable_Obz_OwPpxKck0qHeLVefkQ_DXKaeK-J
 RUN npx vite build \
  && mkdir -p dist/ffmpeg \
- && cp node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.* dist/ffmpeg/
+ && cp node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.* dist/ffmpeg/ \
+ && mkdir -p dist/mediapipe \
+ && cp node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.* dist/mediapipe/
 
 # ---------- 2. pose engine + web server ----------
 FROM python:3.12-slim

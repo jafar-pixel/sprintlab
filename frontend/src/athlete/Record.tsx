@@ -1,9 +1,12 @@
 // Record (or pick) a workout clip on the phone and save it to a library.
 
 import { useEffect, useRef, useState } from 'react';
-import { BASE_DRILLS, uploadVideo, usePrescribed } from './api';
+import { BASE_DRILLS, savePhoneAnalysis, uploadVideo, usePrescribed } from './api';
+import { measure, trackClip } from './pose';
+import type { PoseTrack } from './pose';
+import { metricInfo } from './metrics';
 import type { Library, Me, Video } from './api';
-import { Btn, Card, Label, Segmented } from './ui';
+import { Btn, Card, Clip, Label, Segmented } from './ui';
 
 const MIME = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 const pickMime = () => (typeof MediaRecorder !== 'undefined' ? MIME.find((m) => MediaRecorder.isTypeSupported(m)) ?? '' : '');
@@ -28,6 +31,22 @@ export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) =>
   const [share, setShare] = useState(isAthlete && me.coaches.length > 0);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [track, setTrack] = useState<PoseTrack | null>(null);
+  const [tracking, setTracking] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const nums = track ? measure(track, me.heightM) : null;
+
+  // Pose runs on the phone as soon as there is a clip.
+  useEffect(() => {
+    if (!clip) { setTrack(null); return; }
+    let live = true;
+    setTracking(0); setTrack(null);
+    trackClip(clip.blob, (p) => live && setTracking(p))
+      .then((t) => { if (live) setTrack(t); })
+      .catch((e) => { if (live) setNote(`Pose tracking unavailable on this device: ${(e as Error).message}`); })
+      .finally(() => { if (live) setTracking(null); });
+    return () => { live = false; };
+  }, [clip]);
 
   const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; setCamOn(false); };
   useEffect(() => stopCam, []);
@@ -83,6 +102,10 @@ export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) =>
     setErr(null);
     try {
       const v = await uploadVideo(me, { blob: clip.blob, drill, title, library, shareWith: share ? shareWith : null, view, recorded: clip.recorded }, setBusy);
+      if (track && nums) {
+        setBusy('Saving pose data…');
+        try { await savePhoneAnalysis(me, v, track, nums); } catch (e) { setNote((e as Error).message); }
+      }
       URL.revokeObjectURL(clip.url);
       setClip(null);
       setTitle('');
@@ -143,8 +166,31 @@ export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) =>
       {clip && (
         <>
           <Card className="p-0 overflow-hidden">
-            <video src={clip.url} controls playsInline className="w-full max-h-[48vh] bg-black" />
+            <Clip src={clip.url} track={track} className="w-full aspect-[9/16] max-h-[56vh]" />
+            {tracking != null && (
+              <div className="px-3 py-2 flex items-center gap-2 text-xs text-sky-300">
+                <span className="flex-1 h-1 rounded-full bg-zinc-900 overflow-hidden"><span className="block h-full bg-proven" style={{ width: `${Math.round(tracking * 100)}%` }} /></span>
+                Tracking pose… {Math.round(tracking * 100)}%
+              </div>
+            )}
           </Card>
+          {nums && (
+            <Card>
+              <Label>Pose · on this phone</Label>
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                {Object.entries(nums).filter(([k]) => metricInfo(k)?.better !== undefined && !['duration_s'].includes(k)).slice(0, 9).map(([k, v]) => {
+                  const info = metricInfo(k)!;
+                  return (
+                    <div key={k} className="rounded-md bg-zinc-900 px-2 py-1.5">
+                      <div className="text-[10px] text-zinc-500 truncate">{info.label}</div>
+                      <div className="text-sm font-semibold tabular-nums">{v}<span className="text-[10px] text-zinc-500 ml-0.5">{info.unit}</span></div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+          {note && <div className="text-[11px] text-zinc-400">{note}</div>}
           <Card className="flex flex-col gap-3">
             <label className="flex flex-col gap-1">
               <Label>Drill</Label>
@@ -190,7 +236,7 @@ export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) =>
             {err && <div className="text-xs text-orange-400">{err}</div>}
             <div className="flex gap-2">
               <Btn kind="ghost" onClick={() => { URL.revokeObjectURL(clip.url); setClip(null); }} disabled={!!busy}>Retake</Btn>
-              <Btn onClick={() => void save()} disabled={!!busy} className="flex-1">{busy ?? 'Save'}</Btn>
+              <Btn onClick={() => void save()} disabled={!!busy || tracking != null} className="flex-1">{busy ?? (tracking != null ? 'Tracking…' : 'Save')}</Btn>
             </div>
           </Card>
         </>

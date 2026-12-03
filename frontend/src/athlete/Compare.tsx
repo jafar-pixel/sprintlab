@@ -2,7 +2,8 @@
 // with the analysis numbers and the change between them.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { analysesFor, drillName, listVideos, usePrescribed } from './api';
+import { analysesFor, drillName, listVideos, loadPose, usePrescribed } from './api';
+import type { PoseTrack } from './pose';
 import type { Analysis, Me, Video } from './api';
 import { compareMeasurements } from './metrics';
 import { BLUE, Btn, Card, Clip, Label, ORANGE, fmtDate } from './ui';
@@ -115,6 +116,10 @@ function Pick({ label, clips, value, onChange, me }: { label: string; clips: Vid
 
 /** Two clips, one play button, one scrubber. The offset lines up the start of the rep. */
 function SyncPlayer({ a, b }: { a: Video; b: Video }) {
+  const [ta, setTa] = useState<PoseTrack | null>(null);
+  const [tb, setTb] = useState<PoseTrack | null>(null);
+  useEffect(() => { void loadPose(a.id).then(setTa); }, [a.id]);
+  useEffect(() => { void loadPose(b.id).then(setTb); }, [b.id]);
   const va = useRef<HTMLVideoElement>(null);
   const vb = useRef<HTMLVideoElement>(null);
   const [dur, setDur] = useState({ a: 0, b: 0 });
@@ -164,11 +169,11 @@ function SyncPlayer({ a, b }: { a: Video; b: Video }) {
     <Card className="p-2 flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-1.5">
         <div className="flex flex-col gap-1">
-          <Clip path={a.storage_path} controls={false} videoRef={va} onLoaded={(x) => setDur((d) => ({ ...d, a: x }))} className="w-full aspect-[3/4] rounded-md" />
+          <Clip path={a.storage_path} track={ta} controls={false} videoRef={va} onLoaded={(x) => setDur((d) => ({ ...d, a: x }))} className="w-full aspect-[3/4] rounded-md" />
           <div className="text-[10px] text-zinc-500 text-center">{fmtDate(a.recorded_on ?? a.created_at)}</div>
         </div>
         <div className="flex flex-col gap-1">
-          <Clip path={b.storage_path} controls={false} videoRef={vb} onLoaded={(x) => setDur((d) => ({ ...d, b: x }))} className="w-full aspect-[3/4] rounded-md ring-1 ring-proven/60" />
+          <Clip path={b.storage_path} track={tb} controls={false} videoRef={vb} onLoaded={(x) => setDur((d) => ({ ...d, b: x }))} className="w-full aspect-[3/4] rounded-md ring-1 ring-proven/60" />
           <div className="text-[10px] text-sky-300 text-center">{fmtDate(b.recorded_on ?? b.created_at)}</div>
         </div>
       </div>

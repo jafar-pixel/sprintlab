@@ -24,3 +24,5 @@ docs/.vitepress/cache/
 .claude
 
 .env
+frontend/public/mediapipe/
+frontend/public/_sample.webm

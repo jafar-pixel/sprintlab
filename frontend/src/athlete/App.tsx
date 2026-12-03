@@ -7,9 +7,10 @@ import { Library } from './Library';
 import { Path } from './Path';
 import { Record } from './Record';
 import { Today } from './Today';
+import { Ask } from './Ask';
 import { Btn, Card, Label } from './ui';
 
-type Tab = 'today' | 'path' | 'record' | 'library' | 'compare';
+type Tab = 'today' | 'path' | 'ask' | 'record' | 'library' | 'compare';
 
 export default function App() {
   const { ready, me, error } = useMe();
@@ -38,16 +39,17 @@ function Main({ me }: { me: Me }) {
   const [seed, setSeed] = useState<Video | null>(null);
   const [refresh, setRefresh] = useState(0);
   const tabs: { id: Tab; label: string; icon: string }[] = [
-    ...(isAthlete ? [{ id: 'today' as Tab, label: 'Today', icon: '◎' }, { id: 'path' as Tab, label: 'My path', icon: '↗' }] : []),
+    ...(isAthlete ? [{ id: 'today' as Tab, label: 'Today', icon: '◎' }, { id: 'path' as Tab, label: 'My path', icon: '↗' }, { id: 'ask' as Tab, label: 'Ask', icon: '✦' }] : []),
     { id: 'record', label: isAthlete ? 'Record' : 'Upload', icon: '●' },
     { id: 'library', label: 'Library', icon: '▤' },
-    { id: 'compare', label: 'Compare', icon: '⇆' },
+    ...(!isAthlete ? [{ id: 'compare' as Tab, label: 'Compare', icon: '⇆' }] : []),
   ];
   return (
     <Shell me={me} right={<button type="button" onClick={() => void signOut()} className="text-[11px] text-zinc-500">Sign out</button>}>
       <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">
         {tab === 'today' && <Today me={me} onRecord={(key, name) => { setPreset({ key, name }); setTab('record'); }} />}
         {tab === 'path' && <Path me={me} />}
+        {tab === 'ask' && <Ask me={me} />}
         {tab === 'record' && <Record me={me} preset={preset} onSaved={() => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); }} />}
         {tab === 'library' && <Library me={me} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} />}
         {tab === 'compare' && <Compare me={me} seed={seed} />}
