@@ -18,7 +18,11 @@ export interface Session {
   id: string;
   stage: Stage;
   athlete: string;
+  /** athletes.id in the PROVEN database, when picked from the roster. */
+  athleteId: string | null;
   heightText: string;
+  /** Set once the assessment is saved to the database. */
+  savedSessionId: string | null;
   /** Test ids in battery order that this athlete does today. */
   plan: string[];
   /** Index into plan of the test being run. */
@@ -39,7 +43,9 @@ function fresh(): Session {
     id: Math.random().toString(36).slice(2, 10),
     stage: 'checkin',
     athlete: '',
+    athleteId: null,
     heightText: '',
+    savedSessionId: null,
     plan: defaultPlan(),
     current: 0,
     results: {},
@@ -101,7 +107,10 @@ export const session = {
     listeners.add(l);
     return () => listeners.delete(l);
   },
-  setAthlete: (athlete: string) => patch({ athlete }),
+  setAthlete: (athlete: string) => patch({ athlete, athleteId: null }),
+  pickAthlete: (athleteId: string, athlete: string, heightText?: string) =>
+    patch({ athleteId, athlete, ...(heightText ? { heightText } : {}) }),
+  markSaved: (savedSessionId: string) => patch({ savedSessionId }),
   setHeight: (heightText: string) => patch({ heightText }),
   togglePlan(id: string) {
     const has = state.plan.includes(id);
@@ -119,7 +128,7 @@ export const session = {
   },
   accept(testId: string, report: FlowReport, clip: string | null) {
     const results = { ...state.results, [testId]: { report, clip, savedAt: new Date().toISOString() } };
-    set(advance({ ...state, results, skipped: state.skipped.filter((x) => x !== testId) }));
+    set(advance({ ...state, results, savedSessionId: null, skipped: state.skipped.filter((x) => x !== testId) }));
   },
   skip(testId: string) {
     set(advance({ ...state, skipped: [...new Set([...state.skipped, testId])] }));

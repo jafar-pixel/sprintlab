@@ -14,6 +14,8 @@ import type { FlowReport } from './analysis';
 import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
+import { useState } from 'react';
+import { createAthlete, saveAssessment, signIn, signOut, useCloud } from './cloud';
 import { assessmentRecord, session, useSession } from './session';
 import type { Session, Stage } from './session';
 
@@ -68,12 +70,87 @@ function AthleteBar({ s }: { s: Session }) {
   );
 }
 
+// ── PROVEN cloud: coach sign-in + roster ──────────────────────────────────
+const ftIn = (m: number) => { const inch = Math.round(m / 0.0254); return `${Math.floor(inch / 12)}'${inch % 12}`; };
+
+function CoachSignIn() {
+  const c = useCloud();
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!c.enabled || !c.ready) return null;
+  if (c.coach) {
+    return (
+      <div className="flex items-center gap-2 text-[11px] text-zinc-400 rounded-sm border border-zinc-800 px-2 py-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-proven-cyan" />
+        <span className="flex-1 truncate">Saving to PROVEN as <span className="text-zinc-100">{c.coach.name || 'coach'}</span></span>
+        <button onClick={() => void signOut()} className="text-zinc-500 hover:text-zinc-300 cursor-pointer">Sign out</button>
+      </div>
+    );
+  }
+  return (
+    <details className="rounded-sm border border-zinc-800 px-2 py-1.5 text-[11px]">
+      <summary className="cursor-pointer text-zinc-400">Coach sign-in · save results to PROVEN</summary>
+      <form
+        className="flex flex-col gap-1.5 pt-2"
+        onSubmit={async (e) => { e.preventDefault(); setBusy(true); await signIn(email.trim(), pw); setBusy(false); setPw(''); }}
+      >
+        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="username" placeholder="Email" className={INPUT} />
+        <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete="current-password" placeholder="Password" className={INPUT} />
+        <button disabled={busy || !email || !pw} className={BTN}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        {c.error && <span className="text-red-400">{c.error}</span>}
+        <span className="text-zinc-600">You can assess without signing in; results then stay on this device and in the saved file.</span>
+      </form>
+    </details>
+  );
+}
+
+function RosterPick({ s }: { s: Session }) {
+  const c = useCloud();
+  const [busy, setBusy] = useState(false);
+  if (!c.coach) return null;
+  const q = s.athlete.trim().toLowerCase();
+  const name = (a: { first_name: string; last_name: string }) => `${a.first_name} ${a.last_name}`.trim();
+  const picked = c.athletes.find((a) => a.id === s.athleteId);
+  if (picked) {
+    return <span className="text-[11px] text-proven-cyan -mt-1">From your roster{picked.sport ? ` · ${picked.sport}` : ''}{picked.position ? ` · ${picked.position}` : ''}</span>;
+  }
+  const matches = c.athletes.filter((a) => !q || name(a).toLowerCase().includes(q)).slice(0, 6);
+  const parts = s.athlete.trim().split(/\s+/);
+  return (
+    <div className="flex flex-col gap-1 -mt-1">
+      <div className="flex flex-wrap gap-1">
+        {matches.map((a) => (
+          <button
+            key={a.id}
+            onClick={() => session.pickAthlete(a.id, name(a), a.height_m ? ftIn(a.height_m) : undefined)}
+            className="px-2 py-1 rounded-sm border border-zinc-800 text-[11px] text-zinc-300 hover:border-proven cursor-pointer"
+          >
+            {name(a)}
+          </button>
+        ))}
+      </div>
+      {q && !c.athletes.some((a) => name(a).toLowerCase() === q) && parts.length >= 2 && (
+        <button
+          disabled={busy}
+          onClick={async () => { setBusy(true); const a = await createAthlete(parts[0], parts.slice(1).join(' ')); setBusy(false); if (a) session.pickAthlete(a.id, name(a)); }}
+          className="self-start text-[11px] text-proven hover:text-sky-300 cursor-pointer"
+        >
+          + Add “{s.athlete.trim()}” to your roster
+        </button>
+      )}
+      {q && parts.length < 2 && !matches.length && <span className="text-[11px] text-zinc-600">Type first and last name to add a new athlete.</span>}
+    </div>
+  );
+}
+
 // ── Check-in ──────────────────────────────────────────────────────────────
 function CheckIn({ s }: { s: Session }) {
   const h = parseHeight(s.heightText);
   const ready = !!s.athlete.trim() && !!h && s.plan.length > 0;
   return (
     <div className="px-3 py-3 flex flex-col gap-3">
+      <CoachSignIn />
       <div className="grid grid-cols-[1fr_6.5rem] gap-2">
         <label className="flex flex-col gap-1">
           <Label>Athlete</Label>
@@ -89,6 +166,7 @@ function CheckIn({ s }: { s: Session }) {
           />
         </label>
       </div>
+      <RosterPick s={s} />
       <span className="text-[11px] text-zinc-500 -mt-1">
         {s.heightText && !h
           ? "Height not recognized. Type it like 5'10, 70 (inches) or 178cm."
@@ -487,7 +565,40 @@ function Review({ s }: { s: Session }) {
 }
 
 // ── Assessment report ─────────────────────────────────────────────────────
+function CloudSave({ s }: { s: Session }) {
+  const c = useCloud();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  if (!c.enabled) return null;
+  if (!c.coach) return <span className="text-[11px] text-zinc-500">Sign in as coach at check-in to save this to PROVEN.</span>;
+  if (!s.athleteId) return <span className="text-[11px] text-amber-300">Pick {s.athlete || 'the athlete'} from your roster at check-in to save to PROVEN.</span>;
+  if (s.savedSessionId) return <span className="flex items-center gap-1.5 text-[11px] text-proven-cyan"><CheckCircle2 className="w-3.5 h-3.5" /> Saved to PROVEN{msg ? ` · ${msg}` : ''}</span>;
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        disabled={busy}
+        className={BTN_PRIMARY}
+        onClick={async () => {
+          setBusy(true); setErr(null);
+          try {
+            const r = await saveAssessment(s, parseHeight(s.heightText));
+            setMsg(`${r.measurements} measurements, ${r.findings} limiters, ${r.weak} weak muscles`);
+            session.markSaved(r.sessionId);
+          } catch (e) { setErr(e instanceof Error ? e.message : 'Could not save'); }
+          setBusy(false);
+        }}
+      >
+        <Download className="w-4 h-4" /> {busy ? 'Saving…' : 'Save to PROVEN'}
+      </button>
+      {err && <span className="text-[11px] text-red-400">{err} The file download still works.</span>}
+    </div>
+  );
+}
+
 function FinalReport({ s }: { s: Session }) {
+  const cloud = useCloud();
+  const cloudReady = !!(cloud.coach && s.athleteId);
   const done = s.plan.filter((id) => s.results[id]);
   const priorities = done.flatMap((id) =>
     s.results[id].report.limiters.filter((l) => l.hit).map((l) => ({ id, l })),
@@ -565,8 +676,9 @@ function FinalReport({ s }: { s: Session }) {
       >
         <Activity className="w-4 h-4 text-proven-orange" /> Bio-diagnostic map · weak &amp; strong muscles
       </a>
+      <CloudSave s={s} />
       <div className="flex gap-2">
-        <button onClick={save} className={`${BTN_PRIMARY} flex-1`}><Download className="w-4 h-4" /> Save assessment</button>
+        <button onClick={save} className={`${cloudReady ? BTN : BTN_PRIMARY} flex-1`}><Download className="w-4 h-4" /> {cloudReady ? 'Download file' : 'Save assessment'}</button>
       </div>
       <div className="flex gap-2">
         <button onClick={session.backToTesting} className={`${BTN} flex-1`}>Back to testing</button>

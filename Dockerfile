@@ -10,8 +10,13 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # Empty backend URL = call the pose engine on the same address.
 # Local FFmpeg = video trim/crop works with no internet.
+# PROVEN database (Coaches Dashboard). The publishable key is meant to be
+# public: what each signed-in coach can read or write is decided by the
+# database's row-level security, not by this key.
 ENV VITE_POSE_BACKEND_URL= \
-    VITE_LOCAL_FFMPEG=1
+    VITE_LOCAL_FFMPEG=1 \
+    VITE_SUPABASE_URL=https://utocnrcyjyxugsszsyal.supabase.co \
+    VITE_SUPABASE_KEY=sb_publishable_Obz_OwPpxKck0qHeLVefkQ_DXKaeK-J
 RUN npx vite build \
  && mkdir -p dist/ffmpeg \
  && cp node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.* dist/ffmpeg/
