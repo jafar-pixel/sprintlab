@@ -8,7 +8,7 @@ import { Btn, Card, Label, Segmented } from './ui';
 const MIME = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 const pickMime = () => (typeof MediaRecorder !== 'undefined' ? MIME.find((m) => MediaRecorder.isTypeSupported(m)) ?? '' : '');
 
-export function Record({ me, onSaved }: { me: Me; onSaved: (v: Video) => void }) {
+export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) => void; preset?: { key: string; name: string } | null }) {
   const isAthlete = me.role === 'athlete';
   const prescribed = usePrescribed(me.athlete?.id);
   const live = useRef<HTMLVideoElement>(null);
@@ -20,7 +20,7 @@ export function Record({ me, onSaved }: { me: Me; onSaved: (v: Video) => void })
   const [secs, setSecs] = useState(0);
   const [clip, setClip] = useState<{ blob: Blob; url: string; recorded: boolean } | null>(null);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
-  const [drill, setDrill] = useState(prescribed[0]?.key ?? BASE_DRILLS[0].key);
+  const [drill, setDrill] = useState(preset?.key ?? prescribed[0]?.key ?? BASE_DRILLS[0].key);
   const [title, setTitle] = useState('');
   const [view, setView] = useState<'side' | 'front' | 'behind'>('side');
   const [library, setLibrary] = useState<Library>('private');
@@ -95,6 +95,7 @@ export function Record({ me, onSaved }: { me: Me; onSaved: (v: Video) => void })
   }
 
   const groups = [
+    ...(preset ? [{ name: "Today's training", items: [preset] }] : []),
     ...(prescribed.length ? [{ name: 'My drills (from my assessment)', items: prescribed.map((d) => ({ key: d.key, name: d.name })) }] : []),
     ...['PROVEN tests', 'Speed drills'].map((g) => ({ name: g, items: BASE_DRILLS.filter((d) => d.group === g) })),
   ];

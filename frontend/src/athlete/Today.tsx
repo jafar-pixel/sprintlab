@@ -1,0 +1,124 @@
+// Today's training: the session from my program, drill by drill, with set checks,
+// a quick video per drill, and "done" with how hard it felt (RPE).
+
+import { useCallback, useEffect, useState } from 'react';
+import type { Me } from './api';
+import { drillKey, finishSession, loadProgram, logSet, pickSession, setsOf } from './training';
+import type { Log, Program, RepRow } from './training';
+import { BLUE, Btn, Card, Label, ORANGE } from './ui';
+
+export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, drillName: string) => void }) {
+  const athleteId = me.athlete?.id;
+  const [state, setState] = useState<{ program: Program | null; logs: Log[]; reps: RepRow[] } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [rpe, setRpe] = useState(6);
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!athleteId) return;
+    try { setState(await loadProgram(athleteId)); } catch (e) { setErr((e as Error).message); }
+  }, [athleteId]);
+  useEffect(() => { void load(); }, [load]);
+
+  if (!athleteId) return <Card className="text-sm text-zinc-400">Your account isn't linked to an athlete profile yet.</Card>;
+  if (!state) return <div className="text-sm text-zinc-500">Loading…</div>;
+  const { program, logs, reps } = state;
+  if (!program) return <Card className="text-sm text-zinc-400">No training program yet. Your coach builds it from your assessment.</Card>;
+  const pick = pickSession(program, logs);
+  if (!pick) return <Card className="text-sm text-zinc-400">Your program has no sessions yet.</Card>;
+  const { week, session, isToday, done } = pick;
+  const total = (program.plan.weeks ?? []).reduce((n, w) => n + w.sessions.filter((s) => s.kind !== 'assessment').length, 0);
+  const completed = logs.filter((l) => l.completed_at).length;
+  const repOf = (d: number, r: number) => reps.find((x) => x.week === week.week && x.session_key === session.key && x.drill_index === d && x.rep_index === r);
+
+  const tick = async (d: number, r: number, result: 'completed' | 'needs_work') => {
+    setErr(null);
+    try { await logSet(me.userId, program, week.week, session.key, d, r, result); await load(); } catch (e) { setErr((e as Error).message); }
+  };
+  const finish = async () => {
+    setBusy(true); setErr(null);
+    try { await finishSession(program, week.week, session.key, rpe, notes); await load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card className="bg-gradient-to-br from-proven/15 to-transparent">
+        <div className="flex items-baseline gap-2">
+          <Label>{isToday ? 'Today' : 'Next session'}</Label>
+          <span className="text-[11px] text-zinc-500">Week {week.week}{week.theme ? ` · ${week.theme}` : ''} · {session.day}</span>
+        </div>
+        <div className="mt-1 text-lg font-bold leading-tight">{session.title}</div>
+        <div className="mt-2 h-1.5 rounded-full bg-zinc-900 overflow-hidden">
+          <div className="h-full bg-proven" style={{ width: `${total ? (100 * completed) / total : 0}%` }} />
+        </div>
+        <div className="mt-1 text-[11px] text-zinc-500">{completed} of {total} program sessions done{program.focus?.length ? ` · ${program.focus.join(', ')}` : ''}</div>
+      </Card>
+
+      {session.blocks.map((b, i) => {
+        const sets = setsOf(b.dose);
+        const isWarmup = /warm-?up/i.test(b.name);
+        return (
+          <Card key={i} className="flex flex-col gap-2">
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <div className="text-sm font-semibold">{b.name}</div>
+                {b.dose && <div className="text-xs text-sky-300">{b.dose}</div>}
+                {b.note && <div className="text-[11px] text-zinc-500 mt-0.5">{b.note}</div>}
+              </div>
+              {!isWarmup && session.kind === 'training' && (
+                <button type="button" onClick={() => onRecord(drillKey(b.name), b.name)} className="h-8 px-2.5 rounded-full border border-zinc-700 text-[11px] text-zinc-300">● Film</button>
+              )}
+            </div>
+            {session.kind === 'training' && (
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from({ length: sets }, (_, k) => k + 1).map((r) => {
+                  const row = repOf(i, r);
+                  const color = row?.result === 'completed' ? BLUE : row?.result === 'needs_work' ? ORANGE : undefined;
+                  return (
+                    asking === `${i}:${r}` ? (
+                      <span key={r} className="flex gap-1">
+                        <button type="button" onClick={() => { setAsking(null); void tick(i, r, 'completed'); }} className="h-9 px-2.5 rounded-lg text-xs font-semibold bg-proven text-white">Good ✓</button>
+                        <button type="button" onClick={() => { setAsking(null); void tick(i, r, 'needs_work'); }} className="h-9 px-2.5 rounded-lg text-xs font-semibold border border-orange-500/60 text-orange-300">Needs work</button>
+                      </span>
+                    ) :
+                    <button key={r} type="button" disabled={!!row || done}
+                      onClick={() => setAsking(`${i}:${r}`)}
+                      className="h-9 min-w-9 px-2 rounded-lg border text-xs font-semibold"
+                      style={color ? { borderColor: color, color, background: `${color}22` } : { borderColor: '#3f3f46', color: '#a1a1aa' }}>
+                      {row?.result === 'completed' ? '✓' : row?.result === 'needs_work' ? '!' : sets > 1 ? `Set ${r}` : 'Done'}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        );
+      })}
+
+      {session.kind === 'training' && (
+        <Card className="flex flex-col gap-2">
+          {done ? (
+            <div className="text-sm text-sky-300">Session logged ✓ {(() => { const l = logs.find((x) => x.week === week.week && x.session_key === session.key); return l?.rpe ? `· effort ${l.rpe}/10` : ''; })()}</div>
+          ) : (
+            <>
+              <Label>How hard was it? (1 easy – 10 max)</Label>
+              <div className="grid grid-cols-10 gap-1">
+                {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
+                  <button key={n} type="button" onClick={() => setRpe(n)}
+                    className={`h-9 rounded-md text-xs font-semibold ${rpe === n ? 'bg-proven text-white' : 'bg-zinc-900 text-zinc-400'}`}>{n}</button>
+                ))}
+              </div>
+              <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for coach (optional)" className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+              <Btn onClick={() => void finish()} disabled={busy}>{busy ? 'Saving…' : 'Finish session'}</Btn>
+            </>
+          )}
+        </Card>
+      )}
+      {session.kind === 'assessment' && <Card className="text-xs text-zinc-400">This is an assessment day. Your coach runs the tests at the field.</Card>}
+      {err && <div className="text-xs text-orange-400">{err}</div>}
+      <div className="text-[10px] text-zinc-600 text-center">Tap a set when it's done, then pick Good or Needs work.</div>
+    </div>
+  );
+}

@@ -83,7 +83,8 @@ export const BASE_DRILLS: Drill[] = [
   ].map(([key, name]) => ({ key, name, group: 'Speed drills' })),
 ];
 export const drillName = (key: string | null | undefined, extra: { key: string; name: string }[] = []) =>
-  [...extra, ...BASE_DRILLS].find((d) => d.key === key)?.name ?? (key ? key.replace(/_/g, ' ') : 'Drill');
+  [...extra, ...BASE_DRILLS].find((d) => d.key === key)?.name ?? (key ? niceKey(key) : 'Drill');
+const niceKey = (k: string) => { const s = k.replace(/^(plan|ex)_/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 export function usePrescribed(athleteId: string | null | undefined) {
   const [drills, setDrills] = useState<{ key: string; name: string; fault: string | null; limiter: string | null }[]>([]);
