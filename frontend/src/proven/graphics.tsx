@@ -153,3 +153,40 @@ export function RepBars({ reps }: { reps: NonNullable<FlowReport['reps']> }) {
     </div>
   );
 }
+
+/** Where a result sits in a benchmark band (p10 … p90), better side on the right. */
+export function BenchBar({ what, value, unit, band, beats }: { what: string; value: number; unit: string; band: { p10: number; p25: number; p50: number; p75: number; p90: number; lowerIsBetter: boolean; label: string; source: string; n: number | null }; beats: number }) {
+  // Lay the band out so "better" is always to the right.
+  const lo = Math.min(band.p10, band.p90);
+  const hi = Math.max(band.p10, band.p90);
+  const span = hi - lo || 1;
+  const pad = span * 0.35;
+  const x = (v: number) => {
+    const t = (v - (lo - pad)) / (span + 2 * pad);
+    const c = Math.max(0, Math.min(1, t));
+    return (band.lowerIsBetter ? 1 - c : c) * 100;
+  };
+  const tone = beats >= 75 ? '#2D7BFF' : beats >= 50 ? '#00E5FF' : beats >= 25 ? '#FFB066' : '#FF7A00';
+  const fmt = (v: number) => (unit === 's' ? v.toFixed(2) : v.toFixed(1));
+  const unvalidated = /not_validated|estimate/.test(band.source);
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-baseline gap-1.5 text-[11px]">
+        <span className="text-zinc-300">{what}</span>
+        <span className="text-zinc-600 truncate">vs {band.label}{band.n ? ` · n ${band.n}` : ''}{unvalidated ? ' · starter estimate' : ''}</span>
+        <span className="ml-auto font-metric text-[11px]" style={{ color: tone }}>{beats < 10 ? '<10' : beats > 90 ? '>90' : Math.round(beats)}%</span>
+      </div>
+      <div className="relative h-4">
+        <div className="absolute inset-x-0 top-1.5 h-1 rounded-full bg-zinc-900" />
+        <div className="absolute top-1.5 h-1 rounded-full bg-gradient-to-r from-zinc-700 via-proven/60 to-proven" style={{ left: `${Math.min(x(band.p10), x(band.p90))}%`, width: `${Math.abs(x(band.p90) - x(band.p10))}%` }} />
+        <div className="absolute top-0.5 h-3 w-px bg-zinc-400" style={{ left: `${x(band.p50)}%` }} title={`median ${fmt(band.p50)} ${unit}`} />
+        <div className="absolute top-0 h-4 w-4 -ml-2 rounded-full border-2 border-black" style={{ left: `${x(value)}%`, background: tone, boxShadow: `0 0 8px ${tone}` }} title={`${fmt(value)} ${unit}`} />
+      </div>
+      <div className="flex justify-between text-[9.5px] text-zinc-600 font-metric">
+        <span>{fmt(band.lowerIsBetter ? band.p90 : band.p10)}</span>
+        <span>median {fmt(band.p50)}</span>
+        <span>{fmt(band.lowerIsBetter ? band.p10 : band.p90)} {unit}</span>
+      </div>
+    </div>
+  );
+}

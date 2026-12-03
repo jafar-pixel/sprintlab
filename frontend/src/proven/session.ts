@@ -21,6 +21,8 @@ export interface Session {
   /** athletes.id in the PROVEN database, when picked from the roster. */
   athleteId: string | null;
   heightText: string;
+  /** Benchmark group (sprint_benchmark_bands cohort). */
+  cohort: string;
   /** Set once the assessment is saved to the database. */
   savedSessionId: string | null;
   /** Test ids in battery order that this athlete does today. */
@@ -46,6 +48,7 @@ function fresh(): Session {
     athleteId: null,
     heightText: '',
     savedSessionId: null,
+    cohort: 'overall_public_seed',
     plan: defaultPlan(),
     current: 0,
     results: {},
@@ -111,6 +114,7 @@ export const session = {
   pickAthlete: (athleteId: string, athlete: string, heightText?: string) =>
     patch({ athleteId, athlete, ...(heightText ? { heightText } : {}) }),
   markSaved: (savedSessionId: string) => patch({ savedSessionId }),
+  setCohort: (cohort: string) => patch({ cohort }),
   setHeight: (heightText: string) => patch({ heightText }),
   togglePlan(id: string) {
     const has = state.plan.includes(id);

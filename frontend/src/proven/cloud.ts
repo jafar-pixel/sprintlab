@@ -161,3 +161,18 @@ export async function saveAssessment(s: Session, heightM: number | null): Promis
   }
   return { sessionId, measurements: rows.length, findings: hit.length, weak: weak.length };
 }
+
+export interface Previous { sessionId: string; date: string; values: Record<string, Record<string, number>> }
+
+/** The athlete's most recent saved assessment before this one. */
+export async function loadPrevious(athleteId: string, excludeSessionId: string | null): Promise<Previous | null> {
+  if (!sb || !state.coach) return null;
+  const q = sb.from('proven_assessment_sessions').select('id, session_date, created_at').eq('athlete_id', athleteId).eq('category', 'battery').order('created_at', { ascending: false }).limit(2);
+  const { data: sessions } = await q;
+  const prev = (sessions ?? []).find((x) => x.id !== excludeSessionId);
+  if (!prev) return null;
+  const { data: rows } = await sb.from('proven_measurements').select('exercise_key, metric, value').eq('session_id', prev.id);
+  const values: Previous['values'] = {};
+  for (const r of rows ?? []) if (r.exercise_key && r.value != null) (values[r.exercise_key] ??= {})[r.metric] = +r.value;
+  return { sessionId: prev.id, date: prev.session_date ?? prev.created_at, values };
+}

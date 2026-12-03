@@ -15,7 +15,11 @@ import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
 import { useState } from 'react';
-import { createAthlete, saveAssessment, signIn, signOut, useCloud } from './cloud';
+import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, useCloud } from './cloud';
+import type { Previous } from './cloud';
+import { COHORTS, benchFor, betterOf, cohortFor, useBenchmarks } from './benchmarks';
+import { BenchBar } from './graphics';
+import { useEffect } from 'react';
 import { assessmentRecord, session, useSession } from './session';
 import type { Session, Stage } from './session';
 
@@ -123,7 +127,7 @@ function RosterPick({ s }: { s: Session }) {
         {matches.map((a) => (
           <button
             key={a.id}
-            onClick={() => session.pickAthlete(a.id, name(a), a.height_m ? ftIn(a.height_m) : undefined)}
+            onClick={() => { session.pickAthlete(a.id, name(a), a.height_m ? ftIn(a.height_m) : undefined); session.setCohort(cohortFor(a.sport, a.position)); }}
             className="px-2 py-1 rounded-sm border border-zinc-800 text-[11px] text-zinc-300 hover:border-proven cursor-pointer"
           >
             {name(a)}
@@ -167,6 +171,12 @@ function CheckIn({ s }: { s: Session }) {
         </label>
       </div>
       <RosterPick s={s} />
+      <label className="flex items-center gap-2 -mt-1">
+        <Label>Benchmark</Label>
+        <select value={s.cohort} onChange={(e) => session.setCohort(e.target.value)} className="flex-1 h-8 px-1.5 rounded-sm bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300">
+          {COHORTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
       <span className="text-[11px] text-zinc-500 -mt-1">
         {s.heightText && !h
           ? "Height not recognized. Type it like 5'10, 70 (inches) or 178cm."
@@ -341,6 +351,58 @@ function ResultBody({ r, seek, family }: { r: FlowReport; seek?: (f: number) => 
   );
 }
 
+// ── Benchmarks + change since last assessment ─────────────────────────────
+function Benchmarks({ testId, data, cohort }: { testId: string; data: Record<string, number | null>; cohort: string }) {
+  const c = useCloud();
+  const bench = useBenchmarks(!!c.coach);
+  const rows = benchFor(bench, testId, data, cohort);
+  if (!rows.length) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-sm border border-zinc-800 p-2 bg-gradient-to-b from-proven/5 to-transparent">
+      <Label>Benchmarks · % of athletes beaten</Label>
+      {rows.map((r, i) => <BenchBar key={i} {...r} />)}
+    </div>
+  );
+}
+
+const LABELS: Record<string, string> = {
+  gate_total: 'Time', gate_split0_10: '0–10', gate_split10_20: '10–20', gate_split20_30: '20–30', gate_split30_40: '30–40', gate_fly20: '10–30', gate_topSpeed: 'Top speed',
+  heightCm: 'Height', contactMs: 'Contact', rsi: 'RSI', bestRsi: 'Best RSI', avgRsi: 'Avg RSI', avgContactMs: 'Avg contact', distanceM: 'Distance',
+  totalS: 'Total', leg1S: 'Leg 1', leg2S: 'Leg 2', leg3S: 'Leg 3', plant1Ms: 'Plant 1', plant2Ms: 'Plant 2', entrySpeedMs: 'Speed at 20', stopDistanceM: 'Stop distance', timeToStopS: 'Time to stop',
+};
+
+function Changes({ s, prev }: { s: Session; prev: Previous }) {
+  const rows = s.plan.filter((id) => s.results[id] && prev.values[id]).flatMap((id) => {
+    const d = s.results[id].report.data ?? {};
+    return Object.entries(d).flatMap(([k, v]) => {
+      const old = prev.values[id][k];
+      const dir = betterOf(k);
+      if (typeof v !== 'number' || old == null || !dir || !LABELS[k]) return [];
+      const delta = v - old;
+      if (Math.abs(delta) < 1e-6) return [];
+      const better = dir === 'lower' ? delta < 0 : delta > 0;
+      return [{ id, k, v, old, delta, better }];
+    });
+  });
+  if (!rows.length) return <span className="text-[11px] text-zinc-500">No matching tests in the last assessment ({new Date(prev.date).toLocaleDateString()}).</span>;
+  return (
+    <table className="w-full text-[11px]">
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.id + r.k} className="border-t border-zinc-900">
+            <td className="py-1 text-zinc-400">{testById(r.id).short} · {LABELS[r.k]}</td>
+            <td className="text-right font-metric text-[10px] text-zinc-500">{+r.old.toFixed(2)}</td>
+            <td className="text-right font-metric text-[10px] text-zinc-200">{+r.v.toFixed(2)}</td>
+            <td className="text-right font-metric text-[10px]" style={{ color: r.better ? '#2D7BFF' : '#FF7A00' }}>
+              {r.delta > 0 ? '+' : ''}{+r.delta.toFixed(2)} {r.better ? '▲' : '▼'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 // ── Testing ───────────────────────────────────────────────────────────────
 function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
   const t = f.test;
@@ -443,6 +505,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
         {f.phase === 'report' && f.report && (
           <>
             <ResultBody r={f.report} seek={f.seek} family={familyOf(t)} />
+            <Benchmarks testId={t.id} data={f.report.data} cohort={s.cohort} />
             <button onClick={f.replay} className={BTN}><Repeat className="w-3.5 h-3.5" /> Replay at ¼ speed</button>
             <button onClick={f.accept} className={BTN_PRIMARY}>
               <Check className="w-4 h-4" /> Accept · {n < s.plan.length ? 'next test' : 'review'}
@@ -599,6 +662,13 @@ function CloudSave({ s }: { s: Session }) {
 function FinalReport({ s }: { s: Session }) {
   const cloud = useCloud();
   const cloudReady = !!(cloud.coach && s.athleteId);
+  const [prev, setPrev] = useState<Previous | null>(null);
+  useEffect(() => {
+    if (!cloud.coach || !s.athleteId) { setPrev(null); return; }
+    let live = true;
+    void loadPrevious(s.athleteId, s.savedSessionId).then((p) => { if (live) setPrev(p); });
+    return () => { live = false; };
+  }, [cloud.coach, s.athleteId, s.savedSessionId]);
   const done = s.plan.filter((id) => s.results[id]);
   const priorities = done.flatMap((id) =>
     s.results[id].report.limiters.filter((l) => l.hit).map((l) => ({ id, l })),
@@ -637,6 +707,13 @@ function FinalReport({ s }: { s: Session }) {
         </div>
       </div>
 
+      {prev && (
+        <div className="flex flex-col gap-1">
+          <Label>Since last assessment · {new Date(prev.date).toLocaleDateString()}</Label>
+          <Changes s={s} prev={prev} />
+        </div>
+      )}
+
       <div className="flex flex-col gap-1">
         <Label>Development priorities</Label>
         {priorities.length === 0 ? (
@@ -662,6 +739,7 @@ function FinalReport({ s }: { s: Session }) {
               <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
             </span>
             <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
+            <Benchmarks testId={id} data={r.data} cohort={s.cohort} />
             {r.splits && r.splits.length > 0 && <SplitsChart splits={r.splits} />}
             {r.reps && r.reps.length > 1 && <RepBars reps={r.reps} />}
             <MetricTable r={{ ...r, metrics: r.metrics.slice(3) }} />
