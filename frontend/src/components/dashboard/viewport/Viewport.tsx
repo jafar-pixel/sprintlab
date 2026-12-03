@@ -43,6 +43,9 @@ import { useMeasurements } from '../../../hooks/useMeasurements';
 import { useSprintMarkers } from '../../../hooks/useSprintMarkers';
 import { useCoM } from '../../../hooks/useCoM';
 import { useTrimCrop } from '../../../hooks/useTrimCrop';
+// ── PROVEN Assessment Flow ───────────────────────────────────────────────────
+import { useProvenFlow } from '../../../proven/useProvenFlow';
+import { ProvenFlowPanel } from '../../../proven/ProvenFlowPanel';
 
 export const Viewport = () => {
   const sectionHeights = { header: '1.25rem' };
@@ -200,6 +203,36 @@ export const Viewport = () => {
   }, [sprint.metricsWithMerged, poseFrameW]);
 
   useEffect(() => { ctxSetProposedSprintStart(proposedSprintStartFrame); }, [proposedSprintStartFrame, ctxSetProposedSprintStart]);
+
+  // ── PROVEN Flow: drives the controls above so the coach doesn't have to ──
+  const provenFlow = useProvenFlow({
+    video: video.videoMeta
+      ? { width: video.videoMeta.width, height: video.videoMeta.height, title: video.videoMeta.title }
+      : null,
+    onLoadClip: video.handleUploadClick,
+    calibration: cal.calibration,
+    calibrating: cal.calibrating,
+    startCalibration: () => { video.setPlaying(false); cal.startCalibration(); },
+    completeCalibration: cal.completeCalibration,
+    poseEnabled,
+    setPoseEnabled,
+    poseStatus,
+    posePct: poseProgress ? poseProgress.pct : null,
+    poseFrameW,
+    poseFrameH,
+    fps,
+    metrics: sprint.metricsWithMerged,
+    contacts: sprint.mergedContacts,
+    proposedStart: proposedSprintStartFrame,
+    setSprintStart,
+    setSprintFinish,
+    setStartFrame,
+    setConfirmedStart: ctxSetConfirmedSprintStart,
+    setSprintMode: ctxSetSprintMode,
+    setReactionTimeEnabled: ctxSetReactionTimeEnabled,
+    setSprintDirection: ctxSetSprintDirection,
+    seek: (frame: number) => { video.setPlaying(false); video.seekToFrame(frame, totalFrames); },
+  });
 
   // ── Publish to UIContext ──────────────────────────────────────────────
   const { setCompletion, setHasVideo, setStage, stage } = useUI();
@@ -584,6 +617,7 @@ export const Viewport = () => {
         onPointerUp={zoom.onPointerUp}
         onPointerCancel={zoom.onPointerUp}
       >
+        <ProvenFlowPanel flow={provenFlow} />
         {video.videoMeta ? (
           <>
             {viewMode !== 'video' && viewMode !== 'analytics' && (
