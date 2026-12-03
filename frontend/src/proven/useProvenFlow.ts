@@ -10,7 +10,7 @@ import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/P
 import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
 import type { StationProfile } from './stations';
-import { bodyScalePxPerMeter, buildReport, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
+import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
 
 export type FlowPhase = 'setup' | 'analyzing' | 'report';
@@ -34,6 +34,7 @@ export interface FlowArgs {
   totalFrames: number;
   getKeypoints: (f: number) => KP[];
   metrics: SprintMetrics | null;
+  sports2d: { angles: Record<string, (number | null)[]> } | null;
   contacts: GroundContactEvent[];
   proposedStart: number | null;
   setSprintStart: (m: SprintMarker | null) => void;
@@ -213,6 +214,7 @@ export function useProvenFlow(a: FlowArgs) {
     }
 
     log('Pose analysis finished', `${a.totalFrames} frames`);
+    log(a.sports2d ? 'Sports2D angles computed' : 'Sports2D angles not available', a.sports2d ? 'filtered, tilt-corrected' : 'using SprintLab angles');
     log('Direction', d === 'ltr' ? 'left → right' : 'right → left');
     a.setSprintDirection(d);
     a.setSprintStart({ frame: fm ?? 0, site: { x: startX, y: hipY } });
@@ -255,6 +257,15 @@ export function useProvenFlow(a: FlowArgs) {
       firstMovement: placed.firstMovement,
       shin: { left: a.metrics.leftShin.angle, right: a.metrics.rightShin.angle },
       torso: a.metrics.torso.angle,
+      s2d: a.sports2d && a.sports2d.angles['right shank']
+        ? {
+            shin: {
+              left: (a.sports2d.angles['left shank'] ?? []).map(inclination),
+              right: (a.sports2d.angles['right shank'] ?? []).map(inclination),
+            },
+            torso: (a.sports2d.angles['trunk'] ?? []).map(inclination),
+          }
+        : null,
       aiStepsFor: (f0, f1) =>
         detectStepsLocal(a.getKeypoints, a.fps, f0, f1, Math.abs(placed.finishX - placed.startX) / zoneMeters, placed.dir),
     });
@@ -267,7 +278,7 @@ export function useProvenFlow(a: FlowArgs) {
     }
     r.data.heightM = heightM;
     return r;
-  }, [phase, a.metrics, a.contacts, a.fps, placed, test, athlete, zoneMeters, heightText, heightM]);
+  }, [phase, a.metrics, a.contacts, a.fps, a.sports2d, placed, test, athlete, zoneMeters, heightText, heightM]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;

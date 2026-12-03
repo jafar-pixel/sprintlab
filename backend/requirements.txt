@@ -8,3 +8,5 @@ pandas
 pytest
 pytest-asyncio
 httpx
+# PROVEN: angle engine (your fork)
+sports2d @ git+https://github.com/jafar-pixel/sports2d.git

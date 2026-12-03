@@ -116,7 +116,17 @@ async def infer_video(file: UploadFile = File(...)):
 
             cap.release()
 
-            yield f"data: {json.dumps({'type': 'result', 'fps': fps, 'frame_width': width, 'frame_height': height, 'total_frames': len(frames_data), 'n_kpts': n_kpts, 'frames': frames_data})}\n\n"
+            # PROVEN: Sports2D angle engine on the keypoints just tracked
+            # (no second pose run). Optional: the result still goes out if it fails.
+            s2d = None
+            try:
+                from proven_sports2d import sports2d_angles
+                yield f"data: {json.dumps({'type': 'progress', 'frame': frame_idx - 1, 'total': total_frames - 1, 'pct': 100, 'fps': 0, 'elapsed': round(time.time() - start_time, 1), 'eta': 0, 'stage': 'sports2d'})}\n\n"
+                s2d = sports2d_angles(tmp_path, frames_data, n_kpts, fps)
+            except Exception as e:  # noqa: BLE001
+                print(f"Sports2D angles skipped: {e}")
+
+            yield f"data: {json.dumps({'type': 'result', 'fps': fps, 'frame_width': width, 'frame_height': height, 'total_frames': len(frames_data), 'n_kpts': n_kpts, 'frames': frames_data, 'sports2d': s2d})}\n\n"
 
         finally:
             os.unlink(tmp_path)

@@ -77,6 +77,7 @@ export const Viewport = () => {
     getKeypoints,
     analyseVideo,
     reset: resetPose,
+    sports2d,
   } = usePoseLandmarker();
 
   // ── Calibration ─────────────────────────────────────────────────────────
@@ -226,6 +227,7 @@ export const Viewport = () => {
     totalFrames,
     getKeypoints,
     metrics: sprint.metricsWithMerged,
+    sports2d,
     contacts: sprint.mergedContacts,
     proposedStart: proposedSprintStartFrame,
     setSprintStart,

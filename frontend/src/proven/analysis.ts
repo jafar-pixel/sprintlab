@@ -268,6 +268,8 @@ export interface ReportInput {
   torso: number[];
   /** PROVEN AI step detector over a frame window (see detectStepsLocal). */
   aiStepsFor?: (f0: number, f1: number) => AiStep[];
+  /** Sports2D filtered, tilt-corrected angles (inclination from horizontal), when available. */
+  s2d?: { shin: { left: (number | null)[]; right: (number | null)[] }; torso: (number | null)[] } | null;
 }
 
 export function buildReport(r: ReportInput): FlowReport {
@@ -369,14 +371,18 @@ export function buildReport(r: ReportInput): FlowReport {
     data.firstContact = first.contactTime;
     data.firstStepLength = first.stepLength;
     const shinSeries = first.foot === 'left' ? r.shin.left : r.shin.right;
-    const shin = shinSeries[first.contactFrame];
-    const torso = r.torso[first.contactFrame];
+    const s2dShin = r.s2d ? (first.foot === 'left' ? r.s2d.shin.left : r.s2d.shin.right)[first.contactFrame] : null;
+    const s2dTorso = r.s2d ? r.s2d.torso[first.contactFrame] : null;
+    const shin = s2dShin ?? shinSeries[first.contactFrame];
+    const torso = s2dTorso ?? r.torso[first.contactFrame];
+    data.angleSourceSports2D = s2dShin != null || s2dTorso != null ? 1 : 0;
     data.firstShinAngle = shin ?? null;
     data.firstTorsoAngle = torso ?? null;
     metrics.push({ label: 'First contact time', value: `${Math.round(first.contactTime * 1000)} ms` });
     if (first.stepLength != null) metrics.push({ label: 'First step length', value: `${first.stepLength.toFixed(2)} m`, note: 'From the start line' });
-    if (shin != null) metrics.push({ label: 'Shin angle, 1st touchdown', value: `${shin.toFixed(0)}°`, note: 'From horizontal; lower = more projection' });
-    if (torso != null) metrics.push({ label: 'Torso angle, 1st touchdown', value: `${torso.toFixed(0)}°`, note: 'From horizontal; 90° = upright' });
+    const src = data.angleSourceSports2D ? ' · Sports2D (filtered, tilt-corrected)' : '';
+    if (shin != null) metrics.push({ label: 'Shin angle, 1st touchdown', value: `${shin.toFixed(0)}°`, note: `From horizontal; lower = more projection${src}` });
+    if (torso != null) metrics.push({ label: 'Torso angle, 1st touchdown', value: `${torso.toFixed(0)}°`, note: `From horizontal; 90° = upright${src}` });
   }
 
   flags.push(...contactFlags(zone, r.fps, f0, f1, r.mode === 'static' ? 0.4 : 0.3).filter((fl) => !fl.message.startsWith('No ground contacts')));
@@ -386,7 +392,8 @@ export function buildReport(r: ReportInput): FlowReport {
   if (r.mode === 'flying') {
     const a = Math.max(0, Math.floor(f0));
     const b = Math.min(r.torso.length - 1, Math.ceil(f1));
-    const vals = r.torso.slice(a, b + 1).filter((v) => Number.isFinite(v));
+    const series: (number | null)[] = r.s2d?.torso ?? r.torso;
+    const vals = series.slice(a, b + 1).filter((v): v is number => v != null && Number.isFinite(v));
     zoneTorso = vals.length ? mean(vals) : null;
     data.zoneTorso = zoneTorso;
   }
@@ -545,4 +552,12 @@ export function detectStepsLocal(
     steps.push({ foot: c.foot, contactFrame: a + c.s, liftFrame: a + c.e, contactTime, flightTimeBefore, stepLength });
   });
   return steps;
+}
+
+
+/** Sports2D segment angle (signed, from horizontal) → acute inclination 0–90°. */
+export function inclination(v: number | null): number | null {
+  if (v == null || !Number.isFinite(v)) return null;
+  const a = Math.abs(v) % 180;
+  return Math.min(a, 180 - a);
 }

@@ -36,6 +36,14 @@ interface UsePoseLandmarkerReturn {
   getKeypoints: (frame: number) => Keypoint[];
   analyseVideo: (videoSrc: string) => Promise<void>;
   reset: () => void;
+  /** PROVEN: Sports2D angles (degrees per frame) computed on the server, or null. */
+  sports2d: Sports2DAngles | null;
+}
+
+export interface Sports2DAngles {
+  source: string;
+  n_frames: number;
+  angles: Record<string, (number | null)[]>;
 }
 
 export function usePoseLandmarker(): UsePoseLandmarkerReturn {
@@ -43,6 +51,7 @@ export function usePoseLandmarker(): UsePoseLandmarkerReturn {
   const [progress, setProgress] = useState<PoseProgress | null>(null);
   const [backendReachable, setBackendReachable] = useState(false);
   const [frameWidth, setFrameWidth] = useState(0);
+  const [sports2d, setSports2d] = useState<Sports2DAngles | null>(null);
   const [frameHeight, setFrameHeight] = useState(0);
   const [totalFrames, setTotalFrames] = useState(0);
   const [poseFps, setPoseFps] = useState(0);
@@ -83,6 +92,7 @@ export function usePoseLandmarker(): UsePoseLandmarkerReturn {
     setStatus('idle');
     setProgress(null);
     setFrameWidth(0);
+    setSports2d(null);
     setFrameHeight(0);
     setTotalFrames(0);
     setPoseFps(0);
@@ -146,6 +156,7 @@ export function usePoseLandmarker(): UsePoseLandmarkerReturn {
               });
 
               map2dRef.current = new2d;
+              setSports2d((msg.sports2d as Sports2DAngles | null) ?? null);
               setFrameWidth(msg.frame_width);
               setFrameHeight(msg.frame_height);
               setTotalFrames(msg.total_frames);
@@ -175,5 +186,6 @@ export function usePoseLandmarker(): UsePoseLandmarkerReturn {
     getKeypoints,
     analyseVideo,
     reset,
+    sports2d,
   };
 }
