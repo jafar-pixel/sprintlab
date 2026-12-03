@@ -10,7 +10,7 @@ import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/P
 import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
 import type { StationProfile } from './stations';
-import { bodyScalePxPerMeter, buildReport, detectDirection, firstMovementFrame, hipTrack, parseHeight } from './analysis';
+import { bodyScalePxPerMeter, buildReport, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
 
 export type FlowPhase = 'setup' | 'analyzing' | 'report';
@@ -255,6 +255,8 @@ export function useProvenFlow(a: FlowArgs) {
       firstMovement: placed.firstMovement,
       shin: { left: a.metrics.leftShin.angle, right: a.metrics.rightShin.angle },
       torso: a.metrics.torso.angle,
+      aiStepsFor: (f0, f1) =>
+        detectStepsLocal(a.getKeypoints, a.fps, f0, f1, Math.abs(placed.finishX - placed.startX) / zoneMeters, placed.dir),
     });
     if (placed.scale === 'body') {
       const note: Flag = {

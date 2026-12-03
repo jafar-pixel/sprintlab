@@ -231,6 +231,35 @@ export function ProvenFlowPanel({ flow }: { flow: ProvenFlow | null }) {
             </tbody>
           </table>
 
+          {f.report.steps.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-widest text-zinc-500">
+                Steps ({f.report.steps.length}) · {f.report.stepSource}
+              </span>
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="text-zinc-500 text-left">
+                    <th className="font-normal">#</th><th className="font-normal">Foot</th>
+                    <th className="font-normal text-right">Contact</th><th className="font-normal text-right">Flight</th>
+                    <th className="font-normal text-right">Length</th><th />
+                  </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                  {f.report.steps.map((st) => (
+                    <tr key={st.n} className="border-t border-zinc-200 dark:border-zinc-800">
+                      <td>{st.n}</td>
+                      <td className={st.foot === 'left' ? 'text-green-500' : 'text-orange-400'}>{st.foot === 'left' ? 'L' : 'R'}</td>
+                      <td className="text-right">{st.contactMs} ms</td>
+                      <td className="text-right">{st.flightMs != null ? `${st.flightMs} ms` : '—'}</td>
+                      <td className="text-right">{st.lengthM != null ? `${st.lengthM.toFixed(2)} m` : '—'}</td>
+                      <td className="text-right"><button onClick={() => f.seek(st.frame)} className="text-sky-500 cursor-pointer">Go</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {f.report.limiters.length > 0 && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-widest text-zinc-500">

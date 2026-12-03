@@ -137,3 +137,28 @@ describe('applyLimiters (database metric_rule)', () => {
     expect(r.filter((x) => x.hit).map((x) => x.label)).toEqual(['Contact time']);
   });
 });
+
+import { detectStepsLocal } from '../analysis';
+describe('detectStepsLocal', () => {
+  it('counts alternating steps even when ground level drifts across the clip', () => {
+    const fps = 60, n = 120;
+    // Each foot: on the ground 10 frames, in the air 30, offset by 20 frames.
+    // Ground level drifts from y=600 to y=660 across the clip (tilted camera).
+    const footY = (f: number, phase: number) => {
+      const ground = 600 + (60 * f) / n;
+      const c = (f + phase) % 40;
+      return c < 10 ? ground : ground - 80;
+    };
+    const kp = (f: number) => {
+      const k = Array.from({ length: 23 }, () => ({ x: 0, y: 0, score: 0 }));
+      const ly = footY(f, 0), ry = footY(f, 20);
+      k[19] = { x: 100 + f * 5, y: ly, score: 0.9 }; k[17] = { x: 110 + f * 5, y: ly, score: 0.9 };
+      k[22] = { x: 100 + f * 5, y: ry, score: 0.9 }; k[20] = { x: 110 + f * 5, y: ry, score: 0.9 };
+      return k;
+    };
+    const steps = detectStepsLocal(kp, fps, 0, n - 1, 100, 'ltr');
+    expect(steps.length).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < steps.length; i++) expect(steps[i].foot).not.toBe(steps[i - 1].foot);
+    expect(steps[1].contactTime).toBeCloseTo(10 / 60, 2);
+  });
+});

@@ -243,6 +243,9 @@ export interface FlowReport {
   flags: Flag[];
   /** Limiter rules from the PROVEN database, applied to this rep. */
   limiters: LimiterResult[];
+  /** Every counted step in the measured zone. */
+  steps: { n: number; foot: 'left' | 'right'; frame: number; contactMs: number; flightMs: number | null; lengthM: number | null }[];
+  stepSource: string;
   /** Raw numbers for saving to the athlete record. */
   data: Record<string, number | null>;
 }
@@ -263,6 +266,8 @@ export interface ReportInput {
   firstMovement: number | null;
   shin: { left: number[]; right: number[] };
   torso: number[];
+  /** PROVEN AI step detector over a frame window (see detectStepsLocal). */
+  aiStepsFor?: (f0: number, f1: number) => AiStep[];
 }
 
 export function buildReport(r: ReportInput): FlowReport {
@@ -278,7 +283,7 @@ export function buildReport(r: ReportInput): FlowReport {
   if (r.mode === 'static') {
     if (r.firstMovement === null) {
       flags.push({ level: 'error', message: 'First movement not detected.' });
-      return { ...base(r), metrics, flags, data, limiters: [] };
+      return { ...base(r), metrics, flags, data, limiters: [], steps: [], stepSource: '' };
     }
     f0 = r.firstMovement;
     const cross = findCrossing(r.com, r.finishLineX, r.dir, f0);
@@ -304,7 +309,7 @@ export function buildReport(r: ReportInput): FlowReport {
         level: 'error',
         message: entry === null ? 'Hips never reach the entry line.' : 'Hips never reach the exit line.',
       });
-      return { ...base(r), metrics, flags, data, limiters: [] };
+      return { ...base(r), metrics, flags, data, limiters: [], steps: [], stepSource: '' };
     }
     f0 = entry;
     f1 = exit;
@@ -318,9 +323,26 @@ export function buildReport(r: ReportInput): FlowReport {
   }
 
   // Contacts inside the measured zone.
-  const zone = r.contacts
+  let zone: GroundContactEvent[] = r.contacts
     .filter((c) => c.contactFrame >= f0 - 1 && c.contactFrame <= f1)
     .sort((a, b) => a.contactFrame - b.contactFrame);
+  let stepSource = 'SprintLab step detector';
+  const ai = r.aiStepsFor ? r.aiStepsFor(f0, f1) : [];
+  if (ai.length > zone.length) {
+    zone = ai.map((c, i) => ({
+      foot: c.foot,
+      contactFrame: c.contactFrame,
+      liftFrame: c.liftFrame,
+      contactTime: c.contactTime,
+      flightTimeBefore: c.flightTimeBefore,
+      contactSite: { x: 0, y: 0 },
+      comAtContact: { x: 0, y: 0 },
+      comDistance: 0,
+      stepLength: c.stepLength,
+      stepFrequency: i > 0 ? r.fps / Math.max(1, c.contactFrame - ai[i - 1].contactFrame) : null,
+    }));
+    stepSource = 'PROVEN AI step detector (local ground level)';
+  }
   const gct = zone.map((c) => c.contactTime).filter((v) => v > 0);
   const flight = zone.map((c) => c.flightTimeBefore).filter((v) => v > 0);
   const stepLen = zone.map((c) => c.stepLength).filter((v): v is number => v != null && v > 0);
@@ -332,7 +354,10 @@ export function buildReport(r: ReportInput): FlowReport {
   data.avgStepLength = stepLen.length ? mean(stepLen) : null;
   data.avgStepFreq = stepFreq.length ? mean(stepFreq) : null;
 
-  metrics.push({ label: 'Steps', value: `${zone.length}` });
+  metrics.push({ label: 'Steps counted', value: `${zone.length}`, note: `${zone.filter((c) => c.foot === 'left').length} left · ${zone.filter((c) => c.foot === 'right').length} right` });
+  if (zone.length === 0) {
+    flags.push({ level: 'error', message: 'No steps found in the run. Trim the clip to the sprint and make sure both feet stay in view.' });
+  }
   if (data.avgContact != null) metrics.push({ label: 'Avg contact time', value: `${Math.round(data.avgContact * 1000)} ms` });
   if (data.avgFlight != null) metrics.push({ label: 'Avg flight time', value: `${Math.round(data.avgFlight * 1000)} ms` });
   if (data.avgStepLength != null) metrics.push({ label: 'Avg step length', value: `${data.avgStepLength.toFixed(2)} m` });
@@ -354,7 +379,7 @@ export function buildReport(r: ReportInput): FlowReport {
     if (torso != null) metrics.push({ label: 'Torso angle, 1st touchdown', value: `${torso.toFixed(0)}°`, note: 'From horizontal; 90° = upright' });
   }
 
-  flags.push(...contactFlags(r.contacts, r.fps, f0, f1, r.mode === 'static' ? 0.4 : 0.3));
+  flags.push(...contactFlags(zone, r.fps, f0, f1, r.mode === 'static' ? 0.4 : 0.3).filter((fl) => !fl.message.startsWith('No ground contacts')));
 
   // Torso angle averaged over the zone (max-velocity posture).
   let zoneTorso: number | null = null;
@@ -374,7 +399,16 @@ export function buildReport(r: ReportInput): FlowReport {
     zoneStepFreq: data.avgStepFreq ?? null,
   });
 
-  return { ...base(r), metrics, flags, data, limiters };
+  const steps = zone.map((c, i) => ({
+    n: i + 1,
+    foot: c.foot,
+    frame: c.contactFrame,
+    contactMs: Math.round(c.contactTime * 1000),
+    flightMs: i > 0 && c.flightTimeBefore > 0 ? Math.round(c.flightTimeBefore * 1000) : null,
+    lengthM: c.stepLength != null ? +c.stepLength.toFixed(2) : null,
+  }));
+
+  return { ...base(r), metrics, flags, data, limiters, steps, stepSource };
 }
 
 function base(r: ReportInput) {
@@ -394,4 +428,121 @@ function median(a: number[]) {
   const s = [...a].sort((x, y) => x - y);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+export interface AiStep {
+  foot: 'left' | 'right';
+  contactFrame: number;
+  liftFrame: number;
+  contactTime: number; // s
+  flightTimeBefore: number; // s (0 for the first step)
+  stepLength: number | null; // m, toe-to-toe along the run, null if no scale
+}
+
+/**
+ * PROVEN step detector, run only inside the run window [f0, f1].
+ * SprintLab uses ONE ground level for the whole clip (lowest foot point minus
+ * 10% of travel), which fails on long or tilted clips. Here ground level is
+ * local: the lowest foot point within about one stride (±0.35 s) of each frame.
+ * COCO-WholeBody: 15/16 ankles, 17 L big toe, 19 L heel, 20 R big toe, 22 R heel.
+ */
+export function detectStepsLocal(
+  getKeypoints: (f: number) => KP[],
+  fps: number,
+  f0: number,
+  f1: number,
+  pxPerMeter: number | null,
+  dir: Dir,
+  minScore = 0.3,
+): AiStep[] {
+  const a = Math.max(0, Math.floor(f0));
+  const b = Math.max(a, Math.floor(f1));
+  const n = b - a + 1;
+  if (n < 4 || fps <= 0) return [];
+  const half = Math.max(2, Math.round(fps * 0.35));
+  const minFrames = Math.max(1, Math.round(fps * 0.03)); // ≥ 30 ms on the ground
+  const gapFill = Math.max(1, Math.round(fps * 0.02));
+
+  type Track = { y: (number | null)[]; x: (number | null)[] };
+  const track = (heel: number, toe: number, ankle: number): Track => {
+    const y: (number | null)[] = [];
+    const x: (number | null)[] = [];
+    for (let f = a; f <= b; f++) {
+      const k = getKeypoints(f) ?? [];
+      const pts = [k[heel], k[toe], k[ankle]].filter((p) => p && p.score >= minScore);
+      if (!pts.length) { y.push(null); x.push(null); continue; }
+      // Lowest visible foot point (largest y on screen) is closest to the ground.
+      const low = pts.reduce((m, p) => (p.y > m.y ? p : m));
+      y.push(low.y);
+      // Toe if visible, else the lowest point, for step length.
+      const toeP = k[toe] && k[toe].score >= minScore ? k[toe] : low;
+      x.push(toeP.x);
+    }
+    return { y, x };
+  };
+
+  const onGround = (t: Track): boolean[] => {
+    const res: boolean[] = [];
+    for (let i = 0; i < n; i++) {
+      const yi = t.y[i];
+      if (yi == null) { res.push(false); continue; }
+      let lo = -Infinity, hi = Infinity;
+      for (let j = Math.max(0, i - half); j <= Math.min(n - 1, i + half); j++) {
+        const yj = t.y[j];
+        if (yj == null) continue;
+        if (yj > lo) lo = yj; // ground (max y)
+        if (yj < hi) hi = yj; // highest the foot goes
+      }
+      const range = lo - hi;
+      res.push(range > 0 && yi >= lo - range * 0.12);
+    }
+    // close short gaps
+    for (let i = 1; i < n - 1; i++) {
+      if (!res[i]) {
+        let k = i;
+        while (k < n && !res[k] && k - i < gapFill) k++;
+        if (k < n && res[k] && res[i - 1]) for (let m = i; m < k; m++) res[m] = true;
+      }
+    }
+    return res;
+  };
+
+  const windows = (g: boolean[]): [number, number][] => {
+    const w: [number, number][] = [];
+    let s = -1;
+    for (let i = 0; i <= n; i++) {
+      const on = i < n && g[i];
+      if (on && s < 0) s = i;
+      if (!on && s >= 0) { if (i - s >= minFrames) w.push([s, i]); s = -1; }
+    }
+    return w;
+  };
+
+  const L = track(19, 17, 15);
+  const R = track(22, 20, 16);
+  const raw: { foot: 'left' | 'right'; s: number; e: number; x: number | null }[] = [];
+  for (const [foot, t] of [['left', L], ['right', R]] as const) {
+    for (const [s, e] of windows(onGround(t))) {
+      // Skip contacts touching the window edges (athlete still set, or clip end).
+      if (s === 0 || e >= n) continue;
+      raw.push({ foot, s, e, x: t.x[s] });
+    }
+  }
+  raw.sort((p, q) => p.s - q.s);
+
+  const sign = dir === 'ltr' ? 1 : -1;
+  const steps: AiStep[] = [];
+  raw.forEach((c, i) => {
+    const prev = steps[i - 1];
+    const prevRaw = raw[i - 1];
+    const contactTime = (c.e - c.s) / fps;
+    const flightTimeBefore = prev ? Math.max(0, (c.s - (prevRaw.e)) / fps) : 0;
+    let stepLength: number | null = null;
+    if (prevRaw && pxPerMeter && c.x != null && prevRaw.x != null) {
+      const d = ((c.x - prevRaw.x) * sign) / pxPerMeter;
+      stepLength = d > 0 ? d : null;
+    }
+    steps.push({ foot: c.foot, contactFrame: a + c.s, liftFrame: a + c.e, contactTime, flightTimeBefore, stepLength });
+  });
+  return steps;
 }
