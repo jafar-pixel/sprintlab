@@ -12,6 +12,7 @@ export const ThemeToggle = () => {
     } else {
       bodyTagClasses.add('dark');
     }
+    try { localStorage.setItem('proven.theme', bodyTagClasses.contains('dark') ? 'dark' : 'light'); } catch { /* private mode */ }
   }
 
   return (
