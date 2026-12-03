@@ -7,7 +7,9 @@ import {
   AlertTriangle, ArrowRight, Bot, Check, CheckCircle2, ChevronRight, Crosshair, Download,
   Repeat, RotateCcw, SkipForward, Upload, UserRound,
 } from 'lucide-react';
-import { BATTERY, CAMERAS, testById } from './battery';
+import { BATTERY, CAMERAS, FAMILY, familyOf, testById } from './battery';
+import type { Family } from './battery';
+import { FamilyChip, FamilyIcon, RepBars, SplitsChart, SplitsTable, StatTiles } from './graphics';
 import type { FlowReport } from './analysis';
 import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
@@ -40,7 +42,7 @@ function StageRail({ s }: { s: Session }) {
       {STAGES.map((x, i) => (
         <div key={x.id} className="flex items-center gap-1 flex-1 min-w-0">
           <div className="flex flex-col gap-1 flex-1 min-w-0">
-            <div className={`h-[2px] ${i < at ? 'bg-proven' : i === at ? 'bg-proven-cyan' : 'bg-zinc-800'}`} />
+            <div className={`h-[3px] rounded-full ${i < at ? 'bg-gradient-to-r from-proven to-proven-cyan' : i === at ? 'bg-proven-cyan shadow-[0_0_8px_#00E5FF]' : 'bg-zinc-800'}`} />
             <span className={`font-label text-[8px] uppercase tracking-[0.16em] truncate ${i === at ? 'text-zinc-100' : 'text-zinc-600'}`}>
               {x.name}
             </span>
@@ -110,7 +112,9 @@ function CheckIn({ s }: { s: Session }) {
                     : 'border-zinc-800 text-zinc-500 cursor-pointer hover:border-zinc-600'
               }`}
             >
+              <span className="w-0.5 self-stretch rounded-full" style={{ background: t.available ? FAMILY[familyOf(t)].color : '#27272a' }} />
               <span className="font-metric text-[10px] w-4 text-zinc-500">{i + 1}</span>
+              <FamilyIcon family={familyOf(t)} className="w-3.5 h-3.5 shrink-0" />
               <span className="flex-1">{t.name}</span>
               <span className="font-label text-[8px] tracking-widest text-zinc-500">{CAMERAS[t.camera].label}</span>
               {t.available ? (
@@ -151,10 +155,21 @@ function MetricTable({ r }: { r: FlowReport }) {
   );
 }
 
-function ResultBody({ r, seek }: { r: FlowReport; seek?: (f: number) => void }) {
+function ResultBody({ r, seek, family }: { r: FlowReport; seek?: (f: number) => void; family: Family }) {
+  const tiles = r.metrics.slice(0, 3);
+  const rest = { ...r, metrics: r.metrics.slice(3) };
   return (
     <div className="flex flex-col gap-3">
-      <MetricTable r={r} />
+      <StatTiles metrics={tiles} family={family} />
+      {r.splits && r.splits.length > 0 && (
+        <div className="flex flex-col gap-1 rounded-sm border border-zinc-800 p-1.5 bg-gradient-to-b from-proven/10 to-transparent">
+          <Label>Splits · speed per segment</Label>
+          <SplitsChart splits={r.splits} />
+          <SplitsTable splits={r.splits} />
+        </div>
+      )}
+      {r.reps && r.reps.length > 1 && <RepBars reps={r.reps} />}
+      <MetricTable r={rest} />
 
       {r.reps && r.reps.length > 0 && (
         <div className="flex flex-col gap-1">
@@ -265,9 +280,11 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
               key={id}
               title={testById(id).name}
               onClick={() => session.goTo(i)}
-              className={`h-1.5 flex-1 rounded-full cursor-pointer ${
-                i === s.current ? 'bg-proven-cyan' : done ? 'bg-proven' : skipped ? 'bg-zinc-700' : 'bg-zinc-800'
-              }`}
+              className={`h-1.5 flex-1 rounded-full cursor-pointer ${i === s.current ? 'animate-pulse' : ''}`}
+              style={{
+                background: i === s.current ? '#ffffff' : done ? FAMILY[familyOf(testById(id))].color : skipped ? '#3f3f46' : '#27272a',
+                boxShadow: i === s.current ? `0 0 8px ${FAMILY[familyOf(testById(id))].color}` : undefined,
+              }}
             />
           );
         })}
@@ -275,7 +292,10 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
 
       <div className="px-3 pt-2.5 pb-3 flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <Label>Test {n} of {s.plan.length} · {cam.label}</Label>
+          <div className="flex items-center gap-2">
+            <Label>Test {n} of {s.plan.length} · {cam.label}</Label>
+            <span className="ml-auto"><FamilyChip family={familyOf(t)} /></span>
+          </div>
           <span className="font-display text-[15px] text-zinc-100 leading-snug">{t.name}</span>
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
@@ -344,7 +364,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
 
         {f.phase === 'report' && f.report && (
           <>
-            <ResultBody r={f.report} seek={f.seek} />
+            <ResultBody r={f.report} seek={f.seek} family={familyOf(t)} />
             <button onClick={f.replay} className={BTN}><Repeat className="w-3.5 h-3.5" /> Replay at ¼ speed</button>
             <button onClick={f.accept} className={BTN_PRIMARY}>
               <Check className="w-4 h-4" /> Accept · {n < s.plan.length ? 'next test' : 'review'}
@@ -485,12 +505,25 @@ function FinalReport({ s }: { s: Session }) {
   };
   return (
     <div className="px-3 py-3 flex flex-col gap-4">
-      <div className="flex flex-col gap-0.5">
+      <div className="relative overflow-hidden rounded-sm border border-proven/50 p-3 bg-[radial-gradient(120%_120%_at_0%_0%,#2D7BFF40,transparent_60%),radial-gradient(80%_80%_at_100%_100%,#FF7A0026,transparent_60%)]">
         <Label>Assessment report</Label>
-        <span className="font-display text-[17px] text-zinc-100">{s.athlete}</span>
-        <span className="text-[11px] text-zinc-500">
-          {new Date(s.startedAt).toLocaleDateString()} · {done.length} of {s.plan.length} tests · {s.heightText}
-        </span>
+        <div className="font-display text-[19px] text-white mt-0.5">{s.athlete}</div>
+        <div className="text-[11px] text-zinc-400">
+          {new Date(s.startedAt).toLocaleDateString()} · {s.heightText}
+        </div>
+        <div className="flex gap-1.5 mt-2">
+          {(['jump', 'cod', 'sprint'] as Family[]).map((fam) => {
+            const ids = s.plan.filter((id) => familyOf(testById(id)) === fam);
+            if (!ids.length) return null;
+            const d = ids.filter((id) => s.results[id]).length;
+            return (
+              <div key={fam} className="flex-1 rounded-sm px-1.5 py-1" style={{ background: `${FAMILY[fam].color}14`, boxShadow: `inset 0 0 0 1px ${FAMILY[fam].color}40` }}>
+                <div className="flex items-center gap-1"><FamilyIcon family={fam} className="w-3 h-3" /><span className="font-label text-[7px] uppercase tracking-widest text-zinc-400">{FAMILY[fam].name}</span></div>
+                <div className="font-metric text-[13px]" style={{ color: FAMILY[fam].color }}>{d}/{ids.length}</div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -508,12 +541,22 @@ function FinalReport({ s }: { s: Session }) {
         )}
       </div>
 
-      {done.map((id) => (
-        <div key={id} className="flex flex-col gap-1.5 border-t border-zinc-900 pt-3">
-          <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
-          <MetricTable r={s.results[id].report} />
-        </div>
-      ))}
+      {done.map((id) => {
+        const fam = familyOf(testById(id));
+        const r = s.results[id].report;
+        return (
+          <div key={id} className="flex flex-col gap-1.5 border-t pt-3" style={{ borderColor: `${FAMILY[fam].color}44` }}>
+            <span className="flex items-center gap-1.5">
+              <FamilyIcon family={fam} />
+              <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
+            </span>
+            <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
+            {r.splits && r.splits.length > 0 && <SplitsChart splits={r.splits} />}
+            {r.reps && r.reps.length > 1 && <RepBars reps={r.reps} />}
+            <MetricTable r={{ ...r, metrics: r.metrics.slice(3) }} />
+          </div>
+        );
+      })}
 
       <div className="flex gap-2">
         <button onClick={save} className={`${BTN_PRIMARY} flex-1`}><Download className="w-4 h-4" /> Save assessment</button>

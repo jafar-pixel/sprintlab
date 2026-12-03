@@ -1,3 +1,4 @@
+import { ProvenMonogram, ProvenWordmark } from '@/proven/brand/ProvenLogo';
 import {
   HoverCard,
   HoverCardContent,
@@ -9,9 +10,8 @@ export function AppLogo() {
     <HoverCard openDelay={100} closeDelay={200}>
       <HoverCardTrigger asChild>
         <button className="flex items-center gap-2 cursor-pointer group">
-          <span className="font-display font-semibold text-[15px] tracking-[0.28em] text-zinc-900 dark:text-white">
-            PROVEN
-          </span>
+          <ProvenMonogram size={22} />
+          <ProvenWordmark height={14} color="#ffffff" />
           <span className="font-label text-[9px] uppercase tracking-[0.22em] text-proven">
             Assessment
           </span>

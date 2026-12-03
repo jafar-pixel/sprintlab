@@ -139,3 +139,12 @@ export const BATTERY: BatteryTest[] = [
 export const testById = (id: string) => BATTERY.find((t) => t.id === id) ?? BATTERY[0];
 
 export const yardsToMeters = (yd: number) => +(yd * YARD_M).toFixed(3);
+
+/** Test families, each with its own PROVEN colour. */
+export type Family = 'jump' | 'cod' | 'sprint';
+export const FAMILY: Record<Family, { name: string; color: string; text: string; bg: string; border: string }> = {
+  jump: { name: 'Jumps', color: '#00E5FF', text: 'text-proven-cyan', bg: 'bg-proven-cyan', border: 'border-proven-cyan' },
+  cod: { name: 'Change of direction', color: '#FF7A00', text: 'text-proven-orange', bg: 'bg-proven-orange', border: 'border-proven-orange' },
+  sprint: { name: 'Speed', color: '#2D7BFF', text: 'text-proven', bg: 'bg-proven', border: 'border-proven' },
+};
+export const familyOf = (t: BatteryTest): Family => (t.kind === 'jump' ? 'jump' : t.kind === 'cod' ? 'cod' : 'sprint');

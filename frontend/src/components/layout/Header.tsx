@@ -34,7 +34,8 @@ const Header = () => {
   };
 
   return (
-    <header className="h-10 w-full flex justify-items-start items-center px-3 border border-zinc-400 dark:border-zinc-600 bg-white dark:bg-zinc-950">
+    <header className="relative h-11 w-full flex justify-items-start items-center px-3 border border-zinc-400 dark:border-zinc-800 bg-white dark:bg-[linear-gradient(90deg,#071733_0%,#000_45%,#000_100%)]">
+      <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-proven via-proven-cyan to-proven-orange" />
       <AppLogo />
       {sess.athlete.trim() && sess.stage !== 'checkin' && (
         <div className="ml-6 flex items-center gap-2 text-xs">
