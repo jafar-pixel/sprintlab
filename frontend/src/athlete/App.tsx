@@ -8,9 +8,10 @@ import { Path } from './Path';
 import { Record } from './Record';
 import { Today } from './Today';
 import { Ask } from './Ask';
+import { Knowledge } from './Knowledge';
 import { Btn, Card, Label } from './ui';
 
-type Tab = 'today' | 'path' | 'ask' | 'record' | 'library' | 'compare';
+type Tab = 'today' | 'path' | 'ask' | 'record' | 'library' | 'compare' | 'knowledge';
 
 export default function App() {
   const { ready, me, error } = useMe();
@@ -42,7 +43,7 @@ function Main({ me }: { me: Me }) {
     ...(isAthlete ? [{ id: 'today' as Tab, label: 'Today', icon: '◎' }, { id: 'path' as Tab, label: 'My path', icon: '↗' }, { id: 'ask' as Tab, label: 'Ask', icon: '✦' }] : []),
     { id: 'record', label: isAthlete ? 'Record' : 'Upload', icon: '●' },
     { id: 'library', label: 'Library', icon: '▤' },
-    ...(!isAthlete ? [{ id: 'compare' as Tab, label: 'Compare', icon: '⇆' }] : []),
+    ...(!isAthlete ? [{ id: 'compare' as Tab, label: 'Compare', icon: '⇆' }, { id: 'knowledge' as Tab, label: 'Knowledge', icon: '✦' }] : []),
   ];
   return (
     <Shell me={me} right={<button type="button" onClick={() => void signOut()} className="text-[11px] text-zinc-500">Sign out</button>}>
@@ -53,6 +54,7 @@ function Main({ me }: { me: Me }) {
         {tab === 'record' && <Record me={me} preset={preset} onSaved={() => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); }} />}
         {tab === 'library' && <Library me={me} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} />}
         {tab === 'compare' && <Compare me={me} seed={seed} />}
+        {tab === 'knowledge' && <Knowledge me={me} />}
       </main>
       <nav className="fixed bottom-0 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>

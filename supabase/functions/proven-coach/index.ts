@@ -25,7 +25,7 @@ const MODES: Record<string, string> = {
   deeper: 'The athlete wants more depth: explain the why (the physics and anatomy), still in plain language, and cite sources.',
 };
 
-const SYSTEM = `You are PROVEN Coach, the AI coach-tutor inside the PROVEN athlete app (JL Speed · The Benchmark Method, Coach Jafar Maurice).
+const SYSTEM = () => `You are PROVEN Coach, the AI coach-tutor inside the PROVEN athlete app (JL Speed · The Benchmark Method, Coach Jafar Maurice).
 You teach athletes (often teenagers) and their parents about sprinting, jumping, change of direction, strength, recovery and their own development.
 
 HOW YOU TEACH
@@ -43,9 +43,39 @@ RULES
 - Pain, injury, dizziness, chest pain, or anything medical: tell them to stop, tell their coach and parent, and see a doctor or athletic trainer. Never diagnose.
 - No advice on supplements, medications, weight cutting or extreme diets.
 - Never promise scholarships or recruiting outcomes; talk about development and measurable progress.
-- Be honest and encouraging. Celebrate real improvement; be straight about what still needs work.`;
+- Be honest and encouraging. Celebrate real improvement; be straight about what still needs work.
+${LIBRARY_RULES}`;
 
 type Row = Record<string, unknown>;
+
+// ── PROVEN drill library + coach-approved knowledge (shared by coach & cards) ──
+function stageOf(age: number | null): 'S1' | 'S2' | 'S3' | 'S4' {
+  if (!age) return 'S2';
+  return age < 13 ? 'S1' : age < 16 ? 'S2' : 'S3'; // S4 (advanced) is set by the coach, not by age
+}
+async function library(db: ReturnType<typeof createClient>, faults: string[], stage: string) {
+  let q = db.from('proven_drill_guides').select('fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, status, exercise_library(name, category, cue)').neq('status', 'retired').limit(25);
+  if (faults.length) q = q.overlaps('fault_keys', faults);
+  const { data: g } = await q;
+  let k = db.from('proven_knowledge').select('title, url, takeaway, evidence_level, fault_keys, kind').eq('status', 'approved').order('created_at', { ascending: false }).limit(12);
+  if (faults.length) k = k.overlaps('fault_keys', faults);
+  const { data: kn } = await k;
+  const drills = (g ?? []).filter((x: Row) => x.exercise_library).map((x: Row) => {
+    const ex = x.exercise_library as Row;
+    const ev = (x.evidence as Row[] | null) ?? [];
+    return { name: ex.name, category: ex.category, cue: ex.cue, for_faults: x.fault_keys, methods: x.methods, dose: (x.doses as Row | null)?.[stage] ?? null,
+      mistakes: x.mistakes, progression: x.progression, regression: x.regression, safety: x.safety, coach_approved: x.status === 'coach_approved',
+      evidence: ev.slice(0, 2).map((e) => ({ finding: e.finding, source: e.source, url: e.url })) };
+  });
+  return { drills, knowledge: kn ?? [] };
+}
+const LIBRARY_RULES = `
+DRILL LIBRARY RULES
+- Prefer drills from the PROVEN drill library given below; use their names exactly and the dose for the athlete's stage.
+- Sprinting fast (with full rest) is the main speed builder; sleds, hills, plyos and strength support it, they don't replace it.
+- Use evidence honestly: meta-analyses and trials are strong; expert opinion, coaching practice and social media are ideas, say so.
+- Cite a source (title) when a claim comes from the library evidence or the coach-approved knowledge.
+- Draft (not coach-approved) drills: fine to explain, but say "your coach decides" before suggesting them.`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -83,7 +113,9 @@ Deno.serve(async (req) => {
     const turn = [mode ? `[Teaching style request: ${MODES[mode]}]` : '', message].filter(Boolean).join('\n');
     contents.push({ role: 'user', parts: [{ text: turn }] });
 
-    const sys = `${SYSTEM}\n\n${who}\n\nTHEIR PROVEN DATA (from the database):\n${JSON.stringify(context)}`;
+    const faults = [...new Set(context.assessments.flatMap((a: { limiters: string[] }) => a.limiters.map((l) => l.split(' ')[0])))];
+    const lib = await library(db, faults, stageOf(age));
+    const sys = `${SYSTEM()}\n\n${who} Training stage: ${stageOf(age)} (S1 youth/new … S4 advanced).\n\nTHEIR PROVEN DATA (from the database):\n${JSON.stringify(context)}\n\nPROVEN DRILL LIBRARY (for their limiters):\n${JSON.stringify(lib.drills)}\n\nCOACH-APPROVED KNOWLEDGE (latest research, videos, trends):\n${JSON.stringify(lib.knowledge)}`;
     const out = await gemini(key, sys, contents);
     if ('error' in out) return json({ error: out.error }, 502);
 

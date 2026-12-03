@@ -15,6 +15,35 @@ const cors = {
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 type Row = Record<string, unknown>;
 
+// ── PROVEN drill library + coach-approved knowledge (shared by coach & cards) ──
+function stageOf(age: number | null): 'S1' | 'S2' | 'S3' | 'S4' {
+  if (!age) return 'S2';
+  return age < 13 ? 'S1' : age < 16 ? 'S2' : 'S3'; // S4 (advanced) is set by the coach, not by age
+}
+async function library(db: ReturnType<typeof createClient>, faults: string[], stage: string) {
+  let q = db.from('proven_drill_guides').select('fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, status, exercise_library(name, category, cue)').neq('status', 'retired').limit(25);
+  if (faults.length) q = q.overlaps('fault_keys', faults);
+  const { data: g } = await q;
+  let k = db.from('proven_knowledge').select('title, url, takeaway, evidence_level, fault_keys, kind').eq('status', 'approved').order('created_at', { ascending: false }).limit(12);
+  if (faults.length) k = k.overlaps('fault_keys', faults);
+  const { data: kn } = await k;
+  const drills = (g ?? []).filter((x: Row) => x.exercise_library).map((x: Row) => {
+    const ex = x.exercise_library as Row;
+    const ev = (x.evidence as Row[] | null) ?? [];
+    return { name: ex.name, category: ex.category, cue: ex.cue, for_faults: x.fault_keys, methods: x.methods, dose: (x.doses as Row | null)?.[stage] ?? null,
+      mistakes: x.mistakes, progression: x.progression, regression: x.regression, safety: x.safety, coach_approved: x.status === 'coach_approved',
+      evidence: ev.slice(0, 2).map((e) => ({ finding: e.finding, source: e.source, url: e.url })) };
+  });
+  return { drills, knowledge: kn ?? [] };
+}
+const LIBRARY_RULES = `
+DRILL LIBRARY RULES
+- Prefer drills from the PROVEN drill library given below; use their names exactly and the dose for the athlete's stage.
+- Sprinting fast (with full rest) is the main speed builder; sleds, hills, plyos and strength support it, they don't replace it.
+- Use evidence honestly: meta-analyses and trials are strong; expert opinion, coaching practice and social media are ideas, say so.
+- Cite a source (title) when a claim comes from the library evidence or the coach-approved knowledge.
+- Draft (not coach-approved) drills: fine to explain, but say "your coach decides" before suggesting them.`;
+
 const MUSCLES: Record<string, string> = {
   sternocleidomastoid: 'Neck', deltoids: 'Shoulders', infraspinatus: 'Rotator cuff', trapezius_upper: 'Traps', trapezius_lower: 'Lower traps',
   teres_major: 'Upper back', latissimus_dorsi: 'Lats', pectoralis_major: 'Chest', biceps_brachii: 'Biceps', triceps_brachii: 'Triceps',
@@ -56,6 +85,8 @@ const CARD_SCHEMA = {
           feel: { type: 'string', description: 'What it should feel like when done right.' },
           progression: { type: 'string', description: 'How it gets harder as they improve.' },
           check: { type: 'string', description: 'One quick question to check they understood.' },
+          drills: { type: 'array', items: { type: 'string' }, description: 'Training guides: 2-4 exact drill names from the PROVEN library.' },
+          sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } }, required: ['title'] } },
           target_muscles: { type: 'array', items: { type: 'string', enum: Object.keys(MUSCLES) } },
           support_muscles: { type: 'array', items: { type: 'string', enum: Object.keys(MUSCLES) } },
         },
@@ -66,13 +97,16 @@ const CARD_SCHEMA = {
   required: ['cards'],
 };
 
-const SYSTEM = `You are PROVEN Coach writing training cards for one athlete (JL Speed · The Benchmark Method, Coach Jafar Maurice).
+const SYSTEM = () => `You are PROVEN Coach writing training cards for one athlete (JL Speed · The Benchmark Method, Coach Jafar Maurice).
 Every card explains WHY, WHAT and HOW, tied to THIS athlete's data: their assessment numbers, limiters, phone pose numbers and program.
 - WHY: connect the drill/guide to their limiter and quote their real numbers. Never invent numbers; if not measured, say what will be measured.
 - WHAT: name the muscles (use everyday names) and what those muscles do in the sprint. Pick target_muscles (worked most) and support_muscles from the allowed list only.
 - HOW: short clear steps a teenager can follow on a phone at the field. Cues are 2-5 words.
 - Plain language, encouraging, honest. No medical advice; pain means stop and tell the coach. No supplements or diets.
 - Do not change the dose or the program: describe the drill as the coach prescribed it.
+- For training guides, put 2-4 library drills that attack the limiter in "drills" (exact library names), easiest first.
+- Put the sources you used (library evidence or approved knowledge) in "sources".
+${LIBRARY_RULES}
 Fault → muscles reference (from PROVEN): ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m, r]) => `${MUSCLES[m] ?? m}(${m}) role ${r}`) }])))}`;
 
 Deno.serve(async (req) => {
@@ -117,11 +151,12 @@ Deno.serve(async (req) => {
         `\nFor a warm-up, keep it short and say what it prepares.`;
     } else {
       if (!limiterKeys.length) return json({ cards: [], note: 'No limiters found yet. Cards appear after an assessment.' });
-      task = `Write one TRAINING GUIDE card per limiter found in their assessments: ${limiterKeys.join(', ')}. ref = the fault key. Title it in plain words (e.g. "Getting off the ground faster"). Suggest drill ideas only as examples of what their coach may use.`;
+      task = `Write one TRAINING GUIDE card per limiter found in their assessments: ${limiterKeys.join(', ')}. ref = the fault key. Title it in plain words (e.g. "Getting off the ground faster"). Pick the drills from the PROVEN library; they are options their coach may use.`;
     }
     const age = ath.date_of_birth ? Math.floor((Date.now() - new Date(ath.date_of_birth as string).getTime()) / 3.156e10) : null;
     const who = `Athlete: ${ath.first_name}${age ? `, age ${age}` : ''}${ath.sport ? `, ${ath.sport}` : ''}${ath.position ? ` (${ath.position})` : ''}.`;
-    const out = await gemini(key, SYSTEM, `${who}\n\nTHEIR PROVEN DATA:\n${JSON.stringify(ctx)}\n\nTASK: ${task}`);
+    const lib = await library(db, limiterKeys as string[], stageOf(age));
+    const out = await gemini(key, SYSTEM(), `${who} Training stage: ${stageOf(age)}.\n\nTHEIR PROVEN DATA:\n${JSON.stringify(ctx)}\n\nPROVEN DRILL LIBRARY:\n${JSON.stringify(lib.drills)}\n\nCOACH-APPROVED KNOWLEDGE:\n${JSON.stringify(lib.knowledge)}\n\nTASK: ${task}`);
     if ('error' in out) return json({ error: out.error }, 502);
 
     const cards = (out.cards as Row[]).map((c) => {

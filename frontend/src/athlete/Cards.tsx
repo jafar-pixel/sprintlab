@@ -11,6 +11,7 @@ export interface AICard {
   key: string; kind: 'workout' | 'guide'; ref: string; title: string; subtitle: string; fault_key: string | null;
   why: string; what: string; how: string[]; cues: string[]; mistakes?: string[]; feel?: string; progression?: string; check?: string;
   target_muscles: string[]; support_muscles: string[];
+  drills?: string[]; sources?: { title: string; url?: string }[];
 }
 
 type Req = { kind: 'workout'; week: number; sessionKey: string; session: { title: string; blocks: { name: string; dose?: string; note?: string }[] } } | { kind: 'guides' };
@@ -93,7 +94,23 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
           {c.progression && <div className="text-[11px] text-zinc-500">Next level: {c.progression}</div>}
         </div>
       )}
+      {c.drills && c.drills.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <Label>Drills for this</Label>
+          <div className="flex flex-wrap gap-1.5">
+            {c.drills.map((d) => <span key={d} className="text-xs px-2.5 py-1 rounded-full border border-zinc-700 text-zinc-200">{d}</span>)}
+          </div>
+          <div className="text-[10px] text-zinc-600">Your coach decides which ones go in your program.</div>
+        </div>
+      )}
       {c.check && <div className="text-xs text-zinc-400 border-t border-zinc-900 pt-2">✦ {c.check}</div>}
+      {c.sources && c.sources.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {c.sources.map((s, i) => s.url
+            ? <a key={i} href={s.url} target="_blank" rel="noreferrer" className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-sky-300 truncate max-w-[220px]">{s.title}</a>
+            : <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 truncate max-w-[220px]">{s.title}</span>)}
+        </div>
+      )}
     </div>
   );
 }
