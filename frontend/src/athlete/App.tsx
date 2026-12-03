@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
-import { signIn, signOut, useMe } from './api';
-import type { Me, Video } from './api';
+import { asAthlete, listMyAthletes, signIn, signOut, useMe } from './api';
+import type { AthleteRow, Me, Video } from './api';
 import { Compare } from './Compare';
 import { Library } from './Library';
 import { Path } from './Path';
@@ -33,24 +33,66 @@ function Shell({ children, me, right }: { children: React.ReactNode; me?: Me; ri
   );
 }
 
+const PICK_KEY = 'proven.coach.athlete';
+
 function Main({ me }: { me: Me }) {
   const isAthlete = me.role === 'athlete';
-  const [tab, setTab] = useState<Tab>(isAthlete ? 'today' : 'library');
+  const [tab, setTab] = useState<Tab>('today');
   const [preset, setPreset] = useState<{ key: string; name: string } | null>(null);
   const [seed, setSeed] = useState<Video | null>(null);
   const [refresh, setRefresh] = useState(0);
+
+  // Coaches see everything an athlete sees, for any of their athletes, plus the coach tools.
+  const [athletes, setAthletes] = useState<AthleteRow[]>([]);
+  const [pickedId, setPickedId] = useState<string | null>(() => { try { return localStorage.getItem(PICK_KEY); } catch { return null; } });
+  const [view, setView] = useState<Me | null>(isAthlete ? me : null);
+  const [pickErr, setPickErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (isAthlete) return;
+    listMyAthletes().then((list) => {
+      setAthletes(list);
+      setPickedId((cur) => (cur && list.some((a) => a.id === cur) ? cur : list[0]?.id ?? null));
+    }).catch((e) => setPickErr((e as Error).message));
+  }, [isAthlete]);
+  useEffect(() => {
+    if (isAthlete) { setView(me); return; }
+    const a = athletes.find((x) => x.id === pickedId);
+    if (!a) { setView(null); return; }
+    try { localStorage.setItem(PICK_KEY, a.id); } catch { /* ignore */ }
+    let live = true;
+    void asAthlete(me, a).then((v) => { if (live) setView(v); });
+    return () => { live = false; };
+  }, [isAthlete, me, athletes, pickedId]);
+
   const tabs: { id: Tab; label: string; icon: string }[] = [
-    ...(isAthlete ? [{ id: 'today' as Tab, label: 'Today', icon: '◎' }, { id: 'path' as Tab, label: 'My path', icon: '↗' }, { id: 'ask' as Tab, label: 'Ask', icon: '✦' }] : []),
+    { id: 'today', label: 'Today', icon: '◎' },
+    { id: 'path', label: isAthlete ? 'My path' : 'Path', icon: '↗' },
+    { id: 'ask', label: 'Ask', icon: '✦' },
     { id: 'record', label: isAthlete ? 'Record' : 'Upload', icon: '●' },
     { id: 'library', label: 'Library', icon: '▤' },
-    ...(!isAthlete ? [{ id: 'compare' as Tab, label: 'Compare', icon: '⇆' }, { id: 'knowledge' as Tab, label: 'Knowledge', icon: '✦' }] : []),
+    ...(!isAthlete ? [{ id: 'compare' as Tab, label: 'Compare', icon: '⇆' }, { id: 'knowledge' as Tab, label: 'Knowledge', icon: '❖' }] : []),
   ];
+  const athleteTab = tab === 'today' || tab === 'path' || tab === 'ask';
+  const noAthlete = <Card className="text-sm text-zinc-400">{pickErr ?? (athletes.length ? 'Loading athlete…' : 'No athletes linked to your account yet.')}</Card>;
   return (
     <Shell me={me} right={<button type="button" onClick={() => void signOut()} className="text-[11px] text-zinc-500">Sign out</button>}>
       <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">
-        {tab === 'today' && <Today me={me} onRecord={(key, name) => { setPreset({ key, name }); setTab('record'); }} />}
-        {tab === 'path' && <Path me={me} />}
-        {tab === 'ask' && <Ask me={me} />}
+        {!isAthlete && athleteTab && athletes.length > 0 && (
+          <div className="mb-3 flex items-center gap-2">
+            <Label>Athlete</Label>
+            <select value={pickedId ?? ''} onChange={(e) => setPickedId(e.target.value)}
+              className="flex-1 h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm">
+              {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}{a.sport ? ` · ${a.sport}` : ''}</option>)}
+            </select>
+          </div>
+        )}
+        {athleteTab && !view ? noAthlete : (
+          <>
+            {tab === 'today' && view && <Today key={view.athlete?.id} me={view} onRecord={(key, name) => { setPreset({ key, name }); setTab('record'); }} />}
+            {tab === 'path' && view && <Path key={view.athlete?.id} me={view} />}
+            {tab === 'ask' && view && <Ask key={view.athlete?.id} me={view} />}
+          </>
+        )}
         {tab === 'record' && <Record me={me} preset={preset} onSaved={() => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); }} />}
         {tab === 'library' && <Library me={me} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} />}
         {tab === 'compare' && <Compare me={me} seed={seed} />}
@@ -60,7 +102,7 @@ function Main({ me }: { me: Me }) {
         <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
           {tabs.map((t) => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)}
-              className={`h-16 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${tab === t.id ? 'text-sky-300' : 'text-zinc-500'}`}>
+              className={`h-16 flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold ${tab === t.id ? 'text-sky-300' : 'text-zinc-500'}`}>
               <span className={`text-lg leading-none ${t.id === 'record' ? 'text-red-500' : ''}`}>{t.icon}</span>
               {t.label}
             </button>

@@ -14,7 +14,7 @@ export interface AICard {
   drills?: string[]; sources?: { title: string; url?: string }[];
 }
 
-type Req = { kind: 'workout'; week: number; sessionKey: string; session: { title: string; blocks: { name: string; dose?: string; note?: string }[] } } | { kind: 'guides' };
+type Req = ({ kind: 'workout'; week: number; sessionKey: string; session: { title: string; blocks: { name: string; dose?: string; note?: string }[] } } | { kind: 'guides' }) & { athleteId?: string | null };
 
 async function fetchCards(req: Req, refresh = false): Promise<AICard[]> {
   if (!sb) return [];
@@ -31,7 +31,7 @@ export function useCards(req: Req | null) {
   const [cards, setCards] = useState<AICard[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const sig = req ? JSON.stringify(req.kind === 'workout' ? [req.week, req.sessionKey] : ['g']) : '';
+  const sig = req ? JSON.stringify(req.kind === 'workout' ? [req.athleteId, req.week, req.sessionKey] : [req.athleteId, 'g']) : '';
   const load = async (refresh = false) => {
     if (!req) return;
     setBusy(true); setErr(null);
@@ -116,8 +116,8 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
 }
 
 /** Training guides (one per limiter), for My path. */
-export function GuideCards() {
-  const { cards, err, busy, reload } = useCards({ kind: 'guides' });
+export function GuideCards({ athleteId }: { athleteId?: string | null }) {
+  const { cards, err, busy, reload } = useCards({ kind: 'guides', athleteId });
   const [open, setOpen] = useState(0);
   if (busy && !cards) return <Card className="text-xs text-sky-300 animate-pulse">PROVEN Coach is writing your training guides…</Card>;
   if (err) return <Card className="text-xs text-orange-400">{err}</Card>;

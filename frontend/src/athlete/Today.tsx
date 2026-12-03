@@ -29,7 +29,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
 
   const pickNow = state?.program ? pickSession(state.program, state.logs) : null;
   const cardsReq = pickNow && pickNow.session.kind === 'training'
-    ? { kind: 'workout' as const, week: pickNow.week.week, sessionKey: pickNow.session.key, session: { title: pickNow.session.title, blocks: pickNow.session.blocks } }
+    ? { kind: 'workout' as const, athleteId, week: pickNow.week.week, sessionKey: pickNow.session.key, session: { title: pickNow.session.title, blocks: pickNow.session.blocks } }
     : null;
   const ai = useCards(cardsReq);
 

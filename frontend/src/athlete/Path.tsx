@@ -77,7 +77,7 @@ export function Path({ me }: { me: Me }) {
         </Card>
       )}
 
-      <GuideCards />
+      <GuideCards athleteId={athleteId} />
 
       {/* Timeline */}
       <div className="relative pl-6">

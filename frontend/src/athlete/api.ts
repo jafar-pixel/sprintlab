@@ -70,6 +70,24 @@ if (sb) {
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') void loadMe(); });
 }
 
+/** Athletes this coach can see (the database decides which). */
+export async function listMyAthletes(): Promise<AthleteRow[]> {
+  if (!sb) return [];
+  const { data, error } = await sb.from('athletes').select('id, first_name, last_name, coach_id, sport, position').order('first_name').limit(500);
+  if (error) throw error;
+  return (data ?? []) as AthleteRow[];
+}
+
+/** The coach's account, pointed at one athlete: Today, My path and Ask then show that athlete. */
+export async function asAthlete(me: Me, a: AthleteRow): Promise<Me> {
+  let heightM: number | null = null;
+  if (sb) {
+    const { data: body } = await sb.from('proven_athlete_body').select('height_m, height_in').eq('athlete_id', a.id).maybeSingle();
+    heightM = body?.height_m ?? (body?.height_in ? body.height_in * 0.0254 : null);
+  }
+  return { ...me, athlete: a, heightM };
+}
+
 export async function signIn(email: string, password: string) {
   if (!sb) throw new Error('PROVEN database is not configured.');
   const { error } = await sb.auth.signInWithPassword({ email, password });
