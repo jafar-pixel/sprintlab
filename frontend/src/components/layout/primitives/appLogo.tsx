@@ -1,4 +1,4 @@
-import { ProvenMark, ProvenWordmark } from '@/proven/brand/ProvenLogo';
+import { ProvenLockup } from '@/proven/brand/ProvenLogo';
 import {
   HoverCard,
   HoverCardContent,
@@ -10,8 +10,7 @@ export function AppLogo() {
     <HoverCard openDelay={100} closeDelay={200}>
       <HoverCardTrigger asChild>
         <button className="flex items-center gap-2 cursor-pointer group">
-          <ProvenMark size={24} />
-          <ProvenWordmark height={15} />
+          <ProvenLockup height={30} />
           <span className="font-label text-[9px] uppercase tracking-[0.22em] text-proven">
             Assessment
           </span>
