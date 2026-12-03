@@ -150,7 +150,11 @@ def pose_frames(tracker, path: str):
 class Supa:
     def __init__(self, url: str, key: str):
         self.url = url.rstrip('/')
-        self.h = {'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
+        # Works with either key style: the newer secret key (sb_secret_…) goes in the
+        # apikey header only; the older service_role key (a JWT, eyJ…) also as Bearer.
+        self.h = {'apikey': key, 'Content-Type': 'application/json'}
+        if key.startswith('eyJ'):
+            self.h['Authorization'] = f'Bearer {key}'
 
     def get(self, table: str, params: dict):
         r = requests.get(f'{self.url}/rest/v1/{table}', headers=self.h, params=params, timeout=30)
