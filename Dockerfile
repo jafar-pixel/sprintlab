@@ -1,6 +1,6 @@
 # PROVEN Lab (SprintLab fork): screens + pose engine in one container.
 # Build:  docker compose up -d --build
-# Opens on http://127.0.0.1:3103 (share it with: tailscale serve --bg --https=8443 3103)
+# Opens on http://127.0.0.1:3101 (share it with: tailscale serve --bg 3101)
 
 # ---------- 1. build the screens ----------
 FROM node:22-slim AS web
@@ -19,7 +19,7 @@ RUN npx vite build \
 # ---------- 2. pose engine + web server ----------
 FROM python:3.12-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libglib2.0-0 \
+ && apt-get install -y --no-install-recommends libglib2.0-0 libgl1 libxcb1 libsm6 libxext6 libxrender1 \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend
 COPY backend/requirements.txt .
