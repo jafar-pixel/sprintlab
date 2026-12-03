@@ -14,7 +14,8 @@ import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
 import { buildJumpReport, jumpReplayFrame } from './jumps';
-import { fortyMetrics, gates, useGates } from './gates';
+import { PROFILES, gateMetrics, gates, toMeters, useGates } from './gates';
+import type { ProfileId } from './gates';
 import { agilityReport, analyzeAgility, analyzeDecel, decelReport } from './cod';
 import type { JumpAnalysis } from './jumps';
 
@@ -127,6 +128,12 @@ export function useProvenFlow(a: FlowArgs) {
       setActions([]);
     }
   }, [testId, clipKey]);
+
+  // Gate layout follows the test: 40 yd (start gate + 10/20/30/40) or 30 m fly.
+  const gateProfile: ProfileId | null = testId === 'start10' ? '40yd' : testId === 'fly20' ? 'fly30' : null;
+  useEffect(() => {
+    if (gateProfile) gates.setProfile(gateProfile);
+  }, [gateProfile]);
 
   // ── Optional: mark the poles once per camera for exact distances ───────
   const markStation = useCallback(() => {
@@ -410,16 +417,20 @@ export function useProvenFlow(a: FlowArgs) {
       r.flags.unshift(note);
     }
     r.data.heightM = heightM;
-    if (test.id === 'start10' && gateState.lastRun) {
-      const g = fortyMetrics(r.data.time ?? null, gateState.lastRun);
-      const at = r.metrics.findIndex((m) => m.label.startsWith('0–10'));
-      r.metrics.splice(at >= 0 ? at + 1 : 0, 0, ...g.metrics);
-      Object.assign(r.data, g.data);
-    } else if (test.id === 'start10') {
-      r.flags.push({ level: 'check', message: 'No gate times for 10–40 yd yet: start the gates and arm them before the rep, or enter split times.' });
+    const run = gateProfile && gateState.lastRun?.profile === gateProfile ? gateState.lastRun : null;
+    if (gateProfile && run) {
+      const g = gateMetrics(run);
+      const prof = PROFILES[gateProfile];
+      r.metrics.unshift(...g.metrics);
+      for (const [k, v] of Object.entries(g.data)) r.data[`gate_${k}`] = v;
+      r.splits = g.splits.map((x) => ({ ...x, unit: prof.unit, speed: toMeters(prof, x.to - x.from) / x.s }));
+      if (run.stepsStatus === 'working') r.flags.push({ level: 'check', message: 'Counting steps in the gate clips…' });
+      if (run.stepsStatus === 'error') r.flags.push({ level: 'check', message: `Steps per split not available: ${run.stepsError}.` });
+    } else if (gateProfile) {
+      r.flags.push({ level: 'check', message: 'No gate times for this rep: start and arm the gates before the rep, or enter the split times.' });
     }
     return r;
-  }, [gateState.lastRun, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM]);
+  }, [gateState.lastRun, gateProfile, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -439,11 +450,11 @@ export function useProvenFlow(a: FlowArgs) {
   const accept = useCallback(() => {
     if (!report) return;
     session.accept(test.id, report, a.video?.title ?? null);
-    if (test.id === 'start10') {
+    if (gateProfile) {
       gates.clearRun();
       if (gates.get().running) gates.arm();
     }
-  }, [report, test.id, a.video]);
+  }, [report, test.id, a.video, gateProfile]);
 
   const skip = useCallback(() => session.skip(test.id), [test.id]);
 

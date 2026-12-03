@@ -280,7 +280,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
 
-        {t.id === 'start10' && <GatesPanel />}
+        {(t.id === 'start10' || t.id === 'fly20') && <GatesPanel />}
 
         {/* AI actions */}
         {f.phase !== 'setup' && f.actions.length > 0 && (

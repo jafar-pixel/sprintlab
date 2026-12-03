@@ -246,6 +246,8 @@ export interface FlowReport {
   /** Every counted step in the measured zone. */
   steps: { n: number; foot: 'left' | 'right'; frame: number; contactMs: number; flightMs: number | null; lengthM: number | null }[];
   stepSource: string;
+  /** Gate splits (40 yd, 30 m fly): time, speed, steps and frequency per segment. */
+  splits?: { from: number; to: number; unit: 'yd' | 'm'; s: number; speed: number; steps: number | null; freq: number | null; contactMs: number | null; stepLength: number | null }[];
   /** Jump tests: one row per rep (hops) or per jump. */
   reps?: { n: number; frame: number; contactMs: number | null; flightMs: number; heightCm: number; rsi: number | null }[];
   /** Raw numbers for saving to the athlete record. */

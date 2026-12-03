@@ -148,6 +148,24 @@ async def infer_video(file: UploadFile = File(...)):
 
 # ---------------------------------------------------------------------------
 
+# PROVEN: ground contacts in one gate camera's clip (steps per split).
+@app.post("/proven/gatesteps")
+async def proven_gatesteps(file: UploadFile = File(...)):
+    from fastapi.responses import JSONResponse
+    from proven_gatesteps import analyze_clip
+
+    suffix = os.path.splitext(file.filename or "")[1] or ".webm"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(await file.read())
+        path = tmp.name
+    try:
+        return analyze_clip(path)
+    except Exception as e:  # noqa: BLE001
+        return JSONResponse({"error": str(e)}, status_code=422)
+    finally:
+        os.unlink(path)
+
+
 # PROVEN: camera recordings → constant-frame-rate MP4 the timing can trust.
 @app.post("/proven/normalize")
 async def proven_normalize(file: UploadFile = File(...), camera_fps: float | None = None):
