@@ -97,7 +97,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [notes, setNotes] = useState<VideoNote[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
-  const [lab, setLabState] = useState(() => { try { return localStorage.getItem('proven.studio.mode') !== 'studio' && window.innerWidth >= 900; } catch { return window.innerWidth >= 900; } });
+  // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
+  const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; try { return localStorage.getItem('proven.studio.mode') !== 'studio'; } catch { return true; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
@@ -443,7 +444,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           )}
           <div className="text-[10px] text-zinc-500">{fmtDate(video.recorded_on ?? video.created_at)} · Video analysis</div>
         </div>
-        <ModeSwitch lab={false} onLab={() => { pause(); setLab(true); }} onStudio={() => undefined} />
+        {isCoach && <ModeSwitch lab={false} onLab={() => { pause(); setLab(true); }} onStudio={() => undefined} />}
         {canAssign ? (
           <select value={athleteId ?? ''} className="h-8 max-w-[38%] rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs"
             onChange={async (e) => { const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
