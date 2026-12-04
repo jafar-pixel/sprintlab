@@ -97,7 +97,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [notes, setNotes] = useState<VideoNote[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
-  const [lab, setLabState] = useState(() => { try { return localStorage.getItem('proven.studio.mode') === 'lab' && window.innerWidth >= 900; } catch { return false; } });
+  const [lab, setLabState] = useState(() => { try { return localStorage.getItem('proven.studio.mode') !== 'studio' && window.innerWidth >= 900; } catch { return window.innerWidth >= 900; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
