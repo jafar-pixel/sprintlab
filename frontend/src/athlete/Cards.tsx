@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { sb } from '../proven/cloud';
 import { MuscleMap } from './MuscleMap';
-import { GroupTiles, groupsFor } from '../proven/testMaps';
+import { DrillMap, GroupTiles, groupsFor } from '../proven/testMaps';
 import { FAULT_MUSCLES } from './muscles';
 import { Card, Label } from './ui';
 
@@ -13,6 +13,7 @@ export interface AICard {
   why: string; what: string; how: string[]; cues: string[]; mistakes?: string[]; feel?: string; progression?: string; check?: string;
   target_muscles: string[]; support_muscles: string[];
   drills?: string[]; sources?: { title: string; url?: string }[];
+  map_key?: string | null; map_phase?: string | null;
 }
 
 type Req = ({ kind: 'workout'; week: number; sessionKey: string; session: { title: string; blocks: { name: string; dose?: string; note?: string }[] } } | { kind: 'guides' }) & { athleteId?: string | null };
@@ -57,6 +58,7 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
         <div className="text-base font-bold leading-tight mt-0.5">{c.title}</div>
         <div className="text-xs text-zinc-400 mt-0.5">{c.subtitle}</div>
       </div>
+      {c.map_key && <DrillMap mapKey={c.map_key} phase={c.map_phase} />}
       {groupsFor(c.target_muscles, c.support_muscles).length > 0
         ? <GroupTiles groups={groupsFor(c.target_muscles, c.support_muscles)} />
         : <MuscleMap target={c.target_muscles} support={c.support_muscles} height={compact ? 150 : 190} />}

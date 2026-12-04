@@ -65,6 +65,20 @@ const FAULTS: Record<string, { name: string; limiter: string; m: [string, number
   rhythm_break: { name: 'Rhythm breaks', limiter: 'Rhythm', m: [['gastrocnemius', 2], ['rectus_femoris', 2], ['soleus', 2]] },
 };
 
+const PROVEN_MAPS: Record<string, string[]> = {
+  'sprint-40yd': ['Setup (start stance)', 'Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'],
+  'sprint-accel-decel': ['Start', 'Acceleration', 'Max velocity', 'Braking', 'Deceleration'],
+  'drop-jump': ['Setup', 'Drop (descent)', 'Landing (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)'],
+  'countermovement-jump': ['Setup', 'Countermovement (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)', 'Peak (vertical height)', 'Landing (deceleration)'],
+  'broad-jump': ['Setup', 'Takeoff', 'Flight', 'Landing', 'Recovery'],
+};
+const MAP_RULE = `
+PROVEN MUSCLE MAPS (Coach Jafar's artwork) — for every card pick the one map and the one phase the drill trains most:
+${Object.entries(PROVEN_MAPS).map(([k, v]) => `- ${k}: ${v.join(' | ')}`).join('\n')}
+Examples: wall drill / sled / block starts → sprint-40yd "Acceleration (0–10 yd)"; wickets / flys / A-skips → sprint-40yd "Max velocity (20–30 yd)";
+pogos / drop jumps / hurdle hops → drop-jump "Transition (amortization)"; squats / CMJ / trap-bar jumps → countermovement-jump "Takeoff (concentric)";
+broad jumps / bounds → broad-jump "Takeoff"; decel / cutting / 5-10-5 → sprint-accel-decel "Braking". Use the phase text exactly.`;
+
 const CARD_SCHEMA = {
   type: 'object',
   properties: {
@@ -87,10 +101,12 @@ const CARD_SCHEMA = {
           check: { type: 'string', description: 'One quick question to check they understood.' },
           drills: { type: 'array', items: { type: 'string' }, description: 'Training guides: 2-4 exact drill names from the PROVEN library.' },
           sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } }, required: ['title'] } },
+          map_key: { type: 'string', enum: Object.keys(PROVEN_MAPS), description: 'Which PROVEN muscle map this drill belongs to.' },
+          map_phase: { type: 'string', description: 'The exact phase name from that map that this drill trains most.' },
           target_muscles: { type: 'array', items: { type: 'string', enum: Object.keys(MUSCLES) } },
           support_muscles: { type: 'array', items: { type: 'string', enum: Object.keys(MUSCLES) } },
         },
-        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles'],
+        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles', 'map_key', 'map_phase'],
       },
     },
   },
@@ -107,6 +123,7 @@ Every card explains WHY, WHAT and HOW, tied to THIS athlete's data: their assess
 - For training guides, put 2-4 library drills that attack the limiter in "drills" (exact library names), easiest first.
 - Put the sources you used (library evidence or approved knowledge) in "sources".
 ${LIBRARY_RULES}
+${MAP_RULE}
 Fault → muscles reference (from PROVEN): ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m, r]) => `${MUSCLES[m] ?? m}(${m}) role ${r}`) }])))}`;
 
 Deno.serve(async (req) => {
@@ -140,7 +157,9 @@ Deno.serve(async (req) => {
     if (!body.refresh) {
       const { data: saved } = await db.from('proven_cards').select('key, card').eq('athlete_id', athleteId).like('key', `${prefix}%`);
       const want = body.kind === 'workout' ? (body.session?.blocks.length ?? 0) : limiterKeys.length;
-      if (saved && saved.length && saved.length >= want) return json({ cards: saved.map((s: Row) => ({ key: s.key, ...(s.card as Row) })), cached: true });
+      // Cards made before the PROVEN muscle maps get rewritten once so they carry a map + phase.
+      const current = (saved ?? []).every((s: Row) => (s.card as Row)?.map_key);
+      if (saved && saved.length && saved.length >= want && current) return json({ cards: saved.map((s: Row) => ({ key: s.key, ...(s.card as Row) })), cached: true });
     }
 
     let task: string;

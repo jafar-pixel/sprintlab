@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { sb } from '../proven/cloud';
+import { DrillMap, GroupTiles, groupsFor, mapForFaults } from '../proven/testMaps';
 import type { Me } from './api';
 import { FAULT_MUSCLES } from './muscles';
 import { Btn, Card, Label, Segmented } from './ui';
@@ -39,6 +40,7 @@ export function Knowledge({ me }: { me: Me }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [fault, setFault] = useState<string>('all');
+  const [muscles, setMuscles] = useState<Record<string, { target: string[]; support: string[] }>>({});
 
   const load = useCallback(async () => {
     if (!sb) return;
@@ -47,6 +49,16 @@ export function Knowledge({ me }: { me: Me }) {
       const { data, error } = await sb.from('proven_drill_guides').select('exercise_library_id, fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, status, exercise_library(name, category, cue, instructions)').neq('status', 'retired');
       if (error) setMsg(error.message);
       setGuides(((data ?? []) as unknown as G[]).sort((a, b) => (a.exercise_library?.name ?? '').localeCompare(b.exercise_library?.name ?? '')));
+      const ids = ((data ?? []) as unknown as G[]).map((g) => g.exercise_library_id);
+      if (ids.length) {
+        const { data: mus } = await sb.from('proven_exercise_muscles').select('exercise_library_id, muscle_key, role').in('exercise_library_id', ids);
+        const by: Record<string, { target: string[]; support: string[] }> = {};
+        for (const m of (mus ?? []) as { exercise_library_id: string; muscle_key: string; role: string }[]) {
+          const b = (by[m.exercise_library_id] ??= { target: [], support: [] });
+          (m.role === 'primary' ? b.target : b.support).push(m.muscle_key);
+        }
+        setMuscles(by);
+      }
     } else if (tab !== 'add') {
       const { data, error } = await sb.from('proven_knowledge').select('*').eq('status', tab === 'review' ? 'pending' : 'approved').order('created_at', { ascending: false }).limit(100);
       if (error) setMsg(error.message);
@@ -141,6 +153,8 @@ export function Knowledge({ me }: { me: Me }) {
             <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${g.status === 'coach_approved' ? 'text-sky-300 bg-proven/15' : 'text-zinc-400 bg-zinc-800'}`}>{g.status === 'coach_approved' ? 'Approved' : 'Draft'}</span>
           </div>
           {g.exercise_library?.cue && <div className="text-xs text-sky-200">“{g.exercise_library.cue}”</div>}
+          {(() => { const mp = mapForFaults(g.fault_keys, g.exercise_library?.category ?? ''); return <DrillMap mapKey={mp.mapKey} phase={mp.phase} />; })()}
+          {muscles[g.exercise_library_id] && <GroupTiles groups={groupsFor(muscles[g.exercise_library_id].target, muscles[g.exercise_library_id].support)} />}
           {g.doses && (
             <div className="grid grid-cols-2 gap-1">
               {(['S1', 'S2', 'S3', 'S4'] as const).map((s) => (

@@ -17,6 +17,20 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 type Row = Record<string, unknown>;
 const MAX_INLINE = 18 * 1024 * 1024; // Gemini inline video limit is ~20 MB per request
 
+const PROVEN_MAPS: Record<string, string[]> = {
+  'sprint-40yd': ['Setup (start stance)', 'Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'],
+  'sprint-accel-decel': ['Start', 'Acceleration', 'Max velocity', 'Braking', 'Deceleration'],
+  'drop-jump': ['Setup', 'Drop (descent)', 'Landing (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)'],
+  'countermovement-jump': ['Setup', 'Countermovement (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)', 'Peak (vertical height)', 'Landing (deceleration)'],
+  'broad-jump': ['Setup', 'Takeoff', 'Flight', 'Landing', 'Recovery'],
+};
+const MAP_RULE = `
+PROVEN MUSCLE MAPS (Coach Jafar's artwork) — for every card pick the one map and the one phase the drill trains most:
+${Object.entries(PROVEN_MAPS).map(([k, v]) => `- ${k}: ${v.join(' | ')}`).join('\n')}
+Examples: wall drill / sled / block starts → sprint-40yd "Acceleration (0–10 yd)"; wickets / flys / A-skips → sprint-40yd "Max velocity (20–30 yd)";
+pogos / drop jumps / hurdle hops → drop-jump "Transition (amortization)"; squats / CMJ / trap-bar jumps → countermovement-jump "Takeoff (concentric)";
+broad jumps / bounds → broad-jump "Takeoff"; decel / cutting / 5-10-5 → sprint-accel-decel "Braking". Use the phase text exactly.`;
+
 const FAULT_KEYS = [...Object.keys(FAULTS), 'other'];
 const MUSCLE_KEYS = Object.keys(MUSCLES);
 const REPORT_SCHEMA = {
@@ -58,11 +72,13 @@ const REPORT_SCHEMA = {
           how: { type: 'array', items: { type: 'string' } },
           cues: { type: 'array', items: { type: 'string' } },
           drills: { type: 'array', items: { type: 'string' } },
+          map_key: { type: 'string', enum: Object.keys(PROVEN_MAPS), description: 'Which PROVEN muscle map this drill belongs to.' },
+          map_phase: { type: 'string', description: 'The exact phase name from that map that this drill trains most.' },
           target_muscles: { type: 'array', items: { type: 'string', enum: MUSCLE_KEYS } },
           support_muscles: { type: 'array', items: { type: 'string', enum: MUSCLE_KEYS } },
           sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } }, required: ['title'] } },
         },
-        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles'],
+        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles', 'map_key', 'map_phase'],
       },
     },
     next_film: { type: 'string', description: 'What to film next to confirm or measure better.' },
@@ -81,6 +97,7 @@ You analyze ONE video clip of an athlete like an elite sprint coach and biomecha
 - Prefer exact drill names from the PROVEN library given. No medical advice; pain means stop and tell the coach.
 - If the clip is not a sprint/drill or the athlete is hard to see, say so in film_quality and keep findings honest.
 ${LIBRARY_RULES}
+${MAP_RULE}
 Fault reference: ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m]) => MUSCLES[m] ?? m) }])))}`;
 
 function b64(buf: ArrayBuffer) {

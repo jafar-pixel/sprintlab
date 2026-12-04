@@ -188,3 +188,44 @@ export function GroupTiles({ groups, mapKey = 'sprint-40yd' }: { groups: { name:
     </div>
   );
 }
+
+/** Phases of each artwork (from the built-in list). */
+export const MAP_PHASES: Record<string, string[]> = Object.values(BUILT_IN_MAPS).reduce((acc, m) => { acc[m.map_key] ??= m.phases; return acc; }, {} as Record<string, string[]>);
+export const MAP_TITLES: Record<string, string> = { 'sprint-40yd': '40-yard sprint', 'sprint-accel-decel': 'Acceleration → deceleration', 'drop-jump': 'Drop jump (RSI)', 'countermovement-jump': 'Countermovement jump', 'broad-jump': 'Broad jump' };
+
+/** A drill on Coach Jafar's map: the artwork glowing, with the phase this drill trains lit. */
+export function DrillMap({ mapKey, phase }: { mapKey: string; phase?: string | null }) {
+  const phases = MAP_PHASES[mapKey];
+  const [big, setBig] = useState(false);
+  if (!phases) return null;
+  const hit = phase ? phases.find((p) => p.toLowerCase() === phase.toLowerCase()) ?? phases.find((p) => p.toLowerCase().startsWith(phase.toLowerCase().split(' (')[0])) : null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <button type="button" onClick={() => setBig(true)} className="block rounded-md overflow-hidden border border-[#00E5FF]/30 text-left">
+        <Glowing src={`maps/${mapKey}.webp`} alt={`${MAP_TITLES[mapKey] ?? mapKey} muscle map`} />
+      </button>
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-[9px] uppercase tracking-wider text-zinc-500 mr-1">Trains</span>
+        {phases.map((p) => (
+          <span key={p} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${p === hit ? 'border-[#FF7A00] text-white bg-[#FF7A00]/30 proven-pulse-primary' : 'border-zinc-800 text-zinc-500'}`}>{p}</span>
+        ))}
+      </div>
+      {big && (
+        <div className="fixed inset-0 z-[100] bg-black/90 grid place-items-center p-4" onClick={() => setBig(false)}>
+          <div className="w-full max-w-6xl"><Glowing src={`maps/${mapKey}.webp`} alt="" className="rounded-lg overflow-hidden" /></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Which artwork a library drill sits on, from the faults it fixes (no AI needed for the library list). */
+export function mapForFaults(faults: string[] = [], category = ''): { mapKey: string; phase: string } {
+  const c = category.toLowerCase();
+  if (/plyo|reactive|jump/.test(c) || faults.includes('long_contact')) return { mapKey: 'drop-jump', phase: 'Transition (amortization)' };
+  if (faults.includes('popping_up') || /accel|start|sled|first_step/.test(c)) return { mapKey: 'sprint-40yd', phase: 'Acceleration (0–10 yd)' };
+  if (faults.some((f) => ['overstride', 'low_knee_drive', 'backside_recovery', 'rhythm_break', 'arm_swing'].includes(f)) || /max|velocity|mechanics/.test(c)) return { mapKey: 'sprint-40yd', phase: 'Max velocity (20–30 yd)' };
+  if (/decel|cod|agility/.test(c)) return { mapKey: 'sprint-accel-decel', phase: 'Braking' };
+  if (/strength/.test(c)) return { mapKey: 'countermovement-jump', phase: 'Takeoff (concentric)' };
+  return { mapKey: 'sprint-40yd', phase: 'Acceleration (0–10 yd)' };
+}
