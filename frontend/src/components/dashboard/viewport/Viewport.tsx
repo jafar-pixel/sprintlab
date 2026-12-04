@@ -277,16 +277,41 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
   useEffect(() => { flowStore.set(provenFlow); });
 
   // ── Publish to UIContext ──────────────────────────────────────────────
-  const { setCompletion, setHasVideo, setStage, stage } = useUI();
+  const { setCompletion, setHasVideo, setStage, stage, setFlowInfo, skipCalRef } = useUI();
+  // PROVEN assessment running: every test drives the stage bar itself.
+  const flowOn = provenFlow.stage === 'testing';
 
   useEffect(() => {
     const has = !!video.videoMeta;
     setHasVideo(has);
     // Auto-advance to calibrate when a video is first loaded
-    if (has && stage === 'import') setStage('calibrate');
-  }, [video.videoMeta, setHasVideo, setStage, stage]);
+    if (!flowOn && has && stage === 'import') setStage('calibrate');
+  }, [video.videoMeta, setHasVideo, setStage, stage, flowOn]);
 
+  // Each test: Import → Calibrate → Analyse → Measure → Report, advancing on its own.
+  const flowStep = provenFlow.currentStep;
   useEffect(() => {
+    if (flowOn) setStage(flowStep);
+  }, [flowOn, flowStep, setStage]);
+  useEffect(() => {
+    skipCalRef.current = flowOn ? provenFlow.skipCalibration : null;
+  });
+  useEffect(() => {
+    setFlowInfo(flowOn
+      ? {
+          label: `Test ${provenFlow.testIndex + 1} of ${provenFlow.testCount} · ${provenFlow.test.name}`,
+          calSkipped: provenFlow.calSkipped,
+          calNeeded: provenFlow.calNeeded,
+        }
+      : null);
+  }, [flowOn, provenFlow.testIndex, provenFlow.testCount, provenFlow.test.name, provenFlow.calSkipped, provenFlow.calNeeded, setFlowInfo]);
+
+  const fs = provenFlow.steps;
+  useEffect(() => {
+    if (flowOn) {
+      setCompletion({ ...fs });
+      return;
+    }
     setCompletion({
       import: !!video.videoMeta,
       calibrate: !!cal.calibration,
@@ -299,6 +324,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
       report: false, // report is a viewing stage, not completable
     });
   }, [
+    flowOn, fs.import, fs.calibrate, fs.analyse, fs.measure, fs.report,
     video.videoMeta,
     cal.calibration,
     poseEnabled,

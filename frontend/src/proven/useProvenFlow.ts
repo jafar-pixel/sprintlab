@@ -20,6 +20,26 @@ import { agilityReport, analyzeAgility, analyzeDecel, decelReport } from './cod'
 import type { JumpAnalysis } from './jumps';
 
 export type FlowPhase = 'setup' | 'analyzing' | 'report';
+export type CalSource = 'poles' | 'height' | 'ruler' | 'assumed';
+export type FlowStage = 'import' | 'calibrate' | 'analyse' | 'measure' | 'report';
+
+/** SprintLab calibration from a pixels-per-metre scale (pose px), as a 1 m line across the middle of the frame. */
+export function calFromPpm(ppm: number, W: number, H: number): CalibrationData {
+  const half = ppm / 2 / W;
+  return {
+    pixelsPerMeter: ppm / H,
+    lineStart: { x: 0.5 - half, y: 0.5 },
+    lineEnd: { x: 0.5 + half, y: 0.5 },
+    realMeters: 1,
+    aspectRatio: W / H,
+    lineAngleDeg: 0,
+  };
+}
+
+/** With no scale at all: assume the camera is framed on the test zone (80% of the width). */
+export function assumedPpm(W: number, zoneMeters: number): number {
+  return (0.8 * W) / Math.max(zoneMeters, 1);
+}
 
 interface KP { x: number; y: number; score: number }
 
@@ -75,6 +95,10 @@ export function useProvenFlow(a: FlowArgs) {
   const [markingStation, setMarkingStation] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  /** Every test calibrates; the coach can skip it when it cannot be done. */
+  const [calSkipped, setCalSkipped] = useState(false);
+  const [calNeeded, setCalNeeded] = useState(false);
+  const [calSource, setCalSource] = useState<CalSource | null>(null);
   /** What the AI did, in order — shown in the panel so the coach can see it. */
   const [actions, setActions] = useState<{ label: string; detail?: string }[]>([]);
   const log = (label: string, detail?: string) => setActions((l) => [...l, { label, detail }]);
@@ -110,6 +134,8 @@ export function useProvenFlow(a: FlowArgs) {
       setCodReport(null);
       setFailure(null);
       setActions([]);
+      setCalNeeded(false);
+      setCalSource(null);
     }
   }, [clipKey]);
 
@@ -126,6 +152,9 @@ export function useProvenFlow(a: FlowArgs) {
       setCodReport(null);
       setFailure(null);
       setActions([]);
+      setCalNeeded(false);
+      setCalSource(null);
+      setCalSkipped(false);
     }
   }, [testId, clipKey]);
 
@@ -175,13 +204,21 @@ export function useProvenFlow(a: FlowArgs) {
   if (!athlete.trim()) missing.push('athlete name');
   // Sprints need a scale (poles or height); of the jumps only the broad jump does.
   const needsHeight = isJump ? test.jump === 'broad' : !usePoles;
-  if (needsHeight && !heightM) missing.push('athlete height');
+  if (needsHeight && !heightM && !calSkipped && !a.calibration) missing.push('athlete height');
   if (!a.video) missing.push('a clip');
   const canStart = missing.length === 0 && test.available;
 
   const kickOff = useCallback(() => {
+    setCalNeeded(false);
     if (isJump || isCod) {
-      if (isCod && usePoles && station) log('Calibration', `from the marked ${test.lines[0]} and ${test.lines[1]} yd poles`);
+      if (usePoles && station) {
+        a.completeCalibration(station.calibration);
+        setCalSource('poles');
+        log('Calibration', `from the marked ${test.lines[0]} and ${test.lines[1]} yd poles`);
+      } else if (a.calibration) {
+        setCalSource('ruler');
+        log('Calibration', 'from the coach\'s ruler');
+      }
       setCodReport(null);
       setJumpDone(false);
       setFailure(null);
@@ -192,7 +229,7 @@ export function useProvenFlow(a: FlowArgs) {
       if (!a.poseEnabled) a.setPoseEnabled(true);
       return;
     }
-    if (usePoles && station) a.completeCalibration(station.calibration);
+    if (usePoles && station) { a.completeCalibration(station.calibration); setCalSource('poles'); }
     a.setSprintMode(test.mode);
     a.setReactionTimeEnabled(false); // PROVEN starts are self-started: time from first movement
     a.setSprintStart(null);
@@ -224,6 +261,21 @@ export function useProvenFlow(a: FlowArgs) {
   // Jump tests: the backend jump engine already measured everything.
   useEffect(() => {
     if (!isJump || phase !== 'analyzing' || !poseReady || jumpDone) return;
+    if (!a.calibration && !calSkipped) {
+      const ppm = heightM ? bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM) : null;
+      if (ppm) {
+        a.completeCalibration(calFromPpm(ppm, a.poseFrameW, a.poseFrameH));
+        setCalSource('height');
+        log('Calibration', `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
+      } else {
+        setCalNeeded(true);
+        return;
+      }
+    } else if (a.calibration && !calSource) {
+      setCalSource('ruler');
+    }
+    setCalNeeded(false);
+    if (calSkipped && !a.calibration) log('Calibration skipped', 'flight-time measures only; distances not scaled');
     log('Pose analysis finished', `${a.totalFrames} frames, athlete tracked`);
     log(a.jumps && !a.jumps.error ? 'Jump engine (Kinemotion) measured the jump' : 'Jump engine found nothing to measure',
       a.jumps?.error ?? 'take-off, landing and contacts from the feet');
@@ -233,7 +285,7 @@ export function useProvenFlow(a: FlowArgs) {
     a.seek(jumpReplayFrame(test, a.jumps));
     a.play(0.25);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isJump, phase, poseReady, jumpDone, a.jumps]);
+  }, [isJump, phase, poseReady, jumpDone, a.jumps, a.calibration, calSkipped]);
 
   // Change-of-direction tests: measured from the raw pose here.
   useEffect(() => {
@@ -246,15 +298,28 @@ export function useProvenFlow(a: FlowArgs) {
     if (usePoles && station) {
       ppm = station.calibration.pixelsPerMeter * H;
       poles = { a: station.calibration.lineStart.x * W, b: station.calibration.lineEnd.x * W };
+    } else if (a.calibration) {
+      ppm = a.calibration.pixelsPerMeter * H;
+      setCalSource('ruler');
+      log('Calibration', 'from the coach\'s ruler');
     } else if (heightM) {
       ppm = bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM);
-      if (ppm) log('Calibration', `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
+      if (ppm) {
+        a.completeCalibration(calFromPpm(ppm, W, H));
+        setCalSource('height');
+        log('Calibration', `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
+      }
+    }
+    if (!ppm && calSkipped) {
+      ppm = assumedPpm(W, zoneMeters);
+      setCalSource('assumed');
+      log('Calibration skipped', 'zone assumed to fill the frame');
     }
     if (!ppm) {
-      setFailure('Could not size the athlete from this clip (body not clearly visible). Mark the poles instead.');
-      setPhase('report');
+      setCalNeeded(true);
       return;
     }
+    setCalNeeded(false);
     log('Pose analysis finished', `${a.totalFrames} frames, athlete tracked`);
     let report: FlowReport;
     let replayFrom = 0;
@@ -278,7 +343,9 @@ export function useProvenFlow(a: FlowArgs) {
     if (!poles) {
       report.flags.unshift({
         level: 'check',
-        message: `Distances scaled from the athlete's height (${heightText.trim()}). Mark the poles once for exact line positions.`,
+        message: calSkipped && !heightM && !a.calibration
+          ? 'Not calibrated: the zone is assumed to fill the frame, so times and distances are approximate.'
+          : `Distances scaled from ${a.calibration && !heightM ? 'the coach\'s ruler' : `the athlete's height (${heightText.trim()})`}. Mark the poles once for exact line positions.`,
       });
     }
     report.data.heightM = heightM;
@@ -289,7 +356,7 @@ export function useProvenFlow(a: FlowArgs) {
     a.seek(replayFrom);
     a.play(0.25);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCod, phase, poseReady, codReport, failure]);
+  }, [isCod, phase, poseReady, codReport, failure, a.calibration, calSkipped]);
 
   useEffect(() => {
     if (isJump || isCod || phase !== 'analyzing' || !poseReady || placed || failure) return;
@@ -311,12 +378,17 @@ export function useProvenFlow(a: FlowArgs) {
       hipY = station.calibration.lineStart.y * H;
       scale = 'poles';
     } else {
-      const ppm = heightM ? bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM) : null;
+      let ppm: number | null = null;
+      let src: CalSource = 'height';
+      if (a.calibration && calSource !== 'height') { ppm = a.calibration.pixelsPerMeter * H; src = 'ruler'; }
+      if (!ppm && heightM) ppm = bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM);
+      if (!ppm && calSkipped) { ppm = assumedPpm(W, zoneMeters); src = 'assumed'; }
       if (!ppm) {
-        setFailure('Could not size the athlete from this clip (body not clearly visible). Mark the poles instead.');
-        setPhase('report');
+        setCalNeeded(true);
         return;
       }
+      setCalNeeded(false);
+      setCalSource(src);
       const zonePx = zoneMeters * ppm;
       if (test.mode === 'static') {
         // Start line at the athlete's hips when they first move; finish one zone ahead.
@@ -333,7 +405,10 @@ export function useProvenFlow(a: FlowArgs) {
       }
       finishX = startX + sign * zonePx;
       scale = 'body';
-      log('Calibration', `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
+      log(src === 'assumed' ? 'Calibration skipped' : 'Calibration',
+        src === 'assumed' ? 'zone assumed to fill the frame'
+          : src === 'ruler' ? 'from the coach\'s ruler'
+          : `scaled from height ${heightText.trim()} (${ppm.toFixed(0)} px per m)`);
       // Calibration for SprintLab: a horizontal line between the two lines.
       const dxNorm = Math.abs(finishX - startX) / H; // SprintLab's normalised units
       a.completeCalibration({
@@ -369,7 +444,7 @@ export function useProvenFlow(a: FlowArgs) {
     a.seek(Math.max(0, (fm ?? 0) - 3));
     a.play(0.25);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, poseReady, placed, failure, station, usePoles, heightM, zoneMeters, a, test.mode]);
+  }, [phase, poseReady, placed, failure, station, usePoles, heightM, zoneMeters, a, test.mode, calSkipped]);
 
   // ── Report (recomputes as SprintLab's contacts update) ──────────────────
   const report: FlowReport | null = useMemo(() => {
@@ -412,7 +487,11 @@ export function useProvenFlow(a: FlowArgs) {
     if (placed.scale === 'body') {
       const note: Flag = {
         level: 'check',
-        message: `Distances scaled from the athlete's height (${heightText.trim()}). Expect a few percent error; mark the poles once for exact distances.`,
+        message: calSource === 'assumed'
+          ? 'Not calibrated: the zone is assumed to fill the frame, so times and distances are approximate.'
+          : calSource === 'ruler'
+            ? 'Distances scaled from the coach\'s ruler; mark the poles once for exact line positions.'
+            : `Distances scaled from the athlete's height (${heightText.trim()}). Expect a few percent error; mark the poles once for exact distances.`,
       };
       r.flags.unshift(note);
     }
@@ -430,7 +509,7 @@ export function useProvenFlow(a: FlowArgs) {
       r.flags.push({ level: 'check', message: 'No gate times for this rep: start and arm the gates before the rep, or enter the split times.' });
     }
     return r;
-  }, [gateState.lastRun, gateProfile, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM]);
+  }, [gateState.lastRun, gateProfile, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM, calSource]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -457,6 +536,27 @@ export function useProvenFlow(a: FlowArgs) {
   }, [report, test.id, a.video, gateProfile]);
 
   const skip = useCallback(() => session.skip(test.id), [test.id]);
+
+  /** Coach can't calibrate (or it won't work): carry on without it. */
+  const skipCalibration = useCallback(() => {
+    setCalSkipped(true);
+    setCalNeeded(false);
+    setMarkingStation(false);
+  }, []);
+
+  // ── Every test, every step: Import → Calibrate → Analyse → Measure → Report
+  const steps: Record<FlowStage, boolean> = {
+    import: !!a.video,
+    calibrate: !!a.calibration || calSkipped,
+    analyse: poseReady,
+    measure: phase === 'report' && (!!report || !!failure),
+    report: phase === 'report' && !!report,
+  };
+  const currentStep: FlowStage = !a.video ? 'import'
+    : calNeeded || markingStation ? 'calibrate'
+    : phase === 'setup' ? (steps.calibrate ? 'analyse' : 'calibrate')
+    : phase === 'analyzing' ? (poseReady ? 'measure' : 'analyse')
+    : report ? 'report' : 'measure';
 
   const nextClip = useCallback(() => {
     setPhase('setup');
@@ -486,6 +586,9 @@ export function useProvenFlow(a: FlowArgs) {
       a.play(0.25);
     },
     isJump,
+    steps, currentStep, calNeeded, calSkipped, calSource, skipCalibration,
+    startCalibration: a.startCalibration,
+    testIndex: sess.current, testCount: sess.plan.length,
     downloadReport,
     nextClip,
     hasVideo: !!a.video,

@@ -6,7 +6,9 @@ import {
   useState,
   useCallback,
   useMemo,
+  useRef,
 } from 'react';
+import type { MutableRefObject } from 'react';
 import type { ReactNode } from 'react';
 
 /** Workflow stages — ordered from first to last. */
@@ -30,7 +32,19 @@ export interface StageCompletion {
   report: boolean;
 }
 
+/** PROVEN assessment: the test the stage bar is running. */
+export interface FlowInfo {
+  label: string;
+  calSkipped: boolean;
+  calNeeded: boolean;
+}
+
 interface UIContextValue {
+  flowInfo: FlowInfo | null;
+  setFlowInfo: (f: FlowInfo | null) => void;
+  /** Set by the assessment: skip calibration for the test that is up. */
+  skipCalRef: MutableRefObject<(() => void) | null>;
+
   /** Currently active stage tab. */
   stage: Stage;
   setStage: (s: Stage) => void;
@@ -49,6 +63,13 @@ const UIContext = createContext<UIContextValue | null>(null);
 export const UIProvider = ({ children }: { children: ReactNode }) => {
   const [stage, setStage] = useState<Stage>('import');
   const [hasVideo, setHasVideo] = useState(false);
+  const [flowInfo, _setFlowInfo] = useState<FlowInfo | null>(null);
+  const skipCalRef = useRef<(() => void) | null>(null);
+  const setFlowInfo = useCallback((f: FlowInfo | null) => {
+    _setFlowInfo((prev) =>
+      prev === f || (prev && f && prev.label === f.label && prev.calSkipped === f.calSkipped && prev.calNeeded === f.calNeeded)
+        ? prev : f);
+  }, []);
   const [completion, _setCompletion] = useState<StageCompletion>({
     import: false,
     calibrate: false,
@@ -79,8 +100,11 @@ export const UIProvider = ({ children }: { children: ReactNode }) => {
       setCompletion,
       hasVideo,
       setHasVideo,
+      flowInfo,
+      setFlowInfo,
+      skipCalRef,
     }),
-    [stage, completion, hasVideo, setCompletion],
+    [stage, completion, hasVideo, setCompletion, flowInfo, setFlowInfo],
   );
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

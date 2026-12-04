@@ -22,7 +22,7 @@ const ACTIVE_BADGE: Record<Stage, string> = {
 };
 
 export function StageBar() {
-  const { stage, setStage, completion, hasVideo } = useUI();
+  const { stage, setStage, completion, hasVideo, flowInfo, skipCalRef } = useUI();
 
   return (
     <div className="StageBar h-7 shrink-0 border border-b-0 border-zinc-400 dark:border-zinc-600 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm flex items-stretch">
@@ -31,7 +31,9 @@ export function StageBar() {
         const accent = STAGE_ACCENT[s];
         const active = s === stage;
         const done = completion[s];
-        const reachable = s === 'import' || hasVideo;
+        // In an assessment, Report opens only once Calibrate is done or skipped.
+        const reachable = (s === 'import' || hasVideo) && !(flowInfo && s === 'report' && !completion.calibrate);
+        const skippedCal = s === 'calibrate' && !!flowInfo?.calSkipped;
 
         return (
           <button
@@ -62,13 +64,14 @@ export function StageBar() {
                 }
               `}
             >
-              {done ? <Check size={9} strokeWidth={3} /> : i + 1}
+              {skippedCal ? '–' : done ? <Check size={9} strokeWidth={3} /> : i + 1}
             </span>
 
             {/* Icon + label */}
             <span className="flex items-center gap-1">
               {meta.icon}
               {meta.label}
+              {skippedCal && <span className="normal-case tracking-normal text-zinc-500">(skipped)</span>}
             </span>
 
             {/* Active indicator bar — uses stage accent color */}
@@ -79,8 +82,21 @@ export function StageBar() {
         );
       })}
 
+      {flowInfo && hasVideo && !completion.calibrate && (
+        <button
+          onClick={() => skipCalRef.current?.()}
+          title="Can't calibrate this clip? Carry on without it; times and distances are marked approximate."
+          className={`px-3 text-[10px] uppercase tracking-[0.15em] border-r border-zinc-300 dark:border-zinc-700 ${flowInfo.calNeeded ? 'text-amber-500 animate-pulse' : 'text-zinc-500'} hover:text-amber-400`}
+        >
+          Skip calibration →
+        </button>
+      )}
+
       {/* Right-aligned hints */}
       <div className="ml-auto flex items-center gap-2 px-3">
+        {flowInfo && (
+          <span className="text-[10px] text-zinc-600 dark:text-zinc-300 font-semibold tracking-wide whitespace-nowrap">{flowInfo.label}</span>
+        )}
         {[
           ['\u2190\u2192', 'step'],
           ['Space', 'play'],

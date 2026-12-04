@@ -479,7 +479,23 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           </>
         )}
 
-        {f.phase === 'analyzing' && (
+        {f.calNeeded && (
+          <div className="flex flex-col gap-2 border border-amber-500/40 bg-amber-500/5 p-2">
+            <span className="flex gap-1.5 text-amber-400">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              Calibrate this clip: the athlete's height didn't size them. Draw a ruler on something of known length, mark the poles, or skip.
+            </span>
+            <div className="flex gap-2">
+              <button onClick={f.startCalibration} className={`${BTN} h-7 flex-1`}>Draw ruler</button>
+              <button onClick={f.skipCalibration} className={`${BTN} h-7 flex-1`}>Skip calibration</button>
+            </div>
+          </div>
+        )}
+        {f.phase === 'setup' && f.missing.includes('athlete height') && !f.isJump && (
+          <button onClick={f.skipCalibration} className={`${BTN} h-7`}>No height? Skip calibration</button>
+        )}
+
+        {f.phase === 'analyzing' && !f.calNeeded && (
           <div className="flex flex-col gap-2">
             {f.poseError ? (
               <span className="text-red-400">Pose server not reachable. Check that PROVEN Lab is running.</span>
