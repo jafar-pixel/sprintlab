@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
         raw.heightM ? `Athlete height: ${raw.heightM} m (only as a sanity check; do not return the athlete as a reference).` : '',
         `Image is ${raw.w ?? '?'}x${raw.h ?? '?'} px.`,
       ].filter(Boolean).join('\n');
-      const out = await gemini(key, [{ inline_data: { mime_type: 'image/jpeg', data: img } }, { text: ctx }], CAL_SYSTEM, CAL_SCHEMA, 0.1);
+      const out = await gemini(key, [{ inline_data: { mime_type: 'image/jpeg', data: img } }, { text: ctx }], CAL_SYSTEM, CAL_SCHEMA, 0.1, true);
       if ('error' in out) return json({ error: out.error }, 502);
       return json({ ...out.report, model: out.model });
     }
@@ -241,8 +241,9 @@ Deno.serve(async (req) => {
   }
 });
 
-async function gemini(key: string, parts: Row[], system = SYSTEM, schema: Row = REPORT_SCHEMA, temperature = 0.4): Promise<{ report: Row; model: string } | { error: string }> {
-  const models = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean) as string[];
+async function gemini(key: string, parts: Row[], system = SYSTEM, schema: Row = REPORT_SCHEMA, temperature = 0.4, quick = false): Promise<{ report: Row; model: string } | { error: string }> {
+  // quick (calibration): a fast model with thinking off, answers in a few seconds
+  const models = (quick ? ['gemini-2.5-flash', 'gemini-flash-latest'] : [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash']).filter(Boolean) as string[];
   let last = 'model error';
   for (const model of models) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -251,7 +252,7 @@ async function gemini(key: string, parts: Row[], system = SYSTEM, schema: Row = 
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
-        generationConfig: { temperature, maxOutputTokens: 12000, responseMimeType: 'application/json', responseSchema: schema },
+        generationConfig: { temperature, maxOutputTokens: 12000, responseMimeType: 'application/json', responseSchema: schema, ...(quick && model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
       }),
     });
     const j = await r.json();

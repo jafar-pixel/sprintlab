@@ -17,6 +17,8 @@ import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, draw
 import type { Timing, TimingResult, ViewMode } from './labtools';
 import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
+import { parseHeight } from '../proven/analysis';
+import { saveHeight } from './studio';
 import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
 import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { anglesOf, drawPose, measure, poseAt, trackClip } from './pose';
@@ -86,6 +88,10 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [coneStep, setConeStep] = useState(5);
   const [coneX, setConeX] = useState<number | null>(null);
   const coneDrag = useRef(false);
+  /** The Calibrate panel: every way to calibrate in one place. */
+  const [calOpen, setCalOpen] = useState(false);
+  const [heightText, setHeightText] = useState('');
+  const [aiPrev, setAiPrev] = useState<typeof calib>(null);
   const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
   const follows = useMemo(() => (track ? cameraFollows(track, steps) : false), [track, steps]);
   const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
@@ -395,28 +401,45 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     if (s && s.type !== 'angle') finish(s);
   };
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
+  /** Set the calibration on screen at once and save it with the clip. */
+  const commitCalib = (pts: [[number, number], [number, number]], m2: number) => {
+    setCalib({ pts, meters: m2 });
+    void replaceHidden('__calibration', { shapes: [{ type: 'line', pts, color: '#00E5FF' }], body: String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
+  };
   const saveCalib = () => {
     const m2 = Number(calMeters.replace(',', '.'));
     if (!calLine || !(m2 > 0)) return;
     const line = calLine;
     const [a, b] = line.pts;
     setCalib({ pts: [a, b], meters: m2 }); // shows at once; saved for next time below
-    setCalLine(null); setCalMeters(''); live.current = null; setAiCands(null);
+    setCalLine(null); setCalMeters(''); live.current = null; setAiCands(null); setCalOpen(false);
     if (standMarks) {
       saveTiming({ ...timing, startX: timing.mode === 'flying' ? +standMarks.start.x.toFixed(4) : timing.startX, finishX: +standMarks.finish.x.toFixed(4), meters: m2 });
       setStandMarks(null);
     }
     void replaceHidden('__calibration', { shapes: [line], body: String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
   };
+  // The AI's pick is applied and saved straight away; Next tries its other finds, Undo puts the old one back.
   const showCand = (list: CalCandidate[], i: number) => {
     const c = list[i]; if (!c) return;
     setAiIdx(i);
-    setCalLine({ type: 'line', pts: [[c.a.x, c.a.y], [c.b.x, c.b.y]], color: '#00E5FF' });
-    setCalMeters(String(+c.meters.toFixed(3)));
+    commitCalib([[+c.a.x.toFixed(4), +c.a.y.toFixed(4)], [+c.b.x.toFixed(4), +c.b.y.toFixed(4)]], +c.meters.toFixed(3));
+  };
+  const undoAi = () => {
+    setAiCands(null);
+    if (aiPrev) commitCalib(aiPrev.pts, aiPrev.meters);
+    else void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null)).catch(() => setCalib(null));
+  };
+  const useHeight = async () => {
+    const h = parseHeight(heightText);
+    if (!h || h < 1 || h > 2.4) { setErr('Type a height like 5\'11" or 1.80 m.'); return; }
+    setErr(null); setHeightM(h); setCalOpen(false);
+    if (!track) void runPose(); // height sizes the athlete from the pose
+    if (athleteId && isCoach) { try { await saveHeight(athleteId, h); } catch (e) { setErr(`Height used for this clip but not saved: ${(e as Error).message}`); } }
   };
   const runAiCalib = async () => {
     const v = vRef.current; if (!v) return;
-    setCalibrating(false); setStand(null); setCalBusy(true); setAiNote(null); setAiCands(null);
+    setCalibrating(false); setStand(null); setCalBusy(true); setAiNote(null); setAiCands(null); setAiPrev(calib); setCalOpen(true);
     if (playing) pause();
     try {
       const frame = grabFrame(v);
@@ -424,7 +447,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
       const heightPerM = hs && track ? 1 / hs.mPerPx / track.h : null;
       const yd = timing.meters ? timing.meters / YARD : null;
       const r = await aiCalibrate(frame, { test: video.drill ?? video.title ?? undefined, lines: yd ? `start and finish, ${yd.toFixed(0)} yd apart` : undefined, zoneMeters: timing.meters ?? undefined, heightM, heightPerM });
-      if (!r.candidates.length) { setAiNote(r.note ?? 'The AI found nothing of known length in this frame. Try another frame, stand-on-line, or draw the ruler.'); return; }
+      if (!r.candidates.length) { setAiNote(`Nothing of known length found in this frame.${r.note ? ` ${r.note}` : ''} Try another frame, or use stand-on-line, the athlete's height, or draw the ruler.`); return; }
       setAiCands(r.candidates); showCand(r.candidates, 0);
     } catch (e) { setAiNote((e as Error).message); } finally { setCalBusy(false); }
   };
@@ -452,7 +475,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
       setStand(null);
     }
   };
-  const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); setAiCands(null); setAiNote(null); setStand(null); setStandMarks(null); live.current = null; if (playing) pause(); setCalibrating((c) => !c); };
+  const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); setAiCands(null); setAiNote(null); setStand(null); setStandMarks(null); live.current = null; if (playing) pause(); setCalibrating(false); setCalOpen((o) => !o); };
+  const drawRuler = () => { setCalOpen(false); setAiCands(null); setStand(null); setCalLine(null); live.current = null; if (playing) pause(); setCalibrating(true); };
 
   // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
   const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep, lab });
@@ -599,7 +623,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
           <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
-          <ToolBtn on={calibrating || !!calLine} onClick={startCalib}>{calib ? '📏 Re-calibrate' : '📏 Calibrate'}</ToolBtn>
+          <ToolBtn on={calibrating || !!calLine || calOpen} onClick={startCalib}>{calib ? '📏 Re-calibrate' : '📏 Calibrate'}</ToolBtn>
           <ToolBtn on={calBusy} onClick={() => void runAiCalib()}>{calBusy ? '✨ Looking…' : '✨ AI calibrate'}</ToolBtn>
           {calib && <ToolBtn on={showCones} onClick={() => setShowCones((x) => !x)}>🔶 Cones</ToolBtn>}
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
@@ -647,10 +671,43 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
           {calibrating && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center max-w-[95%]">
-              <span>📏 Drag a line between two marks you know the distance of</span>
-              <button type="button" className="px-2 py-0.5 rounded-full bg-[#00E5FF]/20 text-[#7DF3FF]" onClick={() => void runAiCalib()}>✨ Let AI find it</button>
-              <button type="button" className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300" onClick={() => { setCalibrating(false); setStand({ step: 'start' }); if (playing) pause(); }}>🧍 No cones? Stand-on-line</button>
-              <button type="button" className="text-zinc-400" onClick={() => setCalibrating(false)}>Cancel</button>
+              <span>📏 Press and drag a line on the video between two marks you know the distance of (cones, lines)</span>
+              <button type="button" className="text-zinc-400" onClick={() => { setCalibrating(false); setCalOpen(true); }}>Cancel</button>
+            </div>
+          )}
+          {calOpen && !calibrating && !stand && !calLine && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] w-[min(560px,96%)] flex flex-col gap-2 px-3 py-2.5 rounded-xl bg-black/90 border border-[#00E5FF] text-[12px]">
+              <div className="flex items-center gap-2 font-bold">
+                📏 Calibrate
+                <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] ${scale ? 'bg-emerald-500/20 text-emerald-300' : 'bg-orange-500/20 text-orange-300'}`}>
+                  {calib ? `✓ ${calib.meters} m ruler` : scale?.source === 'height' && heightM ? `✓ from height ${heightM.toFixed(2)} m` : 'not calibrated'}
+                </span>
+                <button type="button" className="ml-auto text-zinc-400" onClick={() => setCalOpen(false)}>✕</button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button type="button" disabled={calBusy} className="px-2 py-2 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF]/50 text-[#7DF3FF] font-bold" onClick={() => void runAiCalib()}>{calBusy ? '✨ Looking…' : '✨ AI finds it'}</button>
+                <button type="button" className="px-2 py-2 rounded-lg bg-zinc-800 border border-zinc-600 font-bold" onClick={drawRuler}>📏 Draw ruler</button>
+                <button type="button" className="px-2 py-2 rounded-lg bg-orange-500/15 border border-orange-500/50 text-orange-300 font-bold" onClick={() => { setCalOpen(false); setStand({ step: 'start' }); if (playing) pause(); }}>🧍 Stand-on-line</button>
+                <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void useHeight(); }}>
+                  <input value={heightText} onChange={(e) => setHeightText(e.target.value)} placeholder={'Height 5\'11"'} className="min-w-0 flex-1 px-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white" />
+                  <button type="submit" className="px-2 rounded-lg bg-zinc-700 font-bold">✓</button>
+                </form>
+              </div>
+              {calBusy && <div className="text-[11px] text-[#7DF3FF]">✨ Looking at this frame for cones, poles and field / court / track lines…</div>}
+              {aiCands && aiCands[aiIdx] && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#7DF3FF]">
+                  ✓ Calibrated by AI: {describeCand(aiCands[aiIdx])}
+                  {aiCands.length > 1 && <button type="button" className="underline text-zinc-200" onClick={() => showCand(aiCands, (aiIdx + 1) % aiCands.length)}>Try next ({aiIdx + 1}/{aiCands.length}) ›</button>}
+                  <button type="button" className="underline text-zinc-200" onClick={() => { setAiCands(null); setCalOpen(false); }}>Looks right</button>
+                  <button type="button" className="underline text-zinc-400" onClick={undoAi}>Undo</button>
+                </div>
+              )}
+              {aiNote && <div className="text-[11px] text-orange-300">✨ {aiNote}</div>}
+              {!aiCands && !aiNote && !calBusy && (
+                <div className="text-[10px] text-zinc-400">
+                  AI: pause on a clear frame first. Ruler: two marks a known distance apart. Stand-on-line: no cones needed. Height: sizes the athlete{track ? '' : ' (runs pose)'}.
+                </div>
+              )}
             </div>
           )}
           {stand && (
@@ -676,20 +733,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               ))}
             </div>
           )}
-          {aiNote && !calLine && (
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-zinc-600 text-[11px] max-w-[95%]">
-              ✨ {aiNote}
-              <button type="button" className="text-zinc-400" onClick={() => setAiNote(null)}>OK</button>
-            </div>
-          )}
           {calLine && (
             <form onSubmit={(e) => { e.preventDefault(); saveCalib(); }} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-[#00E5FF] text-[12px] font-bold max-w-[96%]">
-              {aiCands && aiCands[aiIdx] && (
-                <span className="w-full text-center text-[11px] font-semibold text-[#7DF3FF]">
-                  ✨ AI: {describeCand(aiCands[aiIdx])}
-                  {aiCands.length > 1 && <button type="button" className="ml-2 text-zinc-300 underline" onClick={() => showCand(aiCands, (aiIdx + 1) % aiCands.length)}>Next ({aiIdx + 1}/{aiCands.length}) ›</button>}
-                </span>
-              )}
               {standMarks && <span className="w-full text-center text-[11px] font-semibold text-orange-300">🧍 Start and finish marked from the hips — enter the real distance between the two spots</span>}
               How long is that line?
               <input autoFocus inputMode="decimal" value={calMeters} onChange={(e) => setCalMeters(e.target.value)} placeholder="e.g. 9.14" className="w-20 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white" />
@@ -877,7 +922,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                     <Big label="Scale" value={stride.scale ? (stride.scale.source === 'calibration' ? 'Calibrated' : 'Height') : 'None'} sub={stride.scale?.source === 'calibration' && calib ? `${calib.meters} m line` : stride.scale ? 'estimate — calibrate for accuracy' : 'calibrate to get metres'} />
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <ToolBtn on={calibrating} onClick={startCalib}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
+                    <ToolBtn on={calibrating || calOpen} onClick={startCalib}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
                     {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
                     <span className="w-px h-6 bg-zinc-800" />
                     <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? '👣 Counting… (Done)' : '👣 Count steps by hand'}</ToolBtn>
