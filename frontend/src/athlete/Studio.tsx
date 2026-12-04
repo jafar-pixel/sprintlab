@@ -328,7 +328,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const cur = track ? angles.reduce<typeof angles[number] | null>((best, a) => (!best || Math.abs(a.t - t) < Math.abs(best.t - t) ? a : best), null) : null;
 
   return (
-    <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
+    <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto lg:overflow-hidden [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
       <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-zinc-900">
         <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-sky-300 font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
@@ -344,10 +344,10 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         ) : <span className="w-12" />}
       </header>
 
-      <div className="w-full max-w-3xl lg:max-w-none mx-auto px-2 lg:px-4 pt-2 pb-10 flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-4 lg:items-start">
-        <div className="flex flex-col gap-2 lg:sticky lg:top-14 lg:flex-row lg:gap-3 lg:items-start">
+      <div className="w-full max-w-3xl lg:max-w-none mx-auto px-2 lg:px-4 pt-2 pb-10 lg:pb-0 flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-4 lg:items-start">
+        <div className="flex flex-col gap-2 lg:flex-row lg:gap-3 lg:items-start lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
         {/* tools */}
-        <Card className="order-last lg:order-first flex flex-wrap items-center gap-1.5 p-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:w-[92px] lg:shrink-0 lg:max-h-[calc(100dvh-80px)] lg:overflow-y-auto">
+        <Card className="order-last lg:order-first flex flex-wrap items-center gap-1.5 p-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:w-[92px] lg:shrink-0">
           <ToolBtn on={poseOn && !!track} onClick={() => (track ? togglePose() : void runPose())}>{track ? 'Skeleton' : 'Run pose'}</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
@@ -471,7 +471,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         <div className="hidden lg:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · Esc stop drawing</div>
         </div>
         </div>
-        <div className="flex flex-col gap-2 lg:h-[calc(100dvh-64px)] lg:overflow-y-auto lg:pr-1">
+        <div className="flex flex-col gap-2 lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
 
         <Segmented value={panel} onChange={setPanel} options={[
           { id: 'measure', label: 'Measure' }, { id: 'findings', label: `Findings${ca?.findings.length ? ` ${ca.findings.length}` : ''}` },

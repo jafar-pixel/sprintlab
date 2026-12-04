@@ -76,7 +76,7 @@ function Main({ me }: { me: Me }) {
     <>
       {tab === 'athletes' && (listErr ? <Card className="text-sm text-orange-400">{listErr}</Card> : (
         <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] lg:gap-6 lg:items-start">
-          <div className={`${open ? 'hidden lg:block' : ''} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-104px)] lg:overflow-y-auto lg:pr-1`}>
+          <div className={`${open ? 'hidden lg:block' : ''}`}>
             <Athletes me={me} athletes={athletes} onOpen={setOpen} onChanged={reloadAthletes} selectedId={open?.id ?? null} />
           </div>
           {open ? (
