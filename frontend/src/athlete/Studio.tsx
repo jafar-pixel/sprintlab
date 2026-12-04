@@ -86,7 +86,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     try {
       const tr = await trackClip(url, (p) => setPoseMsg(`Tracking pose… ${Math.round(p * 100)}%`));
       setTrack(tr); setPoseOn(true); setPoseMsg(null);
-      if (video.uploaded_by === me.profileId || video.coach_id === me.profileId || me.role === 'admin') {
+      if (isCoach || video.uploaded_by === me.profileId) {
         try { await savePhoneAnalysis(me, { id: video.id, athlete_id: athleteId }, tr, measure(tr, heightM)); onChanged?.(); } catch { /* numbers still shown */ }
       }
       return tr;
@@ -250,7 +250,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     return [...s, ...f];
   }, [ca, report]);
 
-  const canAssign = isCoach && (video.coach_id === me.profileId || me.role === 'admin');
+  const canAssign = isCoach;
   const cur = track ? angles.reduce<typeof angles[number] | null>((best, a) => (!best || Math.abs(a.t - t) < Math.abs(best.t - t) ? a : best), null) : null;
 
   return (

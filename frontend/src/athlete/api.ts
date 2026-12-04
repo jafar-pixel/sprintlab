@@ -11,7 +11,11 @@ import { BATTERY } from '../proven/battery';
 import type { PoseTrack } from './pose';
 
 export type Role = 'athlete' | 'coach' | 'admin' | string;
-export interface AthleteRow { id: string; first_name: string; last_name: string; coach_id: string | null; sport: string | null; position: string | null }
+export interface AthleteRow {
+  id: string; first_name: string; last_name: string; coach_id: string | null; sport: string | null; position: string | null;
+  status?: string | null; profile_id?: string | null; date_of_birth?: string | null; school?: string | null; level?: string | null;
+  guardian_name?: string | null; guardian_contact?: string | null;
+}
 export interface CoachRef { id: string; name: string }
 export interface Me { userId: string; profileId: string; role: Role; name: string; athlete: AthleteRow | null; coaches: CoachRef[]; heightM: number | null }
 
@@ -73,7 +77,9 @@ if (sb) {
 /** Athletes this coach can see (the database decides which). */
 export async function listMyAthletes(): Promise<AthleteRow[]> {
   if (!sb) return [];
-  const { data, error } = await sb.from('athletes').select('id, first_name, last_name, coach_id, sport, position').order('first_name').limit(500);
+  const { data, error } = await sb.from('athletes')
+    .select('id, first_name, last_name, coach_id, sport, position, status, profile_id, date_of_birth, school, level, guardian_name, guardian_contact')
+    .order('first_name').limit(1000);
   if (error) throw error;
   return (data ?? []) as AthleteRow[];
 }
@@ -126,12 +132,13 @@ export function usePrescribed(athleteId: string | null | undefined) {
 
 // ── videos ─────────────────────────────────────────────────────────────────
 const COLS = 'id, athlete_id, coach_id, uploaded_by, storage_path, drill, title, library, shared_with_coach_id, shared_at, analysis_status, created_at, recorded_on, duration_seconds, camera_view, self_recorded';
-export type Scope = 'mine' | 'public' | 'shared';
+export type Scope = 'all' | 'mine' | 'public' | 'shared';
 
 export async function listVideos(me: Me, scope: Scope): Promise<Video[]> {
   if (!sb) return [];
-  let q = sb.from('videos').select(COLS).order('created_at', { ascending: false }).limit(200);
-  if (scope === 'public') q = q.eq('library', 'public');
+  let q = sb.from('videos').select(COLS).order('created_at', { ascending: false }).limit(500);
+  if (scope === 'all') { /* everything this account may see (coaches: everyone) */ }
+  else if (scope === 'public') q = q.eq('library', 'public');
   else if (scope === 'shared') q = q.eq('shared_with_coach_id', me.profileId);
   else if (me.athlete) q = q.or(`uploaded_by.eq.${me.profileId},athlete_id.eq.${me.athlete.id}`);
   else q = q.eq('coach_id', me.profileId).eq('library', 'private');

@@ -4,15 +4,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { analysesFor, deleteVideo, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, usePrescribed, videoUrl } from './api';
 import { measure, trackClip } from './pose';
 import type { PoseTrack } from './pose';
-import type { Analysis, Me, Scope, Video } from './api';
+import type { Analysis, AthleteRow, Me, Scope, Video } from './api';
+import { deleteVideos, moveVideos } from './admin';
 import { Btn, Card, Clip, LibraryChip, Segmented, StatusChip, fmtDate } from './ui';
 
-export function Library({ me, onCompare, onAnalyze, refreshKey }: { me: Me; onCompare: (v: Video) => void; onAnalyze?: (v: Video) => void; refreshKey: number }) {
+export function Library({ me, onCompare, onAnalyze, refreshKey, athletes = [] }: { me: Me; onCompare: (v: Video) => void; onAnalyze?: (v: Video) => void; refreshKey: number; athletes?: AthleteRow[] }) {
   const isAthlete = me.role === 'athlete';
   const scopes: { id: Scope; label: string }[] = isAthlete
     ? [{ id: 'mine', label: 'My library' }, { id: 'public', label: 'PROVEN Public' }]
-    : [{ id: 'mine', label: 'Private' }, { id: 'public', label: 'PROVEN Public' }, { id: 'shared', label: 'Shared with me' }];
-  const [scope, setScope] = useState<Scope>('mine');
+    : [{ id: 'all', label: 'All' }, { id: 'mine', label: 'My private' }, { id: 'public', label: 'Public' }, { id: 'shared', label: 'Sent to me' }];
+  const [scope, setScope] = useState<Scope>(isAthlete ? 'mine' : 'all');
+  const [who, setWho] = useState<string>('any');
+  const [sel, setSel] = useState<Set<string> | null>(null);
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
+  const [target, setTarget] = useState<string>('');
+  const nameOf = useMemo(() => Object.fromEntries(athletes.map((a) => [a.id, `${a.first_name} ${a.last_name}`])), [athletes]);
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [an, setAn] = useState<Record<string, Analysis>>({});
   const [drill, setDrill] = useState<string>('all');
@@ -33,11 +39,52 @@ export function Library({ me, onCompare, onAnalyze, refreshKey }: { me: Me; onCo
   useEffect(() => { setVideos(null); void load(); }, [load, refreshKey]);
 
   const drills = useMemo(() => [...new Set((videos ?? []).map((v) => v.drill ?? ''))].filter(Boolean), [videos]);
-  const shown = (videos ?? []).filter((v) => drill === 'all' || v.drill === drill);
+  const shown = (videos ?? []).filter((v) => (drill === 'all' || v.drill === drill) && (who === 'any' || (who === 'none' ? !v.athlete_id : v.athlete_id === who)));
+  const picked = shown.filter((v) => sel?.has(v.id));
+  const bulk = async (what: string, f: () => Promise<void>) => {
+    if (!picked.length) return;
+    setBulkMsg(`${what}…`);
+    try { await f(); setBulkMsg(`${what}: ${picked.length} done.`); setSel(new Set()); await load(); } catch (e) { setBulkMsg((e as Error).message); }
+  };
 
   return (
     <div className="flex flex-col gap-3">
-      <Segmented value={scope} onChange={(s) => { setScope(s); setDrill('all'); }} options={scopes} />
+      <Segmented value={scope} onChange={(s) => { setScope(s); setDrill('all'); setSel(sel ? new Set() : null); }} options={scopes} />
+      {!isAthlete && (
+        <div className="flex gap-2 items-center">
+          <select value={who} onChange={(e) => setWho(e.target.value)} className="flex-1 h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+            <option value="any">Every athlete</option>
+            <option value="none">No athlete linked</option>
+            {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+          </select>
+          <Btn kind={sel ? 'primary' : 'ghost'} className="h-9 text-xs" onClick={() => { setSel(sel ? null : new Set()); setBulkMsg(null); }}>{sel ? 'Done' : 'Select'}</Btn>
+        </div>
+      )}
+      {sel && (
+        <Card className="sticky top-14 z-[5] flex flex-col gap-2 border-proven/40">
+          <div className="flex items-center gap-2 text-xs">
+            <b>{picked.length} selected</b>
+            <button type="button" className="text-sky-300" onClick={() => setSel(new Set(shown.map((v) => v.id)))}>All {shown.length}</button>
+            <button type="button" className="text-zinc-500" onClick={() => setSel(new Set())}>None</button>
+          </div>
+          <div className="flex gap-2">
+            <select value={target} onChange={(e) => setTarget(e.target.value)} className="flex-1 h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+              <option value="">Move to athlete…</option>
+              <option value="__none">No athlete (coach library)</option>
+              {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+            </select>
+            <Btn className="h-9 text-xs" disabled={!target || !picked.length} onClick={() => void bulk('Moved', () => moveVideos(picked.map((v) => v.id), { athlete_id: target === '__none' ? null : target }))}>Move</Btn>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Made private', () => moveVideos(picked.map((v) => v.id), { library: 'private' }))}>Make private</Btn>
+            <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Shared to PROVEN Public', () => moveVideos(picked.map((v) => v.id), { library: 'public' }))}>To PROVEN Public</Btn>
+            <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Moved to your library', () => moveVideos(picked.map((v) => v.id), { coach_id: me.profileId }))}>Into my library</Btn>
+            <Btn kind="danger" className="h-8 text-xs ml-auto" disabled={!picked.length}
+              onClick={() => { if (prompt(`Delete ${picked.length} video(s) and their analysis for good? Type DELETE`) === 'DELETE') void bulk('Deleted', () => deleteVideos(picked)); }}>Delete</Btn>
+          </div>
+          {bulkMsg && <div className="text-[11px] text-sky-300">{bulkMsg}</div>}
+        </Card>
+      )}
       {drills.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           {['all', ...drills].map((d) => (
@@ -55,13 +102,21 @@ export function Library({ me, onCompare, onAnalyze, refreshKey }: { me: Me; onCo
           {scope === 'public' ? 'Nothing in PROVEN Public yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos yet. Record your first one.'}
         </Card>
       )}
-      {shown.map((v) => <VideoCard key={v.id} v={v} a={an[v.id]} me={me} prescribed={prescribed} onChanged={load} onCompare={() => onCompare(v)} onAnalyze={onAnalyze ? () => onAnalyze(v) : undefined} />)}
+      {shown.map((v) => (
+        <div key={v.id} className="relative">
+          {sel && (
+            <button type="button" onClick={() => setSel((x) => { const n = new Set(x); if (n.has(v.id)) n.delete(v.id); else n.add(v.id); return n; })}
+              className={`absolute z-[4] top-2 left-2 w-8 h-8 rounded-md border-2 grid place-items-center text-sm font-bold ${sel.has(v.id) ? 'bg-proven border-proven text-white' : 'bg-black/60 border-zinc-400'}`}>{sel.has(v.id) ? '✓' : ''}</button>
+          )}
+          <VideoCard v={v} a={an[v.id]} me={me} prescribed={prescribed} athleteName={v.athlete_id ? nameOf[v.athlete_id] ?? 'Athlete' : null} onChanged={load} onCompare={() => onCompare(v)} onAnalyze={onAnalyze ? () => onAnalyze(v) : undefined} />
+        </div>
+      ))}
     </div>
   );
 }
 
-function VideoCard({ v, a, me, prescribed, onChanged, onCompare, onAnalyze }: { v: Video; a?: Analysis; me: Me; prescribed: { key: string; name: string }[]; onChanged: () => void; onCompare: () => void; onAnalyze?: () => void }) {
-  const mine = v.uploaded_by === me.profileId;
+function VideoCard({ v, a, me, prescribed, athleteName, onChanged, onCompare, onAnalyze }: { v: Video; a?: Analysis; me: Me; prescribed: { key: string; name: string }[]; athleteName?: string | null; onChanged: () => void; onCompare: () => void; onAnalyze?: () => void }) {
+  const mine = v.uploaded_by === me.profileId || me.role === 'coach' || me.role === 'admin';
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const run = async (f: () => Promise<void>) => {
@@ -95,6 +150,7 @@ function VideoCard({ v, a, me, prescribed, onChanged, onCompare, onAnalyze }: { 
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold text-zinc-100 truncate">{drillName(v.drill, prescribed)}</div>
             <div className="text-[11px] text-zinc-500">{fmtDate(v.recorded_on ?? v.created_at)}{v.title ? ` · ${v.title}` : ''}{!v.self_recorded && v.coach_id && v.athlete_id ? ' · from coach' : ''}</div>
+            {me.role !== 'athlete' && <div className="text-[11px] text-sky-300/80">{athleteName ?? 'No athlete linked'}</div>}
           </div>
           <div className="flex flex-col items-end gap-1">
             <LibraryChip v={v} />

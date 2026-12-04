@@ -16,20 +16,52 @@ import type { History } from './profile';
 import { assignVideo, reportCards } from './studio';
 import type { SavedReport } from './studio';
 import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
+import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
+import { duplicateGroups } from './admin';
 
 type Sub = 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
-export function Athletes({ me, athletes, onOpen }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void }) {
+export function Athletes({ me, athletes, onOpen, onChanged }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void }) {
   const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [mergeIdx, setMergeIdx] = useState<number | null>(null);
+  const dups = useMemo(() => duplicateGroups(athletes.filter((a) => a.status !== 'archived')), [athletes]);
+  const archivedCount = athletes.filter((a) => a.status === 'archived').length;
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return athletes
+      .filter((a) => (showArchived ? a.status === 'archived' : a.status !== 'archived'))
       .filter((a) => !s || `${a.first_name} ${a.last_name} ${a.sport ?? ''}`.toLowerCase().includes(s))
-      .sort((a, b) => Number(b.coach_id === me.profileId) - Number(a.coach_id === me.profileId) || a.first_name.localeCompare(b.first_name));
-  }, [athletes, q, me.profileId]);
+      .sort((a, b) => a.first_name.localeCompare(b.first_name) || a.last_name.localeCompare(b.last_name));
+  }, [athletes, q, showArchived]);
+  if (adding) return <AthleteForm me={me} onCancel={() => setAdding(false)} onDone={(a) => { setAdding(false); onChanged(); if (a) onOpen(a); }} />;
   return (
     <div className="flex flex-col gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search athletes" className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+      <div className="flex gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search athletes" className="flex-1 h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+        <Btn onClick={() => setAdding(true)}>+ Athlete</Btn>
+      </div>
+      {dups.length > 0 && !showArchived && (
+        <Card className="border-orange-500/30 flex flex-col gap-2">
+          <div className="text-xs text-orange-300 font-semibold">{plural(dups.length, 'possible duplicate')} — same name on more than one profile</div>
+          {dups.map((g, i) => (
+            mergeIdx === i
+              ? <MergePanel key={i} group={g} onCancel={() => setMergeIdx(null)} onDone={() => { setMergeIdx(null); onChanged(); }} />
+              : (
+                <div key={i} className="flex items-center gap-2 text-xs">
+                  <span className="flex-1">{g[0].first_name} {g[0].last_name} ×{g.length}</span>
+                  <Btn kind="ghost" className="h-8 text-xs" onClick={() => setMergeIdx(i)}>Review & merge</Btn>
+                </div>
+              )
+          ))}
+        </Card>
+      )}
+      {archivedCount > 0 && (
+        <button type="button" onClick={() => setShowArchived((x) => !x)} className="self-start text-[11px] text-zinc-500 underline">
+          {showArchived ? 'Back to active athletes' : `Show archived (${archivedCount})`}
+        </button>
+      )}
       {!list.length && <Card className="text-sm text-zinc-400">No athletes found.</Card>}
       {list.map((a) => (
         <button key={a.id} type="button" onClick={() => onOpen(a)} className="text-left">
@@ -37,7 +69,7 @@ export function Athletes({ me, athletes, onOpen }: { me: Me; athletes: AthleteRo
             <div className="w-10 h-10 rounded-full bg-proven/25 grid place-items-center font-bold text-sky-200">{a.first_name[0]}{a.last_name?.[0] ?? ''}</div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold truncate">{a.first_name} {a.last_name}</div>
-              <div className="text-[11px] text-zinc-500">{[a.sport, a.position].filter(Boolean).join(' · ') || 'Athlete'}{a.coach_id !== me.profileId ? ' · other coach' : ''}</div>
+              <div className="text-[11px] text-zinc-500">{[a.sport, a.position].filter(Boolean).join(' · ') || 'Athlete'}{a.profile_id ? ' · has login' : ''}{a.coach_id === me.profileId ? ' · yours' : ''}</div>
             </div>
             <span className="text-zinc-600">›</span>
           </Card>
@@ -47,7 +79,7 @@ export function Athletes({ me, athletes, onOpen }: { me: Me; athletes: AthleteRo
   );
 }
 
-export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number }) {
+export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey, onChanged }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number; onChanged: () => void }) {
   const [sub, setSub] = useState<Sub>('videos');
   const [view, setView] = useState<Me | null>(null);
   useEffect(() => { void asAthlete(me, athlete).then(setView); }, [me, athlete]);
@@ -64,9 +96,10 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
         <div className="w-12 h-12 rounded-full bg-proven/25 grid place-items-center text-lg font-bold text-sky-200">{athlete.first_name[0]}{athlete.last_name?.[0] ?? ''}</div>
         <div className="flex-1 min-w-0">
           <div className="text-base font-bold truncate">{athlete.first_name} {athlete.last_name}</div>
-          <div className="text-[11px] text-zinc-500">{[athlete.sport, athlete.position].filter(Boolean).join(' · ') || 'Athlete'}</div>
+          <div className="text-[11px] text-zinc-500">{[athlete.sport, athlete.position, athlete.school].filter(Boolean).join(' · ') || 'Athlete'}{athlete.status === 'archived' ? ' · archived' : ''}</div>
         </div>
       </Card>
+      <ProfileActions me={me} athlete={athlete} athletes={athletes} onChanged={onChanged} onDeleted={() => { onChanged(); onBack(); }} />
       <div className="flex gap-1 overflow-x-auto -mx-1 px-1 pb-1">
         {SUBS.map((s) => (
           <button key={s.id} type="button" onClick={() => setSub(s.id)}

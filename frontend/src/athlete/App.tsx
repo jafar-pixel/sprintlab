@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { listMyAthletes, signIn, signOut, useMe } from './api';
 import type { AthleteRow, Me, Video } from './api';
@@ -47,10 +47,14 @@ function Main({ me }: { me: Me }) {
   const [athletes, setAthletes] = useState<AthleteRow[]>([]);
   const [open, setOpen] = useState<AthleteRow | null>(null);
   const [listErr, setListErr] = useState<string | null>(null);
-  useEffect(() => {
+  const reloadAthletes = useCallback(() => {
     if (isAthlete) return;
-    listMyAthletes().then(setAthletes).catch((e) => setListErr((e as Error).message));
+    listMyAthletes().then((list) => {
+      setAthletes(list);
+      setOpen((cur) => (cur ? list.find((a) => a.id === cur.id) ?? null : null));
+    }).catch((e) => setListErr((e as Error).message));
   }, [isAthlete]);
+  useEffect(() => { reloadAthletes(); }, [reloadAthletes]);
 
   const tabs: { id: Tab; label: string; icon: string }[] = isAthlete
     ? [
@@ -66,13 +70,13 @@ function Main({ me }: { me: Me }) {
     <Shell me={me} right={<button type="button" onClick={() => void signOut()} className="text-[11px] text-zinc-500">Sign out</button>}>
       <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">
         {tab === 'athletes' && (listErr ? <Card className="text-sm text-orange-400">{listErr}</Card>
-          : open ? <AthleteProfile me={me} athlete={open} athletes={athletes} onBack={() => setOpen(null)} onAnalyze={analyze} refreshKey={refresh} />
-            : <Athletes me={me} athletes={athletes} onOpen={setOpen} />)}
+          : open ? <AthleteProfile me={me} athlete={open} athletes={athletes} onBack={() => setOpen(null)} onAnalyze={analyze} refreshKey={refresh} onChanged={() => { reloadAthletes(); setRefresh((r) => r + 1); }} />
+            : <Athletes me={me} athletes={athletes} onOpen={setOpen} onChanged={reloadAthletes} />)}
         {tab === 'today' && <Today me={me} onRecord={(key, name) => { setPreset({ key, name }); setTab('record'); }} />}
         {tab === 'path' && <Path me={me} />}
         {tab === 'ask' && <Ask me={me} />}
         {tab === 'record' && <Record me={me} athletes={athletes} preset={preset} onSaved={(v) => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); if (!isAthlete) setStudio(v); }} />}
-        {tab === 'library' && <Library me={me} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
+        {tab === 'library' && <Library me={me} athletes={athletes} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
         {tab === 'compare' && <Compare me={me} seed={seed} />}
         {tab === 'knowledge' && <Knowledge me={me} />}
       </main>
@@ -87,7 +91,7 @@ function Main({ me }: { me: Me }) {
           ))}
         </div>
       </nav>
-      {studio && <Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => setRefresh((r) => r + 1)} />}
+      {studio && <Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} />}
     </Shell>
   );
 }
