@@ -68,9 +68,36 @@ export function choosePerson(people: Pt[][], prev: { x: number; y: number } | nu
   return bd < 0.25 ? best : -1;
 }
 
+// MediaPipe's VIDEO mode needs timestamps that only ever go up, across every clip the
+// shared engine sees. So each clip continues the clock from where the last one stopped,
+// and clips are tracked one at a time.
+let clock = 0;
+let queue: Promise<unknown> = Promise.resolve();
+
 /** Run pose on a whole clip (Blob or URL). Steps frame by frame by seeking, so timing is exact. */
-export async function trackClip(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
+export function trackClip(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
+  const run = queue.then(() => trackOne(src, onProgress), () => trackOne(src, onProgress));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function trackOne(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
+  try {
+    return await trackOnce(src, onProgress);
+  } catch (e) {
+    // A broken graph stays broken: rebuild the engine once and retry.
+    if (/timestamp|graph|calculator/i.test((e as Error).message)) {
+      try { (await landmarker)?.close(); } catch { /* ignore */ }
+      landmarker = null;
+      return await trackOnce(src, onProgress);
+    }
+    throw e;
+  }
+}
+
+async function trackOnce(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
   const lm = await getLandmarker();
+  const base = clock + 1000;
   const v = document.createElement('video');
   v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto';
   const url = typeof src === 'string' ? src : URL.createObjectURL(src);
@@ -87,7 +114,9 @@ export async function trackClip(src: Blob | string, onProgress?: (p: number) => 
       const t = i / fps;
       v.currentTime = Math.min(t, dur - 0.001);
       await new Promise<void>((ok) => { v.onseeked = () => ok(); });
-      const res = lm.detectForVideo(v, Math.round(t * 1000) + 1);
+      const ts = Math.max(clock + 1, base + Math.round(t * 1000));
+      clock = ts;
+      const res = lm.detectForVideo(v, ts);
       const people = (res.landmarks ?? []) as Pt[][];
       const pick = choosePerson(people, prev);
       if (pick >= 0) {
