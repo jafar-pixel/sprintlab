@@ -18,6 +18,8 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
   const [sel, setSel] = useState<Set<string> | null>(null);
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
   const [target, setTarget] = useState<string>('');
+  const [view, setView] = useState<'grid' | 'cards'>(() => { try { return (localStorage.getItem('proven.libview') as 'grid' | 'cards') || 'grid'; } catch { return 'grid'; } });
+  const pickView = (v: 'grid' | 'cards') => { setView(v); try { localStorage.setItem('proven.libview', v); } catch { /* ignore */ } };
   const nameOf = useMemo(() => Object.fromEntries(athletes.map((a) => [a.id, `${a.first_name} ${a.last_name}`])), [athletes]);
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [an, setAn] = useState<Record<string, Analysis>>({});
@@ -56,11 +58,17 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
         {!isAthlete && (
           <select value={who} onChange={(e) => setWho(e.target.value)} className="flex-1 min-w-0 h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
             <option value="any">Every athlete</option>
-            <option value="none">No athlete linked</option>
+            <option value="none">No athlete linked (unsorted)</option>
             {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
           </select>
         )}
-        <Btn kind={sel ? 'primary' : 'ghost'} className={`h-10 text-sm ${isAthlete ? 'ml-auto' : ''}`} onClick={() => { setSel(sel ? null : new Set()); setBulkMsg(null); }}>{sel ? 'Done' : '☑ Manage videos'}</Btn>
+        <div className={`flex rounded-lg border border-zinc-800 overflow-hidden ${isAthlete ? 'ml-auto' : ''}`}>
+          {(['grid', 'cards'] as const).map((x) => (
+            <button key={x} type="button" onClick={() => pickView(x)} title={x === 'grid' ? 'Thumbnail grid' : 'Large cards'}
+              className={`h-10 px-3 text-sm ${view === x ? 'bg-zinc-800 text-white' : 'text-zinc-500'}`}>{x === 'grid' ? '▦' : '▭'}</button>
+          ))}
+        </div>
+        <Btn kind={sel ? 'primary' : 'ghost'} className="h-10 text-sm" onClick={() => { setSel(sel ? null : new Set()); setBulkMsg(null); }}>{sel ? 'Done' : '☑ Manage videos'}</Btn>
       </div>
       {sel && (
         <Card className="sticky top-14 md:top-[72px] z-[5] flex flex-col gap-2 border-proven/40">
@@ -113,6 +121,33 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
           {scope === 'public' ? 'Nothing in PROVEN Public yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos here yet. Tap + Add video to record or upload one.'}
         </Card>
       )}
+      {view === 'grid' ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
+          {shown.map((v) => {
+            const on = !!sel?.has(v.id);
+            const toggle = () => setSel((x) => { const n = new Set(x); if (n.has(v.id)) n.delete(v.id); else n.add(v.id); return n; });
+            return (
+              <div key={v.id} className={`relative rounded-lg overflow-hidden border bg-zinc-950 ${on ? 'border-proven ring-2 ring-proven/50' : 'border-zinc-800'}`}>
+                <button type="button" className="block w-full" onClick={() => (sel && canManage(v) ? toggle() : onAnalyze?.(v))}>
+                  <Clip path={v.storage_path} controls={false} className="w-full aspect-video" />
+                </button>
+                {sel && canManage(v) && (
+                  <button type="button" onClick={toggle}
+                    className={`absolute top-1.5 left-1.5 w-6 h-6 rounded-md border-2 grid place-items-center text-xs font-bold ${on ? 'bg-proven border-proven text-white' : 'bg-black/60 border-zinc-400'}`}>{on ? '✓' : ''}</button>
+                )}
+                {v.library === 'public' && <span className="absolute top-1.5 right-1.5 text-[9px] px-1.5 py-0.5 rounded bg-emerald-600/80 font-bold">PUBLIC</span>}
+                <div className="flex items-center gap-1 px-2 py-1.5">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[11px] font-semibold truncate">{v.title || drillName(v.drill, prescribed)}</div>
+                    <div className="text-[10px] text-zinc-500 truncate">{fmtDate(v.recorded_on ?? v.created_at)}{!isAthlete ? ` · ${v.athlete_id ? nameOf[v.athlete_id] ?? 'Athlete' : 'No athlete'}` : ''}</div>
+                  </div>
+                  {onAnalyze && <button type="button" onClick={() => onAnalyze(v)} className="text-[11px] text-sky-300 font-semibold">Analyze</button>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {shown.map((v) => (
         <div key={v.id} className="relative">
@@ -124,6 +159,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
         </div>
       ))}
       </div>
+      )}
     </div>
   );
 }

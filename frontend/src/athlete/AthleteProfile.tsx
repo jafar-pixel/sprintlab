@@ -120,7 +120,6 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
   const [vids, setVids] = useState<Video[] | null>(null);
   const [reports, setReports] = useState<Record<string, SavedReport>>({});
   const [posed, setPosed] = useState<Set<string>>(new Set());
-  const [loose, setLoose] = useState<Video[]>([]);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -130,7 +129,6 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
       const ids = v.map((x) => x.id);
       const [r, p] = await Promise.all([reportsFor(ids), poseDone(ids)]);
       setReports(r); setPosed(p);
-      setLoose(await unassignedVideos(me.profileId));
     } catch (e) { setErr((e as Error).message); setVids([]); }
   }, [athlete.id, me.profileId]);
   useEffect(() => { void load(); }, [load, refreshKey]);
@@ -178,63 +176,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
       ))}
       </div>
 
-      {loose.length > 0 && <LooseClips athlete={athlete} clips={loose} onAnalyze={onAnalyze} onChanged={() => void load()} />}
     </div>
-  );
-}
-
-/** The coach's clips with no athlete: thumbnail grid, select many, link to this athlete or delete. */
-function LooseClips({ athlete, clips, onAnalyze, onChanged }: { athlete: AthleteRow; clips: Video[]; onAnalyze: (v: Video) => void; onChanged: () => void }) {
-  const [open, setOpen] = useState(true);
-  const [sel, setSel] = useState<Set<string>>(new Set());
-  const [msg, setMsg] = useState<string | null>(null);
-  const picked = clips.filter((v) => sel.has(v.id));
-  const toggle = (id: string) => setSel((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const run = async (what: string, f: () => Promise<void>) => {
-    setMsg(`${what}…`);
-    try { await f(); setMsg(`${what}: ${picked.length || 1} done.`); setSel(new Set()); onChanged(); } catch (e) { setMsg((e as Error).message); }
-  };
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <button type="button" onClick={() => setOpen((o) => !o)} className="text-left"><Label>{open ? '▾' : '▸'} Your clips with no athlete ({clips.length})</Label></button>
-        {open && (
-          <div className="ml-auto flex items-center gap-1.5 flex-wrap">
-            <button type="button" className="text-[11px] text-sky-300" onClick={() => setSel(new Set(clips.map((v) => v.id)))}>Select all</button>
-            {sel.size > 0 && <button type="button" className="text-[11px] text-zinc-500" onClick={() => setSel(new Set())}>None</button>}
-            <Btn className="h-8 text-xs" disabled={!picked.length} onClick={() => void run(`Linked to ${athlete.first_name}`, () => moveVideos(picked.map((v) => v.id), { athlete_id: athlete.id }))}>
-              Link {picked.length || ''} to {athlete.first_name}
-            </Btn>
-            <Btn kind="danger" className="h-8 text-xs" disabled={!picked.length}
-              onClick={() => { if (prompt(`Delete ${picked.length} clip(s) for good? Type DELETE`) === 'DELETE') void run('Deleted', () => deleteVideos(picked)); }}>Delete</Btn>
-          </div>
-        )}
-      </div>
-      {msg && <div className="text-[11px] text-sky-300">{msg}</div>}
-      {open && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6 gap-2">
-          {clips.map((v) => {
-            const on = sel.has(v.id);
-            return (
-              <div key={v.id} className={`relative rounded-lg overflow-hidden border ${on ? 'border-proven ring-2 ring-proven/50' : 'border-zinc-800'} bg-zinc-950`}>
-                <button type="button" onClick={() => toggle(v.id)} className="block w-full">
-                  <Clip path={v.storage_path} controls={false} className="w-full aspect-video" />
-                </button>
-                <button type="button" onClick={() => toggle(v.id)}
-                  className={`absolute top-1.5 left-1.5 w-6 h-6 rounded-md border-2 grid place-items-center text-xs font-bold ${on ? 'bg-proven border-proven text-white' : 'bg-black/60 border-zinc-400'}`}>{on ? '✓' : ''}</button>
-                <div className="flex items-center gap-1 px-2 py-1.5">
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[11px] font-semibold truncate">{v.title || drillName(v.drill)}</div>
-                    <div className="text-[10px] text-zinc-500">{fmtDate(v.recorded_on ?? v.created_at)}</div>
-                  </div>
-                  <button type="button" onClick={() => onAnalyze(v)} className="text-[11px] text-sky-300 font-semibold">Analyze</button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </Card>
   );
 }
 
