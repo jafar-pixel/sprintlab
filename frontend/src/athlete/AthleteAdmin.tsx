@@ -71,7 +71,8 @@ export function MergePanel({ group, others, onDone, onCancel }: { group: Athlete
       const c = Object.fromEntries(xs);
       setCounts(c);
       if (!others) {
-        const best = [...group].sort((a, b) => (c[b.id]?.videos ?? 0) + (c[b.id]?.assessments ?? 0) - ((c[a.id]?.videos ?? 0) + (c[a.id]?.assessments ?? 0)))[0];
+        const score = (a: AthleteRow) => (a.profile_id ? 1000 : 0) + (c[a.id]?.videos ?? 0) + (c[a.id]?.assessments ?? 0) + (c[a.id]?.workouts ?? 0);
+        const best = [...group].sort((a, b) => score(b) - score(a))[0];
         setKeep(best.id); setDup(group.find((a) => a.id !== best.id)!.id);
       }
     });
