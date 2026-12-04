@@ -100,6 +100,43 @@ ${LIBRARY_RULES}
 ${MAP_RULE}
 Fault reference: ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m]) => MUSCLES[m] ?? m) }])))}`;
 
+// ── Auto-calibrate: find something of known length in one still frame ──────
+const CAL_SCHEMA = {
+  type: 'object',
+  properties: {
+    candidates: {
+      type: 'array',
+      description: 'Every reference you can see whose real-world length is known, best first.',
+      items: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string', enum: ['cones', 'poles', 'lane_lines', 'yard_lines', 'court_lines', 'hurdle', 'box', 'mat', 'other'] },
+          label: { type: 'string', description: 'Plain words, e.g. "10 yd and 20 yd cones", "lane 3 width".' },
+          ax: { type: 'number', description: 'Point A x, 0-1000 from the left edge of the image.' },
+          ay: { type: 'number', description: 'Point A y, 0-1000 from the top edge.' },
+          bx: { type: 'number' },
+          by: { type: 'number' },
+          meters: { type: 'number', description: 'Real distance between A and B in metres (10 yd = 9.144).' },
+          confidence: { type: 'number', description: '0-1: how sure you are of BOTH the points and the real distance.' },
+          at_athlete_depth: { type: 'boolean', description: 'True if A and B are about as far from the camera as the athlete is.' },
+          reason: { type: 'string' },
+        },
+        required: ['kind', 'label', 'ax', 'ay', 'bx', 'by', 'meters', 'confidence', 'at_athlete_depth'],
+      },
+    },
+    note: { type: 'string', description: 'If nothing usable is visible, say what the coach could add (e.g. two cones at the start and finish).' },
+  },
+  required: ['candidates'],
+};
+const CAL_SYSTEM = `You calibrate sports videos for the PROVEN coaching app. You get one still frame from a fixed camera.
+Find references whose REAL length you know so the app can convert pixels to metres. Return the two end points of each one.
+Known sizes: 10 yd = 9.144 m; track lane width 1.22 m; American football yard lines are 5 yd (4.572 m) apart, hash marks 1 yd;
+basketball free-throw line 3.66 m (12 ft) wide lane 4.88 m (NBA) / 3.66 m (HS lane 12 ft), free-throw line 4.57 m from backboard plane;
+volleyball court 9 m wide, attack line 3 m from the net; soccer goal 7.32 m wide, goal area 5.5 m deep; standard hurdle bars ~1.2 m wide;
+cones/poles: use the distance the coach says the test uses.
+Rules: put points exactly on the ground contact points (cone bases, line edges), not tops. Prefer references in line with the run and at the
+athlete's depth. Never guess a size you don't know: skip it. Points use a 0-1000 grid over the full image (x from left, y from top).`;
+
 function b64(buf: ArrayBuffer) {
   const bytes = new Uint8Array(buf);
   let s = '';
@@ -120,7 +157,21 @@ Deno.serve(async (req) => {
     const { data: me } = await db.from('profiles').select('id, role').eq('user_id', u.user.id).maybeSingle();
     if (!me) return json({ error: 'No PROVEN profile.' }, 403);
 
-    const body = await req.json() as { videoId: string; measurements?: Row; findings?: Row[]; steps?: Row[]; notes?: string; focus?: string; save?: boolean };
+    const raw = await req.json() as Row;
+    if (raw.action === 'calibrate') {
+      const img = String(raw.image ?? '');
+      if (!img) return json({ error: 'image missing' }, 400);
+      const ctx = [
+        raw.test ? `Test: ${raw.test}.` : '',
+        raw.lines ? `The coach's cones/poles for this test are at ${raw.lines} (yards). Distance between them: ${raw.zoneMeters ?? '?'} m.` : 'No test cones were set up (use field/court/track markings if visible).',
+        raw.heightM ? `Athlete height: ${raw.heightM} m (only as a sanity check; do not return the athlete as a reference).` : '',
+        `Image is ${raw.w ?? '?'}x${raw.h ?? '?'} px.`,
+      ].filter(Boolean).join('\n');
+      const out = await gemini(key, [{ inline_data: { mime_type: 'image/jpeg', data: img } }, { text: ctx }], CAL_SYSTEM, CAL_SCHEMA, 0.1);
+      if ('error' in out) return json({ error: out.error }, 502);
+      return json({ ...out.report, model: out.model });
+    }
+    const body = raw as unknown as { videoId: string; measurements?: Row; findings?: Row[]; steps?: Row[]; notes?: string; focus?: string; save?: boolean };
     if (!body.videoId) return json({ error: 'videoId missing' }, 400);
     const { data: v } = await db.from('videos').select('id, storage_path, drill, title, camera_view, recorded_on, athlete_id, duration_seconds').eq('id', body.videoId).maybeSingle();
     if (!v) return json({ error: 'Video not found (or no access).' }, 404);
@@ -190,7 +241,7 @@ Deno.serve(async (req) => {
   }
 });
 
-async function gemini(key: string, parts: Row[]): Promise<{ report: Row; model: string } | { error: string }> {
+async function gemini(key: string, parts: Row[], system = SYSTEM, schema: Row = REPORT_SCHEMA, temperature = 0.4): Promise<{ report: Row; model: string } | { error: string }> {
   const models = [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean) as string[];
   let last = 'model error';
   for (const model of models) {
@@ -198,9 +249,9 @@ async function gemini(key: string, parts: Row[]): Promise<{ report: Row; model: 
       method: 'POST',
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
+        systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 12000, responseMimeType: 'application/json', responseSchema: REPORT_SCHEMA },
+        generationConfig: { temperature, maxOutputTokens: 12000, responseMimeType: 'application/json', responseSchema: schema },
       }),
     });
     const j = await r.json();

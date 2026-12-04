@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { drawCone, virtualCones, xPerMeter } from '../../../../athlete/calibrate';
 
 export interface CalibrationData {
   pixelsPerMeter: number;
@@ -19,6 +20,8 @@ interface Props {
   onCalibrationComplete: (data: CalibrationData) => void;
   onCancel: () => void;
   flipH?: boolean;
+  /** Virtual cones every N yards from the ruler's start (only drawn when not calibrating). */
+  cones?: { on: boolean; stepYd: number };
 }
 
 type Step = 'pick_start' | 'pick_end' | 'enter_distance';
@@ -32,6 +35,7 @@ export const CalibrationOverlay = ({
   onCalibrationComplete,
   onCancel,
   flipH = false,
+  cones,
 }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -140,6 +144,17 @@ export const CalibrationOverlay = ({
       ctx.textBaseline = 'middle';
       ctx.fillText(label, mx, my);
       ctx.globalAlpha = 1;
+      if (cones?.on) {
+        const A = existingCalibration.lineStart, B = existingCalibration.lineEnd;
+        const aspect = existingCalibration.aspectRatio || (videoWidth && videoHeight ? videoWidth / videoHeight : 16 / 9);
+        const perM = xPerMeter(A, B, existingCalibration.realMeters, aspect);
+        const list = virtualCones({ x: A.x, y: Math.max(A.y, B.y) }, perM, B.x >= A.x ? 'ltr' : 'rtl', cones.stepYd);
+        const sz = Math.max(12, Math.min(w, h * 1.6) / 45) * transform.scale;
+        for (const c of list) {
+          const q = normToCanvas({ x: c.x, y: c.y }, w, h);
+          drawCone(ctx, q.x, q.y, c.yd === 0 ? `▶ ${c.label}` : c.label, sz, c.yd === 0);
+        }
+      }
       return;
     }
 
@@ -224,6 +239,9 @@ export const CalibrationOverlay = ({
     transform,
     normToCanvas,
     existingCalibration,
+    cones,
+    videoWidth,
+    videoHeight,
   ]);
 
   const handleClick = useCallback(

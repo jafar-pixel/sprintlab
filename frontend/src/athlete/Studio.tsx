@@ -17,6 +17,8 @@ import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, draw
 import type { Timing, TimingResult, ViewMode } from './labtools';
 import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
+import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
+import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { anglesOf, drawPose, measure, poseAt, trackClip } from './pose';
 import type { PoseTrack } from './pose';
 import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
@@ -73,6 +75,17 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   /** Line just drawn for calibration, waiting for its real length. */
   const [calLine, setCalLine] = useState<Shape | null>(null);
   const [calMeters, setCalMeters] = useState('');
+  // ✨ AI auto-calibrate · 🧍 stand-on-line · 🔶 virtual cones
+  const [aiCands, setAiCands] = useState<CalCandidate[] | null>(null);
+  const [aiIdx, setAiIdx] = useState(0);
+  const [calBusy, setCalBusy] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const [stand, setStand] = useState<{ step: 'start' | 'finish'; start?: CalPt } | null>(null);
+  const [standMarks, setStandMarks] = useState<{ start: CalPt; finish: CalPt } | null>(null);
+  const [showCones, setShowCones] = useState(false);
+  const [coneStep, setConeStep] = useState(5);
+  const [coneX, setConeX] = useState<number | null>(null);
+  const coneDrag = useRef(false);
   const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
   const follows = useMemo(() => (track ? cameraFollows(track, steps) : false), [track, steps]);
   const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
@@ -178,7 +191,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const speeds = useMemo(() => (track ? speedSeries(track, follows ? null : scale?.mPerPx ?? null) : []), [track, scale, follows]);
   useEffect(() => {
     const n = notes.find((x) => x.title === '__timing');
-    try { setTiming(n?.body ? { ...EMPTY_TIMING, ...JSON.parse(n.body) } : EMPTY_TIMING); } catch { setTiming(EMPTY_TIMING); }
+    if (!n?.body) return; // nothing saved: keep what's on screen
+    try { setTiming({ ...EMPTY_TIMING, ...JSON.parse(n.body) }); } catch { /* keep */ }
   }, [notes]);
   const saveTiming = (next: Timing) => { setTiming(next); void replaceHidden('__timing', { body: JSON.stringify(next) }).catch((e) => setErr((e as Error).message)); };
 
@@ -220,8 +234,23 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
-  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine };
+  const cones = useMemo(() => {
+    if (!showCones || !calib || !(calib.meters > 0)) return [];
+    const [a, b] = calib.pts;
+    const A = { x: a[0], y: a[1] }, B = { x: b[0], y: b[1] };
+    const perM = xPerMeter(A, B, calib.meters, aspect);
+    const dir = timingRes?.dir ?? (B.x >= A.x ? 'ltr' : 'rtl');
+    const ox = coneX ?? timing.startX ?? A.x;
+    // Cones stand on the ground: the athlete's typical lowest foot level, else the ruler's line.
+    let groundY = Math.max(A.y, B.y);
+    if (track) {
+      const ys = track.frames.flatMap((f) => (f.k ? [Math.max(f.k[27 * 3 + 1] ?? 0, f.k[28 * 3 + 1] ?? 0, f.k[31 * 3 + 1] ?? 0, f.k[32 * 3 + 1] ?? 0)] : [])).filter((y) => y > 0 && y <= 1).sort((p, q) => p - q);
+      if (ys.length > 5) groundY = Math.max(groundY, ys[Math.floor(ys.length * 0.8)]);
+    }
+    return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
+  }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
+  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones });
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -270,6 +299,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime, S.current.follows);
         else if (S.current.calib) drawSteps(ctx, W, H, [], null, S.current.calib, v.currentTime);
         if (S.current.calLine) drawShape(ctx, S.current.calLine, W, H);
+        { const sz = Math.max(14, Math.min(W, H * 1.6) / 40); S.current.cones.forEach((c, i) => drawCone(ctx, c.x * W, c.y * H, i === 0 || c.yd === 0 ? `▶ ${c.label}` : c.label, sz, c.yd === 0)); }
         if (live.current) drawShape(ctx, live.current, W, H);
         // replay voice-over events
         const rp = replay.current;
@@ -314,6 +344,10 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   };
   const finish = (s: Shape) => { live.current = null; setShapes((x) => [...x, s]); log({ type: 'shape', shape: s }); };
   const onDown = (e: React.PointerEvent) => {
+    if (cones.length && tool === 'none' && !calibrating && !counting && !placing) {
+      const p0 = norm(e); const c0 = cones.find((c) => c.yd === 0);
+      if (c0 && Math.abs(c0.x - p0[0]) < 0.03 && Math.abs(c0.y - p0[1]) < 0.12) { coneDrag.current = true; e.currentTarget.setPointerCapture(e.pointerId); return; }
+    }
     if (placing) { const p0 = norm(e); saveTiming({ ...timing, [placing === 'start' ? 'startX' : 'finishX']: +p0[0].toFixed(4) }); setPlacing(null); return; }
     if (tool === 'none' && !calibrating && !counting && zoom.s > 1) { panRef.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); return; }
     if ((tool === 'none' && !calibrating && !counting) || replaying) return;
@@ -340,6 +374,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     live.current = { type: tool, pts: [p, p], color };
   };
   const onMove = (e: React.PointerEvent) => {
+    if (coneDrag.current) { setConeX(+norm(e)[0].toFixed(4)); return; }
     if (panRef.current) { const dx = e.clientX - panRef.current.x, dy = e.clientY - panRef.current.y; panRef.current = { x: e.clientX, y: e.clientY }; setZoom((z) => ({ ...z, x: z.x + dx, y: z.y + dy })); return; }
     const s = live.current;
     if (!s || (tool === 'angle' && !calibrating)) return;
@@ -347,6 +382,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     s.pts = s.type === 'pen' ? [...s.pts, p] : [s.pts[0], p];
   };
   const onUp = () => {
+    if (coneDrag.current) { coneDrag.current = false; return; }
     if (panRef.current) { panRef.current = null; return; }
     const s = live.current;
     if (s && calibrating) {
@@ -365,10 +401,58 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     const line = calLine;
     const [a, b] = line.pts;
     setCalib({ pts: [a, b], meters: m2 }); // shows at once; saved for next time below
-    setCalLine(null); setCalMeters(''); live.current = null;
+    setCalLine(null); setCalMeters(''); live.current = null; setAiCands(null);
+    if (standMarks) {
+      saveTiming({ ...timing, startX: timing.mode === 'flying' ? +standMarks.start.x.toFixed(4) : timing.startX, finishX: +standMarks.finish.x.toFixed(4), meters: m2 });
+      setStandMarks(null);
+    }
     void replaceHidden('__calibration', { shapes: [line], body: String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
   };
-  const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); live.current = null; if (playing) pause(); setCalibrating((c) => !c); };
+  const showCand = (list: CalCandidate[], i: number) => {
+    const c = list[i]; if (!c) return;
+    setAiIdx(i);
+    setCalLine({ type: 'line', pts: [[c.a.x, c.a.y], [c.b.x, c.b.y]], color: '#00E5FF' });
+    setCalMeters(String(+c.meters.toFixed(3)));
+  };
+  const runAiCalib = async () => {
+    const v = vRef.current; if (!v) return;
+    setCalibrating(false); setStand(null); setCalBusy(true); setAiNote(null); setAiCands(null);
+    if (playing) pause();
+    try {
+      const frame = grabFrame(v);
+      const hs = track && heightM ? scaleFrom(track, null, heightM) : null;
+      const heightPerM = hs && track ? 1 / hs.mPerPx / track.h : null;
+      const yd = timing.meters ? timing.meters / YARD : null;
+      const r = await aiCalibrate(frame, { test: video.drill ?? video.title ?? undefined, lines: yd ? `start and finish, ${yd.toFixed(0)} yd apart` : undefined, zoneMeters: timing.meters ?? undefined, heightM, heightPerM });
+      if (!r.candidates.length) { setAiNote(r.note ?? 'The AI found nothing of known length in this frame. Try another frame, stand-on-line, or draw the ruler.'); return; }
+      setAiCands(r.candidates); showCand(r.candidates, 0);
+    } catch (e) { setAiNote((e as Error).message); } finally { setCalBusy(false); }
+  };
+  const hipsNow = (): CalPt | null => {
+    if (!track) return null;
+    const t0 = vRef.current?.currentTime ?? t;
+    // this frame, or the nearest tracked one within ~0.3 s
+    let k: number[] | null = null;
+    for (const d of [0, 1, -1, 2, -2, 3, -3, 5, -5, 8, -8]) { k = poseAt(track, Math.max(0, t0 + d / track.fps)); if (k) break; }
+    if (!k) return null;
+    // Hips (either side will do); else the mid-point of the ankles.
+    const pick = (ids: number[]) => { const v = ids.filter((i) => (k[i * 3 + 2] ?? 0) >= 0.1 && k[i * 3] > 0); return v.length ? { x: v.reduce((s2, i) => s2 + k[i * 3], 0) / v.length, y: v.reduce((s2, i) => s2 + k[i * 3 + 1], 0) / v.length } : null; };
+    return pick([23, 24]) ?? pick([27, 28]);
+  };
+  const markStand = () => {
+    const h = hipsNow();
+    if (!h) { setErr(track ? 'Can’t see the athlete’s hips in this frame. Step to a frame where they stand clearly.' : 'Run pose first: stand-on-line uses the athlete’s hips.'); return; }
+    setErr(null);
+    if (stand?.step === 'start') { setStand({ step: 'finish', start: h }); return; }
+    if (stand?.start) {
+      const l = standOnLine(stand.start, h, timing.meters ?? 0);
+      setStandMarks({ start: stand.start, finish: h });
+      setCalLine({ type: 'line', pts: [[l.a.x, l.a.y], [l.b.x, l.b.y]], color: '#00E5FF' });
+      setCalMeters(timing.meters ? String(timing.meters) : '');
+      setStand(null);
+    }
+  };
+  const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); setAiCands(null); setAiNote(null); setStand(null); setStandMarks(null); live.current = null; if (playing) pause(); setCalibrating((c) => !c); };
 
   // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
   const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep, lab });
@@ -516,6 +600,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
           <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
           <ToolBtn on={calibrating || !!calLine} onClick={startCalib}>{calib ? '📏 Re-calibrate' : '📏 Calibrate'}</ToolBtn>
+          <ToolBtn on={calBusy} onClick={() => void runAiCalib()}>{calBusy ? '✨ Looking…' : '✨ AI calibrate'}</ToolBtn>
+          {calib && <ToolBtn on={showCones} onClick={() => setShowCones((x) => !x)}>🔶 Cones</ToolBtn>}
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
             <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
@@ -559,9 +645,52 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           </div>
           {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
-          {calibrating && <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1.5 rounded-full bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center">📏 Drag a line between two marks you know the distance of (cones, lane lines) · <button type="button" className="text-zinc-400" onClick={() => setCalibrating(false)}>Cancel</button></div>}
+          {calibrating && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center max-w-[95%]">
+              <span>📏 Drag a line between two marks you know the distance of</span>
+              <button type="button" className="px-2 py-0.5 rounded-full bg-[#00E5FF]/20 text-[#7DF3FF]" onClick={() => void runAiCalib()}>✨ Let AI find it</button>
+              <button type="button" className="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300" onClick={() => { setCalibrating(false); setStand({ step: 'start' }); if (playing) pause(); }}>🧍 No cones? Stand-on-line</button>
+              <button type="button" className="text-zinc-400" onClick={() => setCalibrating(false)}>Cancel</button>
+            </div>
+          )}
+          {stand && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-orange-500 text-[11px] font-bold max-w-[95%]">
+              <span>🧍 {stand.step === 'start' ? 'Step 1: go to a frame where the athlete stands still ON THE START spot' : 'Step 2: go to a frame where they stand ON THE FINISH spot'}</span>
+              <button type="button" className="px-2 py-0.5 rounded-full bg-orange-500 text-black" onClick={markStand}>Mark {stand.step}</button>
+              <button type="button" className="text-zinc-400" onClick={() => setStand(null)}>Cancel</button>
+            </div>
+          )}
+          {showCones && cones.length > 0 && !calLine && !calibrating && !stand && (
+            <div className="absolute bottom-2 left-2 z-[4] flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-black/85 border border-orange-500/60 text-[11px] font-bold">
+              🔶 every
+              <select value={coneStep} onChange={(e) => setConeStep(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded px-1">
+                {[1, 2, 5, 10].map((y) => <option key={y} value={y}>{y} yd</option>)}
+              </select>
+              <span className="text-zinc-400 font-normal">drag ▶ to the start</span>
+              <span className="text-zinc-500">· finish at</span>
+              {cones.filter((c) => c.yd > 0).slice(0, 6).map((c) => (
+                <button key={c.yd} type="button" className="px-1.5 rounded bg-orange-500/25 text-orange-200" onClick={() => {
+                  const c0 = cones.find((k) => k.yd === 0);
+                  saveTiming({ ...timing, startX: timing.mode === 'flying' && c0 ? +c0.x.toFixed(4) : timing.startX, finishX: +c.x.toFixed(4), meters: +(c.yd * YARD).toFixed(3) });
+                }}>{c.yd}</button>
+              ))}
+            </div>
+          )}
+          {aiNote && !calLine && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-zinc-600 text-[11px] max-w-[95%]">
+              ✨ {aiNote}
+              <button type="button" className="text-zinc-400" onClick={() => setAiNote(null)}>OK</button>
+            </div>
+          )}
           {calLine && (
-            <form onSubmit={(e) => { e.preventDefault(); saveCalib(); }} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-[#00E5FF] text-[12px] font-bold">
+            <form onSubmit={(e) => { e.preventDefault(); saveCalib(); }} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-[#00E5FF] text-[12px] font-bold max-w-[96%]">
+              {aiCands && aiCands[aiIdx] && (
+                <span className="w-full text-center text-[11px] font-semibold text-[#7DF3FF]">
+                  ✨ AI: {describeCand(aiCands[aiIdx])}
+                  {aiCands.length > 1 && <button type="button" className="ml-2 text-zinc-300 underline" onClick={() => showCand(aiCands, (aiIdx + 1) % aiCands.length)}>Next ({aiIdx + 1}/{aiCands.length}) ›</button>}
+                </span>
+              )}
+              {standMarks && <span className="w-full text-center text-[11px] font-semibold text-orange-300">🧍 Start and finish marked from the hips — enter the real distance between the two spots</span>}
               How long is that line?
               <input autoFocus inputMode="decimal" value={calMeters} onChange={(e) => setCalMeters(e.target.value)} placeholder="e.g. 9.14" className="w-20 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white" />
               <span className="text-zinc-400">m</span>

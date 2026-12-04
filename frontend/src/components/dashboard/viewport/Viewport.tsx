@@ -4,6 +4,7 @@ import { IconDimensions } from '@tabler/icons-react';
 import { VideoLayer } from './VideoLayer';
 import { ControlPanel } from './ControlPanel';
 import { StageBar } from './StageBar';
+import { CalibrateAssist } from './CalibrateAssist';
 import { CalibrationOverlay } from './CalibrationAndMeasurements/CalibrationOverlay';
 import { MeasurementOverlay } from './CalibrationAndMeasurements/MeasurementOverlay';
 import { MeasurementPanel } from './CalibrationAndMeasurements/MeasurementPanel';
@@ -280,6 +281,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
   const { setCompletion, setHasVideo, setStage, stage, setFlowInfo, skipCalRef, startCalRef } = useUI();
   // PROVEN assessment running: every test drives the stage bar itself.
   const flowOn = provenFlow.stage === 'testing';
+  const [cones, setCones] = useState<{ on: boolean; stepYd: number }>({ on: false, stepYd: 5 });
 
   useEffect(() => {
     const has = !!video.videoMeta;
@@ -833,6 +835,32 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
                 existingCalibration={cal.calibration}
                 onCalibrationComplete={() => {}}
                 onCancel={() => {}}
+                cones={cones}
+              />
+            )}
+
+            {stage === 'calibrate' && (
+              <CalibrateAssist
+                videoEl={video.videoElRef.current}
+                videoW={video.videoMeta.width}
+                videoH={video.videoMeta.height}
+                calibration={cal.calibration}
+                setCalibration={cal.completeCalibration}
+                startRuler={() => { video.setPlaying(false); cal.startCalibration(); }}
+                cancelRuler={cal.cancelCalibration}
+                ruling={cal.calibrating}
+                currentFrame={video.currentFrame}
+                getKeypoints={poseEnabled && poseStatus === 'ready' ? getKeypoints : null}
+                poseW={poseFrameW}
+                poseH={poseFrameH}
+                poseReady={poseEnabled && poseStatus === 'ready'}
+                testName={flowOn ? provenFlow.test.name : undefined}
+                lines={flowOn ? `${provenFlow.test.lines[0]} and ${provenFlow.test.lines[1]} yd` : undefined}
+                zoneMeters={flowOn ? provenFlow.zoneMeters : undefined}
+                heightM={provenFlow.heightM ?? initialClip?.heightM ?? null}
+                onSkip={flowOn ? provenFlow.skipCalibration : null}
+                cones={cones}
+                setCones={setCones}
               />
             )}
 
