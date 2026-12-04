@@ -78,7 +78,7 @@ export function Path({ me }: { me: Me }) {
         </Card>
       )}
 
-      <TestMaps tested={A.length ? Object.keys(A[A.length - 1].values) : []} />
+      <TestMaps tested={A.length ? Object.keys(A[A.length - 1].values) : []} latest={A.length ? A[A.length - 1] : null} />
       <GuideCards athleteId={athleteId} />
 
       {/* Timeline */}
@@ -188,7 +188,7 @@ function Changes({ a, b, title }: { a: Growth['assessments'][number]; b: Growth[
 }
 
 /** The PROVEN tests with Coach Jafar's muscle maps: what each test measures and the muscles it works. */
-function TestMaps({ tested }: { tested: string[] }) {
+function TestMaps({ tested, latest }: { tested: string[]; latest: Growth['assessments'][number] | null }) {
   const ids = BATTERY.map((t) => t.id);
   const order = [...ids.filter((id) => tested.includes(id)), ...ids.filter((id) => !tested.includes(id))];
   const [sel, setSel] = useState(order[0]);
@@ -203,7 +203,7 @@ function TestMaps({ tested }: { tested: string[] }) {
           </button>
         ))}
       </div>
-      <TestMapView testId={sel} />
+      <TestMapView testId={sel} data={latest?.values[sel] ?? null} faults={latest?.faults ?? []} />
     </Card>
   );
 }

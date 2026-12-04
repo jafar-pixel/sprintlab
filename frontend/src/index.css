@@ -198,3 +198,5 @@
 @keyframes proven-bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .proven-bar { transform-origin: left; animation: proven-bar-fill 0.9s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .proven-muscle-glow, .proven-pulse-primary, .proven-pulse-secondary, .proven-bar { animation: none; } .proven-muscle-glow { opacity: 0.6; } }
+@keyframes proven-tile-limiter { 0%, 100% { box-shadow: 0 0 2px rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 16px rgba(239,68,68,0.95), inset 0 0 10px rgba(239,68,68,0.45); } }
+.proven-pulse-limiter { animation: proven-tile-limiter 1.2s ease-in-out infinite; }

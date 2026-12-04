@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { sb } from './cloud';
+import { FAULTS as FAULT_MUSCLES } from './faults';
 
 export interface TestMap {
   test_id: string; map_key: string; title: string; image_path: string;
@@ -105,11 +106,58 @@ export function Glowing({ src, alt, className = '', delay = 0 }: { src: string; 
   );
 }
 
+
+// ── live: the athlete's own numbers drive the bars and the muscle tiles ──
+export interface LiveBar { label: string; value: number; detail: string }
+const sc = (v: number | null | undefined, worst: number, best: number) => (v == null || !Number.isFinite(v) ? null : Math.max(0.03, Math.min(1, (v - worst) / (best - worst))));
+const fx = (v: number, d = 2) => v.toFixed(d);
+
+/** Movement-focus bars from what the athlete actually did in this test (coaching norms; 1 = elite). */
+export function liveFocus(testId: string, d: Record<string, number | null | undefined>): LiveBar[] {
+  const g = (k: string) => (d[k] ?? d[`gate_${k}`]) as number | null | undefined;
+  const out: LiveBar[] = [];
+  const push = (label: string, v: number | null, detail: string) => { if (v != null) out.push({ label, value: v, detail }); };
+  if (testId === 'cmj') {
+    push('Power production', sc(d.heightCm, 20, 70), d.heightCm != null ? `${fx(d.heightCm, 1)} cm jump` : '');
+    push('Vertical force', sc(d.concentricMs, 450, 180), d.concentricMs != null ? `${Math.round(d.concentricMs)} ms push-off` : '');
+    push('Stretch-shortening cycle', sc(d.eccentricMs, 900, 350), d.eccentricMs != null ? `${Math.round(d.eccentricMs)} ms down${d.depthCm != null ? ` · ${fx(d.depthCm, 0)} cm deep` : ''}` : '');
+  } else if (testId === 'drop12' || testId === 'hops') {
+    const ct = d.contactMs ?? d.avgContactMs, rsi = d.rsi ?? d.bestRsi, h = d.heightCm ?? d.avgHeightCm;
+    push('Eccentric (landing)', sc(rsi, 0.8, 2.8), rsi != null ? `RSI ${fx(rsi)}` : '');
+    push('Amortization', sc(ct, 350, 140), ct != null ? `${Math.round(ct)} ms on the ground` : '');
+    push('Concentric (takeoff)', sc(h, 15, 55), h != null ? `${fx(h, 1)} cm rebound` : '');
+  } else if (testId === 'broad') {
+    push('Takeoff power', sc(d.distanceM, 1.5, 3.3), d.distanceM != null ? `${fx(d.distanceM)} m` : '');
+    push('Flight', sc(d.flightMs, 300, 650), d.flightMs != null ? `${Math.round(d.flightMs)} ms in the air` : '');
+  } else if (testId === 'start10' || testId === 'fly20') {
+    const s1 = g('split0_10'), s2 = g('split10_20'), s3 = g('split20_30'), s4 = g('split30_40');
+    push('Acceleration (0–10 yd)', sc(s1, 2.2, 1.5), s1 != null ? `${fx(s1)} s` : '');
+    push('Transition (10–20 yd)', sc(s2, 1.5, 0.98), s2 != null ? `${fx(s2)} s` : '');
+    const top = g('topSpeed');
+    push('Max velocity (20–30 yd)', top != null ? sc(top, 6, 11) : sc(s3, 1.4, 0.88), top != null ? `${fx(top)} m/s top speed` : s3 != null ? `${fx(s3)} s` : '');
+    push('Speed maintenance (30–40 yd)', s3 != null && s4 != null ? sc(s4 / s3, 1.15, 0.98) : null, s3 != null && s4 != null ? `${s4 <= s3 ? 'held' : 'lost'} ${fx(Math.abs(s4 - s3))} s` : '');
+  } else if (testId === 'agility5105' || testId === 'accelDecel') {
+    const t = d.totalS ?? d.time;
+    push(testId === 'agility5105' ? 'Change of direction' : 'Acceleration', sc(t, testId === 'agility5105' ? 6.0 : 2.4, testId === 'agility5105' ? 4.2 : 1.6), t != null ? `${fx(t)} s` : '');
+    push('Braking', sc(d.stopDistance ?? d.stopDistanceM, 5, 1.5), d.stopDistance != null || d.stopDistanceM != null ? `stopped in ${fx((d.stopDistance ?? d.stopDistanceM)!, 1)} m` : '');
+  }
+  return out;
+}
+
+/** Muscle groups behind the limiters this athlete hit (fault keys). */
+export function limiterGroups(faults: string[]): Set<string> {
+  const s = new Set<string>();
+  for (const f of faults) for (const [m, r] of FAULT_MUSCLES[f]?.muscles ?? []) if (r <= 2) { const g = groupsFor([m])[0]?.name; if (g) s.add(g); }
+  return s;
+}
+
 /** The test's muscle map: artwork with glowing muscles, the muscle groups it works, phases and demands. */
-export function TestMapView({ testId, compact = false }: { testId: string; compact?: boolean }) {
+export function TestMapView({ testId, compact = false, data, faults }: { testId: string; compact?: boolean; data?: Record<string, number | null | undefined> | null; faults?: string[] }) {
   const m = useTestMap(testId);
   const [big, setBig] = useState(false);
   if (!m) return null;
+  const live = data ? liveFocus(testId, data) : [];
+  const weak = limiterGroups(faults ?? []);
   const groups = [
     ...m.primary_groups.map((g) => ({ g, role: 'primary' as const })),
     ...m.secondary_groups.map((g) => ({ g, role: 'secondary' as const })),
@@ -122,9 +170,10 @@ export function TestMapView({ testId, compact = false }: { testId: string; compa
       {groups.some((x) => x.tile) && (
         <div className="grid gap-1.5 grid-cols-6">
           {groups.filter((x) => x.tile).map(({ g, role, tile }, i) => (
-            <div key={g} className={`rounded-md overflow-hidden border ${role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
+            <div key={g} className={`relative rounded-md overflow-hidden border ${weak.has(g.split(' (')[0]) ? 'border-red-500 proven-pulse-limiter' : role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
               <Glowing src={`${tile}.webp`} alt={g} delay={i * 0.25} />
-              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
+              {weak.has(g.split(' (')[0]) && <span className="absolute top-0.5 left-0.5 right-0.5 text-center text-[8px] font-extrabold tracking-wider bg-red-600/90 text-white rounded-sm">LIMITER</span>}
+              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${weak.has(g.split(' (')[0]) ? 'text-red-300' : role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
             </div>
           ))}
         </div>
@@ -134,7 +183,22 @@ export function TestMapView({ testId, compact = false }: { testId: string; compa
           <span key={p} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${m.focus_phases.includes(p) ? 'border-[#FF7A00]/70 text-[#FFB066] bg-[#FF7A00]/10' : 'border-zinc-800 text-zinc-500'}`}>{p}</span>
         ))}
       </div>
-      {!compact && m.phase_focus.length > 0 && (
+      {live.length > 0 && (
+        <div className="flex flex-col gap-1 rounded-md border border-[#00E5FF]/30 bg-black/40 p-2">
+          <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-[0.16em] text-[#7FF3FF] font-bold"><span className="w-1.5 h-1.5 rounded-full bg-[#00E5FF] animate-pulse" /> Movement focus · this athlete</div>
+          {live.map((f) => (
+            <div key={f.label} className="flex items-center gap-2 text-[10px]">
+              <span className="w-36 shrink-0 text-zinc-200 truncate">{f.label}</span>
+              <span className="flex-1 h-2.5 rounded-full bg-zinc-800 overflow-hidden">
+                <span className={`block h-full rounded-full proven-bar ${f.value >= 0.75 ? 'bg-emerald-400' : f.value >= 0.45 ? 'bg-[#FF7A00]' : 'bg-red-500'}`} style={{ width: `${Math.round(f.value * 100)}%` }} />
+              </span>
+              <span className="w-28 shrink-0 text-right text-zinc-400 truncate">{f.detail}</span>
+            </div>
+          ))}
+          <div className="text-[9px] text-zinc-500">Green = strong · orange = developing · red = limiter. From this test’s measurements against PROVEN coaching standards.</div>
+        </div>
+      )}
+      {!compact && !live.length && m.phase_focus.length > 0 && (
         <div className="flex flex-col gap-1">
           {m.phase_focus.map((f) => (
             <div key={f.label} className="flex items-center gap-2 text-[10px]">

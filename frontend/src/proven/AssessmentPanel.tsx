@@ -15,6 +15,7 @@ import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
 import { TestMapView } from './testMaps';
+import { findingsOf } from './faults';
 import { useState } from 'react';
 import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, useCloud } from './cloud';
 import type { Previous } from './cloud';
@@ -441,7 +442,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
 
-        <TestMapView testId={t.id} compact />
+        <TestMapView testId={t.id} compact data={f.phase === 'report' && f.report ? f.report.data : null} faults={f.phase === 'report' && f.report ? findingsOf(t.id, t.name, f.report).filter((x) => x.hit).map((x) => x.fault) : []} />
 
         {(t.id === 'start10' || t.id === 'fly20') && <GatesPanel />}
 
@@ -741,7 +742,7 @@ function FinalReport({ s }: { s: Session }) {
               <FamilyIcon family={fam} />
               <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
             </span>
-            <TestMapView testId={id} />
+            <TestMapView testId={id} data={r.data} faults={findingsOf(id, testById(id).name, r).filter((x) => x.hit).map((x) => x.fault)} />
             <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
             <Benchmarks testId={id} data={r.data} cohort={s.cohort} />
             {r.splits && r.splits.length > 0 && <SplitsChart splits={r.splits} />}
