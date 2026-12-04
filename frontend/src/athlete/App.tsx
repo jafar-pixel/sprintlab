@@ -138,6 +138,9 @@ function Main({ me }: { me: Me }) {
               {t.id === 'record' ? 'Upload / record' : t.label}
             </button>
           ))}
+          <a href="../" target="_blank" rel="noreferrer" className="h-11 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold text-zinc-400 hover:bg-zinc-900 border border-transparent">
+            <span className="w-5 text-center text-base">⌖</span>SprintLab Pro ↗
+          </a>
         </nav>
         <div className="mt-auto p-4 border-t border-zinc-900 flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-zinc-800 grid place-items-center text-xs font-bold">{me.name.split(' ').map((x) => x[0]).join('').slice(0, 2)}</div>
