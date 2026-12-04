@@ -17,7 +17,7 @@ import { assignVideo, reportCards } from './studio';
 import type { SavedReport } from './studio';
 import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
 import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
-import { duplicateGroups } from './admin';
+import { deleteVideos, duplicateGroups, moveVideos } from './admin';
 
 type Sub = 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
@@ -174,7 +174,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
       {vids && !vids.length && <Card className="text-sm text-zinc-400">No clips linked to {athlete.first_name} yet. Record one, or link clips from your library below.</Card>}
       <div className="grid gap-2 xl:grid-cols-2">
       {(vids ?? []).map((v) => (
-        <VideoRow key={v.id} v={v} report={reports[v.id]} posed={posed.has(v.id)} sharedToMe={v.shared_with_coach_id === me.profileId} onOpen={() => onAnalyze(v)} />
+        <VideoRow key={v.id} v={v} report={reports[v.id]} posed={posed.has(v.id)} sharedToMe={v.shared_with_coach_id === me.profileId} onOpen={() => onAnalyze(v)} athletes={athletes} onChanged={() => void load()} />
       ))}
       </div>
 
@@ -200,24 +200,45 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
   );
 }
 
-function VideoRow({ v, report, posed, sharedToMe, onOpen }: { v: Video; report?: SavedReport; posed: boolean; sharedToMe: boolean; onOpen: () => void }) {
+function VideoRow({ v, report, posed, sharedToMe, onOpen, athletes = [], onChanged }: { v: Video; report?: SavedReport; posed: boolean; sharedToMe: boolean; onOpen: () => void; athletes?: AthleteRow[]; onChanged?: () => void }) {
   const n = report?.report.findings?.length ?? 0;
+  const [manage, setManage] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const act = async (f: () => Promise<void>) => { setErr(null); try { await f(); onChanged?.(); } catch (e) { setErr((e as Error).message); } };
   return (
-    <button type="button" onClick={onOpen} className="text-left">
-      <Card className="flex items-center gap-3 p-2 active:bg-zinc-900">
-        <Clip path={v.storage_path} controls={false} className="w-28 aspect-video rounded shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold truncate">{v.title || drillName(v.drill)}</div>
-          <div className="text-[11px] text-zinc-500">{fmtDate(v.recorded_on ?? v.created_at)}{v.self_recorded ? ' · by athlete' : ''}{sharedToMe ? ' · sent to you' : ''}</div>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {report ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">AI analyzed · {plural(n, 'finding')}</span>
-              : posed ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">Pose measured</span>
-                : <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Not analyzed</span>}
+    <Card className="flex flex-col gap-2 p-2">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={onOpen} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+          <Clip path={v.storage_path} controls={false} className="w-28 aspect-video rounded shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-semibold truncate">{v.title || drillName(v.drill)}</div>
+            <div className="text-[11px] text-zinc-500">{fmtDate(v.recorded_on ?? v.created_at)}{v.self_recorded ? ' · by athlete' : ''}{sharedToMe ? ' · sent to you' : ''}{v.library === 'public' ? ' · Public' : ''}</div>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {report ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">AI analyzed · {plural(n, 'finding')}</span>
+                : posed ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">Pose measured</span>
+                  : <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Not analyzed</span>}
+            </div>
           </div>
+        </button>
+        <div className="flex flex-col gap-1 items-end">
+          <button type="button" onClick={onOpen} className="text-xs text-sky-300 font-semibold">Analyze ›</button>
+          <button type="button" onClick={() => setManage((m) => !m)} className="text-[11px] text-zinc-400 border border-zinc-800 rounded-md px-2 py-0.5">{manage ? 'Close' : 'Manage'}</button>
         </div>
-        <span className="text-xs text-sky-300 font-semibold">Analyze ›</span>
-      </Card>
-    </button>
+      </div>
+      {manage && (
+        <div className="flex flex-wrap gap-1.5 items-center border-t border-zinc-900 pt-2">
+          <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) void act(() => moveVideos([v.id], { athlete_id: id === '__none' ? null : id })); }}
+            className="h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs">
+            <option value="">Move to athlete…</option>
+            <option value="__none">Unlink (coach library)</option>
+            {athletes.filter((a) => a.id !== v.athlete_id).map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+          </select>
+          <Btn kind="ghost" className="h-8 text-xs" onClick={() => void act(() => moveVideos([v.id], { library: v.library === 'public' ? 'private' : 'public' }))}>{v.library === 'public' ? 'Make private' : 'To PROVEN Public'}</Btn>
+          <Btn kind="danger" className="h-8 text-xs ml-auto" onClick={() => { if (prompt('Delete this video and its analysis for good? Type DELETE') === 'DELETE') void act(() => deleteVideos([v])); }}>Delete</Btn>
+          {err && <div className="w-full text-xs text-orange-400">{err}</div>}
+        </div>
+      )}
+    </Card>
   );
 }
 

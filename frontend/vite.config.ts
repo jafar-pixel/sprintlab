@@ -12,6 +12,8 @@ export default defineConfig({
     },
   },
   base: './',
+  // Build stamp shown in the app so it is easy to see which version is running.
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z') },
   // Two apps from one codebase: the Assessment (coach PC) and the athlete phone app at /athlete/.
   build: {
     rollupOptions: {

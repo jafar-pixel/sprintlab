@@ -35,6 +35,9 @@ function Shell({ children, me, right }: { children: React.ReactNode; me?: Me; ri
   );
 }
 
+declare const __BUILD__: string;
+const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
+
 function Main({ me }: { me: Me }) {
   const isAthlete = me.role === 'athlete';
   const [tab, setTab] = useState<Tab>(isAthlete ? 'today' : 'athletes');
@@ -91,7 +94,7 @@ function Main({ me }: { me: Me }) {
       {tab === 'path' && <Path me={me} />}
       {tab === 'ask' && <Ask me={me} />}
       {tab === 'record' && <div className="md:max-w-2xl"><Record me={me} athletes={athletes} preset={preset} onSaved={(v) => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); if (!isAthlete) setStudio(v); }} /></div>}
-      {tab === 'library' && <Library me={me} athletes={athletes} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
+      {tab === 'library' && <Library me={me} athletes={athletes} onAdd={() => setTab('record')} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
       {tab === 'compare' && <div className="md:max-w-4xl"><Compare me={me} seed={seed} /></div>}
       {tab === 'knowledge' && <div className="md:max-w-3xl"><Knowledge me={me} /></div>}
     </>
@@ -116,7 +119,7 @@ function Main({ me }: { me: Me }) {
   if (isAthlete) {
     return (
       <Shell me={me} right={signOutBtn}>
-        <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">{content}</main>
+        <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">{content}<div className="mt-6 text-center text-[9px] text-zinc-700">build {BUILD}</div></main>
         {bottomNav}
         {studioView}
       </Shell>
@@ -146,7 +149,7 @@ function Main({ me }: { me: Me }) {
           <div className="w-8 h-8 rounded-full bg-zinc-800 grid place-items-center text-xs font-bold">{me.name.split(' ').map((x) => x[0]).join('').slice(0, 2)}</div>
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold truncate">{me.name}</div>
-            <div className="text-[10px] text-zinc-500 capitalize">{me.role}</div>
+            <div className="text-[10px] text-zinc-500 capitalize">{me.role} · build {BUILD}</div>
           </div>
           {signOutBtn}
         </div>
