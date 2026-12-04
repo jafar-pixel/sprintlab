@@ -13,6 +13,8 @@ const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
+import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, drawStyled, speedSeries, timingOf } from './labtools';
+import type { Timing, TimingResult, ViewMode } from './labtools';
 import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
 import { anglesOf, drawPose, measure, poseAt, trackClip } from './pose';
@@ -97,8 +99,17 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [notes, setNotes] = useState<VideoNote[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
+  // SprintLab features
+  const [viewMode, setViewMode] = useState<ViewMode>(() => { try { return (localStorage.getItem('proven.viewmode') as ViewMode) || 'video'; } catch { return 'video'; } });
+  const pickMode = (m: ViewMode) => { setViewMode(m); setPoseOn(true); try { localStorage.setItem('proven.viewmode', m); } catch { /* ignore */ } };
+  const [showCoM, setShowCoM] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
+  const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
+  const panRef = useRef<{ x: number; y: number } | null>(null);
+  const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
+  const [placing, setPlacing] = useState<'start' | 'finish' | null>(null);
   // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
-  const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; try { return localStorage.getItem('proven.studio.mode') !== 'studio'; } catch { return true; } });
+  const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
@@ -159,6 +170,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); return null; }
   };
 
+  const timingRes = useMemo(() => (track && (timing.finishX != null) ? timingOf(track, timing) : null), [track, timing]);
+  const speeds = useMemo(() => (track ? speedSeries(track, follows ? null : scale?.mPerPx ?? null) : []), [track, scale, follows]);
+  useEffect(() => {
+    const n = notes.find((x) => x.title === '__timing');
+    try { setTiming(n?.body ? { ...EMPTY_TIMING, ...JSON.parse(n.body) } : EMPTY_TIMING); } catch { setTiming(EMPTY_TIMING); }
+  }, [notes]);
+  const saveTiming = (next: Timing) => { setTiming(next); void replaceHidden('__timing', { body: JSON.stringify(next) }).catch((e) => setErr((e as Error).message)); };
+
   // ── compare (OnForm-style: side by side or overlaid, synced at a chosen frame) ──
   const bRef = useRef<HTMLVideoElement>(null);
   const bCanvas = useRef<HTMLCanvasElement>(null);
@@ -197,8 +216,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
-  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows };
+  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes });
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -212,7 +231,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         const ctx = c.getContext('2d')!;
         ctx.clearRect(0, 0, W, H);
         const { track, poseOn, notes, shapes } = S.current;
-        if (track && poseOn) { const k = poseAt(track, v.currentTime); if (k) drawPose(ctx, k, W, H, track, v.currentTime); }
+        const L = S.current;
+        if (L.showGrid) drawGrid(ctx, W, H);
+        if (track && poseOn) {
+          const k = poseAt(track, v.currentTime);
+          if (k) { if (L.viewMode === 'video' || L.viewMode === 'skeleton') drawPose(ctx, k, W, H, track, v.currentTime); else drawStyled(ctx, k, W, H, L.viewMode); }
+        }
+        if (track && L.showCoM) drawCoM(ctx, track, v.currentTime, W, H);
+        if (L.timing.finishX != null || L.timing.startX != null) drawGates(ctx, L.timing, W, H, L.timingRes);
         const cc = C.current, b = bRef.current;
         if (cc.cmp && b && b.readyState >= 1) {
           if (cc.locked) {
@@ -282,6 +308,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   };
   const finish = (s: Shape) => { live.current = null; setShapes((x) => [...x, s]); log({ type: 'shape', shape: s }); };
   const onDown = (e: React.PointerEvent) => {
+    if (placing) { const p0 = norm(e); saveTiming({ ...timing, [placing === 'start' ? 'startX' : 'finishX']: +p0[0].toFixed(4) }); setPlacing(null); return; }
+    if (tool === 'none' && !calibrating && !counting && zoom.s > 1) { panRef.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); return; }
     if ((tool === 'none' && !calibrating && !counting) || replaying) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (playing) pause();
@@ -306,12 +334,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     live.current = { type: tool, pts: [p, p], color };
   };
   const onMove = (e: React.PointerEvent) => {
+    if (panRef.current) { const dx = e.clientX - panRef.current.x, dy = e.clientY - panRef.current.y; panRef.current = { x: e.clientX, y: e.clientY }; setZoom((z) => ({ ...z, x: z.x + dx, y: z.y + dy })); return; }
     const s = live.current;
     if (!s || (tool === 'angle' && !calibrating)) return;
     const p = norm(e);
     s.pts = s.type === 'pen' ? [...s.pts, p] : [s.pts[0], p];
   };
   const onUp = () => {
+    if (panRef.current) { panRef.current = null; return; }
     const s = live.current;
     if (s && calibrating) {
       live.current = null; setCalibrating(false);
@@ -458,7 +488,16 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         <div className="flex flex-col gap-2 lg:flex-row lg:gap-3 lg:items-start lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
         {/* tools */}
         <Card className="order-last lg:order-first flex flex-wrap items-center gap-1.5 p-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:w-[92px] lg:shrink-0">
-          <ToolBtn on={poseOn && !!track} onClick={() => (track ? togglePose() : void runPose())}>{track ? 'Skeleton' : 'Run pose'}</ToolBtn>
+          {!track ? <ToolBtn on={false} onClick={() => void runPose()}>Run pose</ToolBtn> : (
+            <div className="flex flex-wrap gap-1 lg:flex-col">
+              {VIEW_MODES.map((m) => (
+                <ToolBtn key={m.id} on={poseOn && viewMode === m.id} onClick={() => (poseOn && viewMode === m.id ? togglePose() : pickMode(m.id))}>{m.label}</ToolBtn>
+              ))}
+            </div>
+          )}
+          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
+          <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
+          <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
             <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
@@ -486,7 +525,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         <div className="flex-1 min-w-0 flex flex-col gap-2">
         {/* stage (+ compare) */}
         <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
-        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+          <div className="absolute inset-0" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center center' }}>
           {cmp && cmpMode === 'overlay' && cmpUrl && (
             <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-contain z-[1] pointer-events-none"
               style={{ opacity: ghost, mixBlendMode: 'screen' }} onLoadedMetadata={(e) => { const b = e.currentTarget; if (b.videoWidth) setCmpAspect(b.videoWidth / b.videoHeight); }} />
@@ -496,8 +536,12 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth) setAspect(v.videoWidth / v.videoHeight); setDur(v.duration); }}
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
-          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting ? 'cursor-crosshair touch-none' : ''}`}
+          {track && poseOn && darkStage(viewMode) && <div className="absolute inset-0 z-[1] bg-zinc-950" />}
+          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting || placing ? 'cursor-crosshair touch-none' : zoom.s > 1 ? 'cursor-grab' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
+          </div>
+          {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
+          {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
               👣 Step {steps.length + 1}: go to touchdown, click the
@@ -564,7 +608,13 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           </div>
         </div>
 
+        {track && <Tracks dur={dur} t={t} steps={steps} speeds={speeds} findings={(report?.findings ?? []).flatMap((f) => f.times_s)} timing={timingRes} onJump={jump} unit={scale && !follows ? 'm/s' : 'ht/s'} />}
         <Jog onStep={(n) => step(n)} disabled={!!replaying} />
+        <div className="grid grid-cols-5 gap-1 text-center font-mono">
+          {[['FRAME', `${Math.round(t * fps)} / ${Math.max(0, Math.round(dur * fps) - 1)}`], ['TIMECODE', fmtT(t)], ['DURATION', fmtT(dur)], ['FPS', String(fps)], ['Δ/FRAME', `${(1 / fps).toFixed(4)}s`]].map(([l, v]) => (
+            <div key={l}><div className="text-[9px] tracking-widest text-zinc-500">{l}</div><div className="text-[11px] text-sky-300">{v}</div></div>
+          ))}
+        </div>
         {/* transport */}
         <div className="flex items-center gap-1.5 flex-wrap justify-center">
           <Btn kind="ghost" className="h-10 px-3" onClick={() => step(-1)} disabled={!!replaying}>‹ 1f</Btn>
@@ -622,6 +672,36 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                   })}
                 </div>
                 {!heightM && <div className="text-[11px] text-zinc-500 mt-2">Speed needs the athlete’s height — link the clip to an athlete with a height on file.</div>}
+              </Card>
+              <Card className="flex flex-col gap-2">
+                <div className="flex items-center gap-2"><Label>Sprint timing</Label>
+                  {timingRes?.time != null && <span className="ml-auto text-lg font-extrabold text-emerald-300">{timingRes.time.toFixed(2)} s{timingRes.speed != null ? <span className="text-xs text-zinc-400 font-semibold"> · {timingRes.speed} m/s</span> : null}</span>}
+                </div>
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  <Segmented value={timing.mode} onChange={(m) => saveTiming({ ...timing, mode: m })} options={[{ id: 'static', label: 'Static start' }, { id: 'flying', label: 'Flying start' }]} />
+                  <Segmented value={timing.dir} onChange={(d) => saveTiming({ ...timing, dir: d })} options={[{ id: 'auto', label: `Auto${timingRes ? ` (${timingRes.dir.toUpperCase()})` : ''}` }, { id: 'ltr', label: '→ LTR' }, { id: 'rtl', label: '← RTL' }]} />
+                </div>
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  {timing.mode === 'flying' && <ToolBtn on={placing === 'start'} onClick={() => setPlacing(placing === 'start' ? null : 'start')}>{timing.startX != null ? 'Move start line' : 'Set start line'}</ToolBtn>}
+                  <ToolBtn on={placing === 'finish'} onClick={() => setPlacing(placing === 'finish' ? null : 'finish')}>{timing.finishX != null ? 'Move finish line' : 'Set finish line'}</ToolBtn>
+                  <label className="flex items-center gap-1 text-[11px] text-zinc-400">Distance
+                    <input inputMode="decimal" value={timing.meters ?? ''} onChange={(e) => saveTiming({ ...timing, meters: Number(e.target.value.replace(',', '.')) || null })} placeholder="m" className="w-16 h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs text-zinc-100" /> m
+                  </label>
+                  {timing.mode === 'static' && (
+                    <label className="flex items-center gap-1 text-[11px] text-zinc-400">Reaction
+                      <input inputMode="decimal" value={timing.reaction || ''} onChange={(e) => saveTiming({ ...timing, reaction: Number(e.target.value.replace(',', '.')) || 0 })} placeholder="0.150" className="w-16 h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs text-zinc-100" /> s
+                    </label>
+                  )}
+                  {(timing.startX != null || timing.finishX != null) && <ToolBtn on={false} onClick={() => saveTiming({ ...EMPTY_TIMING, mode: timing.mode, dir: timing.dir })}>Clear lines</ToolBtn>}
+                </div>
+                {timingRes && (
+                  <div className="text-[11px] text-zinc-400">
+                    {timing.mode === 'static' ? 'First movement' : 'Start line'} {timingRes.start != null ? `${timingRes.start.toFixed(3)} s` : '—'} · finish {timingRes.finish != null ? `${timingRes.finish.toFixed(3)} s` : 'not crossed'}
+                    {timingRes.start != null && <button type="button" className="ml-1 text-sky-300" onClick={() => jump(timingRes.start!)}>▶</button>}
+                    {timingRes.finish != null && <button type="button" className="ml-1 text-sky-300" onClick={() => jump(timingRes.finish!)}>▶</button>}
+                  </div>
+                )}
+                <div className="text-[10px] text-zinc-500">Timed from the centre of mass crossing the lines (camera still, side view). Static: from first movement to the finish line. Flying: from start line to finish line.</div>
               </Card>
               {stride && (
                 <Card className="flex flex-col gap-2 border-proven/30">
@@ -914,3 +994,40 @@ function tag(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string
   ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
 }
 
+
+/** SprintLab timeline tracks: GC = ground contacts (L/R), EV = events, SPD = centre-of-mass speed. */
+function Tracks({ dur, t, steps, speeds, findings, timing, onJump, unit }: { dur: number; t: number; steps: Step[]; speeds: { t: number; v: number | null }[]; findings: number[]; timing: TimingResult | null; onJump: (t: number) => void; unit: string }) {
+  if (!dur) return null;
+  const X = (x: number) => (100 * x) / dur;
+  const vmax = Math.max(0.01, ...speeds.map((s) => s.v ?? 0));
+  const pts = speeds.filter((s) => s.v != null).map((s) => `${X(s.t)},${30 - (28 * s.v!) / vmax}`).join(' ');
+  const row = 'relative h-5 border-b border-zinc-900';
+  return (
+    <div className="rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden select-none"
+      onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onJump(((e.clientX - r.left - 36) / (r.width - 36)) * dur); }}>
+      <div className="grid grid-cols-[36px_1fr]">
+        <div className="text-[9px] text-zinc-500 font-mono flex flex-col">
+          <span className="h-5 leading-5 pl-1.5 border-b border-zinc-900">GC</span><span className="h-5 leading-5 pl-1.5 border-b border-zinc-900">EV</span><span className="h-8 leading-8 pl-1.5">SPD</span>
+        </div>
+        <div className="relative">
+          <div className={row}>
+            {steps.map((s, i) => (
+              <span key={i} className="absolute top-1 h-3 rounded-sm" title={`${s.side} ${s.contactMs ?? '?'} ms`}
+                style={{ left: `${X(s.t)}%`, width: `${Math.max(0.4, X((s.contactMs ?? 100) / 1000))}%`, background: s.side === 'L' ? '#FF7A00' : '#2D9BFF' }} />
+            ))}
+          </div>
+          <div className={row}>
+            {findings.map((x, i) => <span key={`f${i}`} className="absolute top-1.5 w-2 h-2 rotate-45 bg-red-500" style={{ left: `calc(${X(x)}% - 4px)` }} />)}
+            {timing?.start != null && <span className="absolute top-0 h-5 w-0.5 bg-emerald-400" style={{ left: `${X(timing.start)}%` }} />}
+            {timing?.finish != null && <span className="absolute top-0 h-5 w-0.5 bg-red-400" style={{ left: `${X(timing.finish)}%` }} />}
+          </div>
+          <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="block w-full h-8">
+            {pts && <polyline points={pts} fill="none" stroke="#00E5FF" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />}
+          </svg>
+          <span className="absolute right-1 bottom-0.5 text-[9px] text-zinc-500 font-mono">max {vmax.toFixed(2)} {unit}</span>
+          <span className="absolute top-0 bottom-0 w-px bg-sky-400" style={{ left: `${X(t)}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
