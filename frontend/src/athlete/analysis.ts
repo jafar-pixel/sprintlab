@@ -6,7 +6,7 @@
 import { anglesOf, footStrikes } from './pose';
 import type { PoseTrack } from './pose';
 
-export interface Step { t: number; side: 'L' | 'R'; contactMs: number | null; footAheadPct: number | null; kneeAtStrike: number | null }
+export interface Step { t: number; side: 'L' | 'R'; contactMs: number | null; footAheadPct: number | null; kneeAtStrike: number | null; x: number | null; y: number | null; manual?: boolean }
 export interface Finding {
   key: string;                 // PROVEN fault key
   name: string;
@@ -67,7 +67,8 @@ export function stepsOf(tr: PoseTrack): Step[] {
       const c = (v1[0] * v2[0] + v1[1] * v2[1]) / (Math.hypot(...v1) * Math.hypot(...v2));
       kneeAtStrike = Math.round(180 - (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI);
     }
-    out.push({ t, side, contactMs, footAheadPct, kneeAtStrike });
+    const fp = footAt(k, side);
+    out.push({ t, side, contactMs, footAheadPct, kneeAtStrike, x: fp?.x ?? null, y: fp?.y ?? null });
   }
   return out;
 }
@@ -144,4 +145,77 @@ export function analyzeClip(tr: PoseTrack, m: Record<string, number>): ClipAnaly
     });
   }
   return { steps, findings, numbers, direction: dir };
+}
+
+
+// ── steps & stride ────────────────────────────────────────────────────────
+/** Foot position on the ground (between ankle, heel and toe) for one side, normalized 0..1. */
+export function footAt(k: number[] | null | undefined, side: 'L' | 'R'): { x: number; y: number } | null {
+  if (!k) return null;
+  const ids = side === 'L' ? [27, 29, 31] : [28, 30, 32];
+  const ok = ids.filter((i) => k[i * 3 + 2] > 0.3);
+  if (!ok.length) return null;
+  return { x: ok.reduce((a, i) => a + k[i * 3], 0) / ok.length, y: Math.max(...ok.map((i) => k[i * 3 + 1])) };
+}
+
+/** A touchdown the coach added by hand at a frame (foot position from the pose at that frame). */
+export function manualStep(tr: PoseTrack, t: number, side: 'L' | 'R'): Step {
+  const i = Math.min(tr.frames.length - 1, Math.max(0, Math.round(t * tr.fps)));
+  const fp = footAt(tr.frames[i]?.k, side);
+  return { t: +t.toFixed(3), side, contactMs: null, footAheadPct: null, kneeAtStrike: null, x: fp?.x ?? null, y: fp?.y ?? null, manual: true };
+}
+
+/** Auto steps, minus the ones the coach removed, plus the ones they added — in time order. */
+export function mergeSteps(auto: Step[], added: Step[], removed: number[]): Step[] {
+  const keep = auto.filter((s) => !removed.some((r) => Math.abs(r - s.t) < 0.02));
+  return [...keep, ...added].sort((a, b) => a.t - b.t);
+}
+
+/** Metres per pixel: from a calibration line (known distance), else from the athlete's height. */
+export interface Scale { mPerPx: number; source: 'calibration' | 'height' }
+export function scaleFrom(tr: PoseTrack, cal: { pts: [[number, number], [number, number]]; meters: number } | null, heightM: number | null): Scale | null {
+  if (cal && cal.meters > 0) {
+    const px = Math.hypot((cal.pts[1][0] - cal.pts[0][0]) * tr.w, (cal.pts[1][1] - cal.pts[0][1]) * tr.h);
+    if (px > 5) return { mPerPx: cal.meters / px, source: 'calibration' };
+  }
+  const H = bodyH(tr);
+  if (heightM && Number.isFinite(H) && H > 0.05) return { mPerPx: heightM / (H * tr.h * 1.07), source: 'height' };
+  return null;
+}
+
+export interface StrideRow { i: number; t: number; side: 'L' | 'R'; stepM: number | null; strideM: number | null; stepS: number | null; manual?: boolean }
+export interface StrideSummary {
+  rows: StrideRow[]; count: number; left: number; right: number;
+  stepM: number | null; strideM: number | null; strideL: number | null; strideR: number | null;
+  stepRateHz: number | null; speedMs: number | null; scale: Scale | null;
+}
+
+const avg = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const r2 = (x: number | null) => (x == null ? null : Math.round(x * 100) / 100);
+
+/** Step length (foot to next foot), stride length (same foot to same foot), step rate and speed. */
+export function strideOf(tr: PoseTrack, steps: Step[], scale: Scale | null): StrideSummary {
+  const dist = (a: Step, b: Step) => (scale && a.x != null && b.x != null ? Math.abs(b.x - a.x) * tr.w * scale.mPerPx : null);
+  const rows: StrideRow[] = steps.map((s, i) => {
+    const prev = steps[i - 1];
+    let same: Step | undefined;
+    for (let j = i - 1; j >= 0; j--) if (steps[j].side === s.side) { same = steps[j]; break; }
+    return {
+      i: i + 1, t: s.t, side: s.side, manual: s.manual,
+      stepM: prev ? r2(dist(prev, s)) : null,
+      strideM: same ? r2(dist(same, s)) : null,
+      stepS: prev ? r2(s.t - prev.t) : null,
+    };
+  });
+  const gaps = rows.map((r) => r.stepS).filter((x): x is number => x != null && x > 0);
+  const stepRateHz = gaps.length ? r2(1 / (gaps.reduce((a, b) => a + b, 0) / gaps.length)) : null;
+  const stepM = r2(avg(rows.map((r) => r.stepM)));
+  return {
+    rows, count: steps.length,
+    left: steps.filter((s) => s.side === 'L').length, right: steps.filter((s) => s.side === 'R').length,
+    stepM, strideM: r2(avg(rows.map((r) => r.strideM))),
+    strideL: r2(avg(rows.filter((r) => r.side === 'L').map((r) => r.strideM))),
+    strideR: r2(avg(rows.filter((r) => r.side === 'R').map((r) => r.strideM))),
+    stepRateHz, speedMs: stepM != null && stepRateHz != null ? r2(stepM * stepRateHz) : null, scale,
+  };
 }

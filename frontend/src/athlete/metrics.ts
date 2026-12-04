@@ -23,6 +23,11 @@ const FIXED: Record<string, MetricInfo> = {
   foot_ahead_pct: { label: 'Foot ahead of hip', unit: '% ht', better: 'lower', order: 18 },
   trunk_sway_deg: { label: 'Trunk sway', unit: '°', better: 'lower', order: 19 },
   rhythm_cv_pct: { label: 'Rhythm variation', unit: '%', better: 'lower', order: 20 },
+  step_length_m: { label: 'Step length', unit: 'm', better: null, order: 21 },
+  stride_length_m: { label: 'Stride length', unit: 'm', better: null, order: 22 },
+  stride_left_m: { label: 'Stride left', unit: 'm', better: null, order: 23 },
+  stride_right_m: { label: 'Stride right', unit: 'm', better: null, order: 24 },
+  speed_from_steps_ms: { label: 'Speed (step × rate)', unit: 'm/s', better: 'higher', order: 25 },
   duration_s: { label: 'Clip length', unit: 's', better: null, order: 90 },
   tracked_pct: { label: 'Athlete tracked', unit: '%', better: null, order: 91 },
 };

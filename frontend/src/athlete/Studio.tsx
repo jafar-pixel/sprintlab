@@ -8,8 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 import type { AthleteRow, Me, Video } from './api';
-import { analyzeClip } from './analysis';
-import type { Finding } from './analysis';
+import { analyzeClip, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
+import type { Finding, Step, StrideSummary } from './analysis';
 import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
 import { anglesOf, drawPose, measure, poseAt, trackClip } from './pose';
@@ -56,7 +56,27 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   useEffect(() => { void heightFor(athleteId).then(setHeightM); }, [athleteId]);
   const m = useMemo(() => (track ? measure(track, heightM) : null), [track, heightM]);
   const ca = useMemo(() => (track && m ? analyzeClip(track, m) : null), [track, m]);
-  const allNumbers = useMemo(() => ({ ...(m ?? {}), ...(ca?.numbers ?? {}) }), [m, ca]);
+  // steps & stride: auto touchdowns + coach edits, scaled by a calibration line or the athlete's height
+  const [calib, setCalib] = useState<{ pts: [[number, number], [number, number]]; meters: number } | null>(null);
+  const [stepEdits, setStepEdits] = useState<{ added: { t: number; side: 'L' | 'R' }[]; removed: number[] }>({ added: [], removed: [] });
+  const [showSteps, setShowSteps] = useState(true);
+  const [calibrating, setCalibrating] = useState(false);
+  const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side)), stepEdits.removed) : []), [track, ca, stepEdits]);
+  const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
+  const stride = useMemo(() => (track ? strideOf(track, steps, scale) : null), [track, steps, scale]);
+  const allNumbers = useMemo(() => {
+    const out: Record<string, number> = { ...(m ?? {}), ...(ca?.numbers ?? {}) };
+    if (stride && stride.count) {
+      out.steps = stride.count;
+      if (stride.stepRateHz != null) out.step_rate_hz = stride.stepRateHz;
+      if (stride.stepM != null) out.step_length_m = stride.stepM;
+      if (stride.strideM != null) out.stride_length_m = stride.strideM;
+      if (stride.strideL != null) out.stride_left_m = stride.strideL;
+      if (stride.strideR != null) out.stride_right_m = stride.strideR;
+      if (stride.speedMs != null) out.speed_from_steps_ms = stride.speedMs;
+    }
+    return out;
+  }, [m, ca, stride]);
   const angles = useMemo(() => (track ? anglesOf(track) : []), [track]);
 
   // drawing
@@ -69,6 +89,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [notes, setNotes] = useState<VideoNote[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
+  const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
   const [recording, setRecording] = useState(false);
   const [replaying, setReplaying] = useState<string | null>(null);
@@ -92,6 +113,27 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     void loadSide();
     return () => { live2 = false; };
   }, [video.id, video.storage_path, loadSide]);
+
+  useEffect(() => {
+    const c = notes.find((n) => n.title === '__calibration');
+    const line = c?.shapes?.[0];
+    setCalib(c && line && line.pts.length >= 2 ? { pts: [line.pts[0], line.pts[line.pts.length - 1]], meters: Number(c.body) || 0 } : null);
+    const st = notes.find((n) => n.title === '__steps');
+    try { setStepEdits(st?.body ? JSON.parse(st.body) : { added: [], removed: [] }); } catch { setStepEdits({ added: [], removed: [] }); }
+  }, [notes]);
+  const replaceHidden = async (title: string, row: Partial<VideoNote>) => {
+    for (const n of notes.filter((x) => x.title === title)) { try { await deleteNote(n); } catch { /* not ours */ } }
+    await saveNote({ video_id: video.id, kind: 'note', title, visible_to_athlete: true, ...row });
+    await loadSide();
+  };
+  const saveSteps = async (next: { added: { t: number; side: 'L' | 'R' }[]; removed: number[] }) => {
+    setStepEdits(next);
+    try { await replaceHidden('__steps', { body: JSON.stringify(next) }); } catch (e) { setErr((e as Error).message); }
+  };
+  const addStep = (side: 'L' | 'R') => { const tt = +(vRef.current?.currentTime ?? t).toFixed(3); void saveSteps({ ...stepEdits, added: [...stepEdits.added.filter((a) => Math.abs(a.t - tt) > 0.02), { t: tt, side }] }); };
+  const removeStep = (st: { t: number; manual?: boolean }) => void saveSteps(st.manual
+    ? { ...stepEdits, added: stepEdits.added.filter((a) => Math.abs(a.t - st.t) > 0.02) }
+    : { ...stepEdits, removed: [...stepEdits.removed, st.t] });
 
   const runPose = async () => {
     if (!url) return;
@@ -138,8 +180,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
-  const S = useRef({ track, poseOn, notes, shapes });
-  S.current = { track, poseOn, notes, shapes };
+  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib });
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -178,6 +220,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           if (n.kind === 'drawing' && n.shapes && n.t_start != null && v.currentTime >= Number(n.t_start) - 0.02 && v.currentTime <= Number(n.t_start) + 0.6) n.shapes.forEach((s) => drawShape(ctx, s, W, H));
         }
         shapes.forEach((s) => drawShape(ctx, s, W, H));
+        if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime);
         if (live.current) drawShape(ctx, live.current, W, H);
         // replay voice-over events
         const rp = replay.current;
@@ -222,10 +265,11 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   };
   const finish = (s: Shape) => { live.current = null; setShapes((x) => [...x, s]); log({ type: 'shape', shape: s }); };
   const onDown = (e: React.PointerEvent) => {
-    if (tool === 'none' || replaying) return;
+    if ((tool === 'none' && !calibrating) || replaying) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (playing) pause();
     const p = norm(e);
+    if (calibrating) { live.current = { type: 'line', pts: [p, p], color: '#00E5FF' }; return; }
     if (tool === 'angle') {
       const cur = live.current?.type === 'angle' ? live.current : { type: 'angle' as const, pts: [] as [number, number][], color };
       cur.pts = [...cur.pts, p];
@@ -236,16 +280,25 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   };
   const onMove = (e: React.PointerEvent) => {
     const s = live.current;
-    if (!s || tool === 'angle') return;
+    if (!s || (tool === 'angle' && !calibrating)) return;
     const p = norm(e);
     s.pts = s.type === 'pen' ? [...s.pts, p] : [s.pts[0], p];
   };
-  const onUp = () => { const s = live.current; if (s && s.type !== 'angle') finish(s); };
+  const onUp = () => {
+    const s = live.current;
+    if (s && calibrating) {
+      live.current = null; setCalibrating(false);
+      const m2 = Number((prompt('How many metres is the line you drew? (e.g. 5 for cones 5 m apart)') ?? '').replace(',', '.'));
+      if (m2 > 0) void replaceHidden('__calibration', { shapes: [s], body: String(m2) }).catch((e) => setErr((e as Error).message));
+      return;
+    }
+    if (s && s.type !== 'angle') finish(s);
+  };
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
 
   // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
-  const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying });
-  K.current = { play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying };
+  const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep });
+  K.current = { play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -257,6 +310,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         ArrowLeft: () => k.step(e.shiftKey ? -10 : -1), ArrowRight: () => k.step(e.shiftKey ? 10 : 1),
         '1': () => k.setSpeed(0.1), '2': () => k.setSpeed(0.25), '3': () => k.setSpeed(0.5), '4': () => k.setSpeed(1),
         p: () => k.togglePose(), d: () => k.setTool('pen'), l: () => k.setTool('line'), r: () => k.setTool('arrow'),
+        '[': () => k.addStep('L'), ']': () => k.addStep('R'),
         c: () => k.setTool('circle'), a: () => k.setTool('angle'), z: () => setShapes((s) => s.slice(0, -1)), Escape: () => { k.setTool('none'); live.current = null; },
       };
       const f = map[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -323,8 +377,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
       if (!tr) tr = (await runPose()) ?? null;
       const mm = tr ? measure(tr, heightM) : {};
       const cc = tr ? analyzeClip(tr, mm) : null;
-      const textNotes = notes.filter((n) => n.kind === 'note' && n.body).map((n) => `${fmtT(Number(n.t_start ?? 0))} ${n.body}`).join('\n');
-      const out = await runReport({ videoId: video.id, measurements: { ...mm, ...(cc?.numbers ?? {}) }, findings: cc?.findings ?? [], steps: cc?.steps ?? [], notes: textNotes || undefined, focus: focus || undefined });
+      const textNotes = visibleNotes.filter((n) => n.kind === 'note' && n.body).map((n) => `${fmtT(Number(n.t_start ?? 0))} ${n.body}`).join('\n');
+      const out = await runReport({ videoId: video.id, measurements: { ...mm, ...(cc?.numbers ?? {}), ...(tr === track ? allNumbers : {}) }, findings: cc?.findings ?? [], steps: tr === track && steps.length ? steps : cc?.steps ?? [], notes: textNotes || undefined, focus: focus || undefined });
       setReport(out.report);
       void loadSide();
     } catch (e) { setErr((e as Error).message); } finally { setAiBusy(false); }
@@ -414,7 +468,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth) setAspect(v.videoWidth / v.videoHeight); setDur(v.duration); }}
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
-          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' ? 'cursor-crosshair touch-none' : ''}`}
+          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating ? 'cursor-crosshair touch-none' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">● REC voice-over</div>}
           {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">▶ Playing voice-over</div>}
@@ -495,14 +549,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           </Card>
         )}
         {err && <div className="text-xs text-orange-400">{err}</div>}
-        <div className="hidden lg:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · Esc stop drawing</div>
+        <div className="hidden lg:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · [ ] mark left/right foot · Esc stop drawing</div>
         </div>
         </div>
         <div className="flex flex-col gap-2 lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
 
         <Segmented value={panel} onChange={setPanel} options={[
           { id: 'measure', label: 'Measure' }, { id: 'findings', label: `Findings${ca?.findings.length ? ` ${ca.findings.length}` : ''}` },
-          { id: 'ai', label: 'AI analysis' }, { id: 'notes', label: `Notes${notes.length ? ` ${notes.length}` : ''}` },
+          { id: 'ai', label: 'AI analysis' }, { id: 'notes', label: `Notes${visibleNotes.length ? ` ${visibleNotes.length}` : ''}` },
         ]} />
 
         {panel === 'measure' && (
@@ -528,21 +582,52 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                 </div>
                 {!heightM && <div className="text-[11px] text-zinc-500 mt-2">Speed needs the athlete’s height — link the clip to an athlete with a height on file.</div>}
               </Card>
-              {!!ca?.steps.length && (
+              {stride && (
+                <Card className="flex flex-col gap-2 border-proven/30">
+                  <div className="flex items-center gap-2">
+                    <Label>Steps & stride</Label>
+                    <label className="ml-auto flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={showSteps} onChange={(e) => setShowSteps(e.target.checked)} className="accent-[#2D7BFF]" /> on video</label>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Big label="Steps" value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
+                    <Big label="Step length" value={stride.stepM != null ? `${stride.stepM} m` : '—'} sub="foot to next foot" />
+                    <Big label="Stride length" value={stride.strideM != null ? `${stride.strideM} m` : '—'} sub={stride.strideL != null || stride.strideR != null ? `L ${stride.strideL ?? '—'} · R ${stride.strideR ?? '—'}` : 'same foot to same foot'} />
+                    <Big label="Step rate" value={stride.stepRateHz != null ? `${stride.stepRateHz}/s` : '—'} sub={stride.stepRateHz != null ? `${Math.round(stride.stepRateHz * 60)} steps/min` : ''} />
+                    <Big label="Speed (step × rate)" value={stride.speedMs != null ? `${stride.speedMs} m/s` : '—'} sub={stride.speedMs != null ? `${(stride.speedMs * 2.23694).toFixed(1)} mph` : ''} />
+                    <Big label="Scale" value={stride.scale ? (stride.scale.source === 'calibration' ? 'Calibrated' : 'Height') : 'None'} sub={stride.scale?.source === 'calibration' && calib ? `${calib.meters} m line` : stride.scale ? 'estimate — calibrate for accuracy' : 'calibrate to get metres'} />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <ToolBtn on={calibrating} onClick={() => { setTool('none'); setCalibrating((c) => !c); }}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
+                    {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
+                    <span className="w-px h-6 bg-zinc-800" />
+                    <ToolBtn on={false} onClick={() => addStep('L')}>+ Left foot down here</ToolBtn>
+                    <ToolBtn on={false} onClick={() => addStep('R')}>+ Right foot down here</ToolBtn>
+                  </div>
+                  <div className="text-[10px] text-zinc-500">Calibrate by dragging a line between two marks a known distance apart on the ground (cones, lane lines), in line with the run. Camera must stay still. Keys: [ left foot · ] right foot.</div>
+                </Card>
+              )}
+              {!!steps.length && (
                 <Card className="p-0 overflow-hidden">
                   <div className="px-3 pt-3"><Label>Steps — tap to go to the frame</Label></div>
                   <table className="w-full text-xs mt-2">
-                    <thead className="text-zinc-500"><tr><th className="text-left px-3 py-1">Time</th><th>Foot</th><th>Contact</th><th>Foot ahead</th><th>Knee @ touch</th></tr></thead>
+                    <thead className="text-zinc-500"><tr><th className="text-left px-3 py-1">#</th><th>Time</th><th>Foot</th><th>Step</th><th>Stride</th><th>Contact</th><th>Foot ahead</th><th>Knee</th><th /></tr></thead>
                     <tbody>
-                      {ca.steps.map((s, i) => (
-                        <tr key={i} onClick={() => jump(s.t)} className="border-t border-zinc-900 active:bg-zinc-900 cursor-pointer text-center">
-                          <td className="text-left px-3 py-1.5 font-mono text-sky-300">{fmtT(s.t)}</td>
-                          <td className={s.side === 'L' ? 'text-orange-400' : 'text-sky-400'}>{s.side}</td>
-                          <td>{s.contactMs != null ? `${s.contactMs} ms` : '—'}</td>
-                          <td>{s.footAheadPct != null ? `${s.footAheadPct}%` : '—'}</td>
-                          <td>{s.kneeAtStrike != null ? `${s.kneeAtStrike}°` : '—'}</td>
-                        </tr>
-                      ))}
+                      {steps.map((s, i) => {
+                        const row = stride?.rows[i];
+                        return (
+                          <tr key={`${s.t}-${s.side}`} onClick={() => jump(s.t)} className={`border-t border-zinc-900 active:bg-zinc-900 cursor-pointer text-center ${Math.abs(t - s.t) < 0.05 ? 'bg-proven/15' : ''}`}>
+                            <td className="text-left px-3 py-1.5 font-bold">{i + 1}{s.manual ? <span className="text-[9px] text-zinc-500"> ✎</span> : null}</td>
+                            <td className="font-mono text-sky-300">{fmtT(s.t)}</td>
+                            <td className={s.side === 'L' ? 'text-orange-400' : 'text-sky-400'}>{s.side}</td>
+                            <td>{row?.stepM != null ? `${row.stepM} m` : '—'}</td>
+                            <td>{row?.strideM != null ? `${row.strideM} m` : '—'}</td>
+                            <td>{s.contactMs != null ? `${s.contactMs} ms` : '—'}</td>
+                            <td>{s.footAheadPct != null ? `${s.footAheadPct}%` : '—'}</td>
+                            <td>{s.kneeAtStrike != null ? `${s.kneeAtStrike}°` : '—'}</td>
+                            <td><button type="button" title="Not a step — remove" onClick={(e) => { e.stopPropagation(); removeStep(s); }} className="px-2 text-zinc-500 hover:text-orange-400">✕</button></td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                   <div className="px-3 py-2 text-[10px] text-zinc-500">Phone estimates at {track.fps} fps. Film side-on, phone still, whole body in frame for best numbers.</div>
@@ -585,8 +670,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         {panel === 'notes' && (
           <div className="flex flex-col gap-2">
             {isCoach && <AddNote onAdd={async (body) => { await saveNote({ video_id: video.id, kind: 'note', t_start: +t.toFixed(3), body }); await loadSide(); }} at={fmtT(t)} />}
-            {!notes.length && <Card className="text-sm text-zinc-400">No notes yet. Draw and “Save drawing”, record a voice-over, or add a note at the current frame.</Card>}
-            {notes.map((n) => (
+            {!visibleNotes.length && <Card className="text-sm text-zinc-400">No notes yet. Draw and “Save drawing”, record a voice-over, or add a note at the current frame.</Card>}
+            {visibleNotes.map((n) => (
               <Card key={n.id} className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold truncate">{n.kind === 'voiceover' ? '🎙 ' : n.kind === 'drawing' ? '✎ ' : '• '}{n.title || n.body || 'Note'}</div>
@@ -729,4 +814,55 @@ function Jog({ onStep, disabled }: { onStep: (n: number) => void; disabled?: boo
       <div className="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-semibold text-zinc-500 pointer-events-none"><span>‹ drag</span><span>frames ›</span></div>
     </div>
   );
+}
+
+function Big({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-lg bg-zinc-900 px-2.5 py-2">
+      <div className="text-[10px] text-zinc-500 truncate">{label}</div>
+      <div className="text-lg font-extrabold leading-tight">{value}</div>
+      {sub && <div className="text-[10px] text-zinc-500 truncate">{sub}</div>}
+    </div>
+  );
+}
+
+/** Footprints at every touchdown (numbered, orange = left, blue = right), step lengths between them, and the calibration line. */
+function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: Step[], stride: StrideSummary | null, calib: { pts: [[number, number], [number, number]]; meters: number } | null, now: number) {
+  const fs = Math.max(11, Math.min(W, H * 1.6) / 55);
+  ctx.save();
+  if (calib && calib.meters > 0) {
+    const [a, b] = calib.pts;
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(a[0] * W, a[1] * H); ctx.lineTo(b[0] * W, b[1] * H); ctx.stroke(); ctx.setLineDash([]);
+    tag(ctx, ((a[0] + b[0]) / 2) * W, ((a[1] + b[1]) / 2) * H - fs * 1.3, `${calib.meters} m`, '#00E5FF', fs);
+  }
+  const pts = steps.filter((s) => s.x != null && s.y != null);
+  pts.forEach((s, i) => {
+    const x = s.x! * W, y = s.y! * H, col = s.side === 'L' ? '#FF7A00' : '#2D9BFF';
+    const past = s.t <= now + 0.02, near = Math.abs(s.t - now) < 0.12;
+    const prev = pts[i - 1];
+    if (prev && past) {
+      const px = prev.x! * W, yy = Math.max(y, prev.y! * H) + fs * 1.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, yy - 5); ctx.lineTo(px, yy); ctx.lineTo(x, yy); ctx.lineTo(x, yy - 5); ctx.stroke();
+      const row = stride?.rows.find((r) => Math.abs(r.t - s.t) < 1e-6 && r.side === s.side);
+      if (row?.stepM != null) tag(ctx, (px + x) / 2, yy + fs * 0.9, `${row.stepM} m`, '#FFFFFF', fs * 0.85);
+    }
+    ctx.globalAlpha = past ? 1 : 0.35;
+    ctx.fillStyle = col; ctx.strokeStyle = near ? '#FFFFFF' : 'rgba(0,0,0,0.7)'; ctx.lineWidth = near ? 3 : 2;
+    ctx.beginPath(); ctx.ellipse(x, y, fs * 0.9, fs * 0.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${fs * 0.75}px Inter, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(steps.indexOf(s) + 1), x, y + 1);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
+  });
+  ctx.restore();
+}
+
+function tag(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string, color: string, fs: number) {
+  ctx.font = `800 ${fs}px Inter, sans-serif`;
+  const w = ctx.measureText(text).width + fs * 0.8, h = fs * 1.5;
+  ctx.fillStyle = 'rgba(5,8,14,0.85)'; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 1);
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
 }

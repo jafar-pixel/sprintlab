@@ -43,3 +43,31 @@ describe('clip analysis (no assessment needed)', () => {
     expect(analyzeClip(tr, measure(tr, 1.8)).findings.find((x) => x.key === 'overstride')).toBeUndefined();
   });
 });
+
+import { manualStep, mergeSteps, scaleFrom, strideOf } from '../analysis';
+describe('step count and stride', () => {
+  const tr = runner({ n: 90 });
+  const cal = { pts: [[0.1, 0.9], [0.6, 0.9]] as [[number, number], [number, number]], meters: 5 }; // 500 px = 5 m
+  it('measures step and stride length from a calibration line', () => {
+    const sc = scaleFrom(tr, cal, null)!;
+    expect(sc.source).toBe('calibration');
+    expect(sc.mPerPx).toBeCloseTo(0.01);
+    const s = strideOf(tr, stepsOf(tr), sc);
+    expect(s.count).toBeGreaterThanOrEqual(6);
+    expect(s.left).toBeGreaterThan(0); expect(s.right).toBeGreaterThan(0);
+    // hips move 200 px/s = 2 m/s → step × rate should land near that
+    expect(s.speedMs!).toBeGreaterThan(1.4); expect(s.speedMs!).toBeLessThan(2.6);
+    expect(s.strideM!).toBeGreaterThan(s.stepM! * 1.5);
+  });
+  it('falls back to athlete height when there is no calibration', () => {
+    expect(scaleFrom(tr, null, 1.8)?.source).toBe('height');
+    expect(scaleFrom(tr, null, null)).toBeNull();
+  });
+  it('lets the coach add and remove steps', () => {
+    const auto = stepsOf(tr);
+    const merged = mergeSteps(auto, [manualStep(tr, 2.9, 'L')], [auto[0].t]);
+    expect(merged.length).toBe(auto.length);
+    expect(merged[merged.length - 1].manual).toBe(true);
+    expect(merged.some((x) => x.t === auto[0].t)).toBe(false);
+  });
+});
