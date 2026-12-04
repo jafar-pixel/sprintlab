@@ -5,7 +5,7 @@
 // notes, and an AI analysis that watches the clip and reads its numbers.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { drillName, listVideos, loadPose, savePhoneAnalysis, videoUrl } from './api';
+import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 import type { AthleteRow, Me, Video } from './api';
 import { analyzeClip } from './analysis';
@@ -34,6 +34,18 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
   const [err, setErr] = useState<string | null>(null);
+
+  // rename the clip / set its drill
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState(video.title ?? '');
+  const [drillDraft, setDrillDraft] = useState(video.drill ?? BASE_DRILLS[0].key);
+  const [shownName, setShownName] = useState(video.title || drillName(video.drill));
+  const saveName = async () => {
+    try {
+      await updateVideo(video.id, { title: nameDraft.trim() || null, drill: drillDraft });
+      setShownName(nameDraft.trim() || drillName(drillDraft)); setEditing(false); onChanged?.();
+    } catch (e) { setErr((e as Error).message); }
+  };
 
   // pose + numbers
   const [track, setTrack] = useState<PoseTrack | null>(null);
@@ -332,7 +344,22 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
       <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-zinc-900">
         <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-sky-300 font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
-          <div className="text-sm font-bold truncate">{video.title || drillName(video.drill)}</div>
+          {editing ? (
+            <div className="flex items-center gap-1 justify-center">
+              <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Clip name"
+                onKeyDown={(e) => { if (e.key === 'Enter') void saveName(); if (e.key === 'Escape') setEditing(false); }}
+                className="h-7 w-40 rounded-md bg-zinc-900 border border-zinc-700 px-2 text-xs" />
+              <select value={drillDraft} onChange={(e) => setDrillDraft(e.target.value)} className="h-7 rounded-md bg-zinc-900 border border-zinc-700 px-1 text-xs">
+                {BASE_DRILLS.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
+                {drillDraft && !BASE_DRILLS.some((d) => d.key === drillDraft) && <option value={drillDraft}>{drillName(drillDraft)}</option>}
+              </select>
+              <button type="button" onClick={() => void saveName()} className="text-xs text-sky-300 font-semibold px-1">Save</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => isCoach || video.uploaded_by === me.profileId ? setEditing(true) : undefined} className="text-sm font-bold truncate max-w-full" title="Rename">
+              {shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-zinc-500 text-xs">✎</span>}
+            </button>
+          )}
           <div className="text-[10px] text-zinc-500">{fmtDate(video.recorded_on ?? video.created_at)} · Video analysis</div>
         </div>
         {canAssign ? (
