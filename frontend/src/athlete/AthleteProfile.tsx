@@ -21,7 +21,7 @@ import { duplicateGroups } from './admin';
 
 type Sub = 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
-export function Athletes({ me, athletes, onOpen, onChanged }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void }) {
+export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void; selectedId?: string | null }) {
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -65,7 +65,7 @@ export function Athletes({ me, athletes, onOpen, onChanged }: { me: Me; athletes
       {!list.length && <Card className="text-sm text-zinc-400">No athletes found.</Card>}
       {list.map((a) => (
         <button key={a.id} type="button" onClick={() => onOpen(a)} className="text-left">
-          <Card className="flex items-center gap-3 active:bg-zinc-900">
+          <Card className={`flex items-center gap-3 active:bg-zinc-900 hover:border-zinc-700 ${selectedId === a.id ? 'border-proven bg-proven/10' : ''}`}>
             <div className="w-10 h-10 rounded-full bg-proven/25 grid place-items-center font-bold text-sky-200">{a.first_name[0]}{a.last_name?.[0] ?? ''}</div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold truncate">{a.first_name} {a.last_name}</div>
@@ -90,7 +90,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onBack} className="text-sm text-sky-300 font-semibold">‹ Athletes</button>
+        <button type="button" onClick={onBack} className="text-sm text-sky-300 font-semibold lg:hidden">‹ Athletes</button>
       </div>
       <Card className="flex items-center gap-3">
         <div className="w-12 h-12 rounded-full bg-proven/25 grid place-items-center text-lg font-bold text-sky-200">{athlete.first_name[0]}{athlete.last_name?.[0] ?? ''}</div>
@@ -107,11 +107,11 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
         ))}
       </div>
       {sub === 'videos' && <Videos me={me} athlete={athlete} athletes={athletes} onAnalyze={onAnalyze} refreshKey={refreshKey} />}
-      {sub === 'today' && view && <Today key={athlete.id} me={view} onRecord={() => setSub('videos')} />}
-      {sub === 'plan' && <PlanEditor athleteId={athlete.id} />}
-      {sub === 'path' && view && <Path key={athlete.id} me={view} />}
-      {sub === 'ask' && view && <Ask key={athlete.id} me={view} />}
-      {sub === 'history' && <HistoryView athleteId={athlete.id} />}
+      {sub === 'today' && view && <div className="md:max-w-3xl"><Today key={athlete.id} me={view} onRecord={() => setSub('videos')} /></div>}
+      {sub === 'plan' && <div className="md:max-w-4xl"><PlanEditor athleteId={athlete.id} /></div>}
+      {sub === 'path' && view && <div className="md:max-w-3xl"><Path key={athlete.id} me={view} /></div>}
+      {sub === 'ask' && view && <div className="md:max-w-3xl"><Ask key={athlete.id} me={view} docked /></div>}
+      {sub === 'history' && <div className="md:max-w-4xl"><HistoryView athleteId={athlete.id} /></div>}
     </div>
   );
 }
@@ -150,6 +150,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
       {latest.length > 0 && (
         <div className="flex flex-col gap-2">
           <Label>Latest video analysis</Label>
+          <div className="grid gap-2 xl:grid-cols-2">
           {latest.slice(0, 2).map((r) => {
             const v = vids?.find((x) => x.id === r.video_id);
             return (
@@ -163,6 +164,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
               </Card>
             );
           })}
+          </div>
         </div>
       )}
 
@@ -170,13 +172,16 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
       <Label>All clips {vids ? `(${vids.length})` : ''}</Label>
       {vids === null && <div className="text-sm text-zinc-500">Loading…</div>}
       {vids && !vids.length && <Card className="text-sm text-zinc-400">No clips linked to {athlete.first_name} yet. Record one, or link clips from your library below.</Card>}
+      <div className="grid gap-2 xl:grid-cols-2">
       {(vids ?? []).map((v) => (
         <VideoRow key={v.id} v={v} report={reports[v.id]} posed={posed.has(v.id)} sharedToMe={v.shared_with_coach_id === me.profileId} onOpen={() => onAnalyze(v)} />
       ))}
+      </div>
 
       {loose.length > 0 && (
         <>
           <Label>Your clips with no athlete ({loose.length})</Label>
+          <div className="grid gap-2 xl:grid-cols-2">
           {loose.slice(0, 12).map((v) => (
             <Card key={v.id} className="flex items-center gap-2 p-2">
               <Clip path={v.storage_path} controls={false} className="w-24 aspect-video rounded" />
@@ -188,6 +193,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
               <Btn className="h-8 text-xs" onClick={async () => { try { await assignVideo(v, athlete.id); await load(); } catch (e) { setErr((e as Error).message); } }}>Link</Btn>
             </Card>
           ))}
+          </div>
         </>
       )}
     </div>

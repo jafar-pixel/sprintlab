@@ -61,7 +61,7 @@ export function Library({ me, onCompare, onAnalyze, refreshKey, athletes = [] }:
         </div>
       )}
       {sel && (
-        <Card className="sticky top-14 z-[5] flex flex-col gap-2 border-proven/40">
+        <Card className="sticky top-14 md:top-[72px] z-[5] flex flex-col gap-2 border-proven/40">
           <div className="flex items-center gap-2 text-xs">
             <b>{picked.length} selected</b>
             <button type="button" className="text-sky-300" onClick={() => setSel(new Set(shown.map((v) => v.id)))}>All {shown.length}</button>
@@ -102,6 +102,7 @@ export function Library({ me, onCompare, onAnalyze, refreshKey, athletes = [] }:
           {scope === 'public' ? 'Nothing in PROVEN Public yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos yet. Record your first one.'}
         </Card>
       )}
+      <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {shown.map((v) => (
         <div key={v.id} className="relative">
           {sel && (
@@ -111,6 +112,7 @@ export function Library({ me, onCompare, onAnalyze, refreshKey, athletes = [] }:
           <VideoCard v={v} a={an[v.id]} me={me} prescribed={prescribed} athleteName={v.athlete_id ? nameOf[v.athlete_id] ?? 'Athlete' : null} onChanged={load} onCompare={() => onCompare(v)} onAnalyze={onAnalyze ? () => onAnalyze(v) : undefined} />
         </div>
       ))}
+      </div>
     </div>
   );
 }

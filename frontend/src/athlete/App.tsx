@@ -66,33 +66,106 @@ function Main({ me }: { me: Me }) {
       { id: 'compare', label: 'Compare', icon: '⇆' }, { id: 'knowledge', label: 'Knowledge', icon: '❖' },
     ];
   const analyze = (v: Video) => setStudio(v);
+  const pick = (id: Tab) => { setTab(id); if (id === 'athletes' && tab === 'athletes') setOpen(null); };
+  const signOutBtn = <button type="button" onClick={() => void signOut()} className="text-[11px] text-zinc-500">Sign out</button>;
+
+  const content = (
+    <>
+      {tab === 'athletes' && (listErr ? <Card className="text-sm text-orange-400">{listErr}</Card> : (
+        <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+          <div className={`${open ? 'hidden lg:block' : ''} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-104px)] lg:overflow-y-auto lg:pr-1`}>
+            <Athletes me={me} athletes={athletes} onOpen={setOpen} onChanged={reloadAthletes} selectedId={open?.id ?? null} />
+          </div>
+          {open ? (
+            <AthleteProfile me={me} athlete={open} athletes={athletes} onBack={() => setOpen(null)} onAnalyze={analyze} refreshKey={refresh} onChanged={() => { reloadAthletes(); setRefresh((r) => r + 1); }} />
+          ) : (
+            <Card className="hidden lg:flex flex-col items-center justify-center gap-2 min-h-[50vh] text-center text-zinc-500">
+              <div className="text-3xl">◉</div>
+              <div className="text-sm">Pick an athlete to see their videos, analysis, plan and history.</div>
+              <div className="text-xs">Or open the Library to analyze any clip — no profile or assessment needed.</div>
+            </Card>
+          )}
+        </div>
+      ))}
+      {tab === 'today' && <Today me={me} onRecord={(key, name) => { setPreset({ key, name }); setTab('record'); }} />}
+      {tab === 'path' && <Path me={me} />}
+      {tab === 'ask' && <Ask me={me} />}
+      {tab === 'record' && <div className="md:max-w-2xl"><Record me={me} athletes={athletes} preset={preset} onSaved={(v) => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); if (!isAthlete) setStudio(v); }} /></div>}
+      {tab === 'library' && <Library me={me} athletes={athletes} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
+      {tab === 'compare' && <div className="md:max-w-4xl"><Compare me={me} seed={seed} /></div>}
+      {tab === 'knowledge' && <div className="md:max-w-3xl"><Knowledge me={me} /></div>}
+    </>
+  );
+
+  const bottomNav = (
+    <nav className={`fixed bottom-0 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 pb-[env(safe-area-inset-bottom)] ${isAthlete ? '' : 'md:hidden'}`}>
+      <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" onClick={() => pick(t.id)}
+            className={`h-16 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${tab === t.id ? 'text-sky-300' : 'text-zinc-500'}`}>
+            <span className={`text-lg leading-none ${t.id === 'record' ? 'text-red-500' : ''}`}>{t.icon}</span>
+            {t.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+  const studioView = studio && <Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} />;
+
+  // Athletes: the phone app.
+  if (isAthlete) {
+    return (
+      <Shell me={me} right={signOutBtn}>
+        <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">{content}</main>
+        {bottomNav}
+        {studioView}
+      </Shell>
+    );
+  }
+
+  // Coaches: a tablet / desktop workspace (phone falls back to the mobile layout).
+  const title = tabs.find((t) => t.id === tab)?.label ?? '';
   return (
-    <Shell me={me} right={<button type="button" onClick={() => void signOut()} className="text-[11px] text-zinc-500">Sign out</button>}>
-      <main className="flex-1 w-full max-w-xl mx-auto px-3 pt-3 pb-28">
-        {tab === 'athletes' && (listErr ? <Card className="text-sm text-orange-400">{listErr}</Card>
-          : open ? <AthleteProfile me={me} athlete={open} athletes={athletes} onBack={() => setOpen(null)} onAnalyze={analyze} refreshKey={refresh} onChanged={() => { reloadAthletes(); setRefresh((r) => r + 1); }} />
-            : <Athletes me={me} athletes={athletes} onOpen={setOpen} onChanged={reloadAthletes} />)}
-        {tab === 'today' && <Today me={me} onRecord={(key, name) => { setPreset({ key, name }); setTab('record'); }} />}
-        {tab === 'path' && <Path me={me} />}
-        {tab === 'ask' && <Ask me={me} />}
-        {tab === 'record' && <Record me={me} athletes={athletes} preset={preset} onSaved={(v) => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); if (!isAthlete) setStudio(v); }} />}
-        {tab === 'library' && <Library me={me} athletes={athletes} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
-        {tab === 'compare' && <Compare me={me} seed={seed} />}
-        {tab === 'knowledge' && <Knowledge me={me} />}
-      </main>
-      <nav className="fixed bottom-0 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-xl mx-auto grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+    <div className="min-h-dvh bg-black text-zinc-100 md:flex">
+      <aside className="hidden md:flex flex-col w-56 xl:w-60 shrink-0 h-dvh sticky top-0 border-r border-zinc-900 bg-zinc-950/80">
+        <div className="px-4 h-16 flex items-center border-b border-zinc-900"><ProvenLockup height={32} /></div>
+        <div className="px-4 pt-3 pb-2 text-[10px] uppercase tracking-[0.16em] text-zinc-600 font-semibold">Coach workspace</div>
+        <nav className="flex flex-col gap-0.5 px-2">
           {tabs.map((t) => (
-            <button key={t.id} type="button" onClick={() => { setTab(t.id); if (t.id === 'athletes' && tab === 'athletes') setOpen(null); }}
-              className={`h-16 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${tab === t.id ? 'text-sky-300' : 'text-zinc-500'}`}>
-              <span className={`text-lg leading-none ${t.id === 'record' ? 'text-red-500' : ''}`}>{t.icon}</span>
-              {t.label}
+            <button key={t.id} type="button" onClick={() => pick(t.id)}
+              className={`h-11 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold text-left ${tab === t.id ? 'bg-proven/20 text-white border border-proven/40' : 'text-zinc-400 hover:bg-zinc-900 border border-transparent'}`}>
+              <span className={`w-5 text-center text-base ${t.id === 'record' ? 'text-red-500' : ''}`}>{t.icon}</span>
+              {t.id === 'record' ? 'Upload / record' : t.label}
             </button>
           ))}
+        </nav>
+        <div className="mt-auto p-4 border-t border-zinc-900 flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-zinc-800 grid place-items-center text-xs font-bold">{me.name.split(' ').map((x) => x[0]).join('').slice(0, 2)}</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold truncate">{me.name}</div>
+            <div className="text-[10px] text-zinc-500 capitalize">{me.role}</div>
+          </div>
+          {signOutBtn}
         </div>
-      </nav>
-      {studio && <Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} />}
-    </Shell>
+      </aside>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="md:hidden sticky top-0 z-10 flex items-center gap-2 px-4 h-14 bg-black/85 backdrop-blur border-b border-zinc-900">
+          <ProvenLockup height={30} />
+          <span className="ml-1 text-[11px] text-zinc-500 truncate">{me.name}</span>
+          <div className="ml-auto">{signOutBtn}</div>
+        </header>
+        <header className="hidden md:flex sticky top-0 z-10 items-center gap-3 px-6 h-16 bg-black/85 backdrop-blur border-b border-zinc-900">
+          <h1 className="text-lg font-bold">{title}</h1>
+          {tab === 'athletes' && open && <span className="text-sm text-zinc-500">/ {open.first_name} {open.last_name}</span>}
+          <div className="ml-auto flex items-center gap-2">
+            {tab !== 'record' && <button type="button" onClick={() => setTab('record')} className="h-9 px-3 rounded-lg text-xs font-semibold border border-red-500/50 text-red-300">● Upload / record</button>}
+          </div>
+        </header>
+        <main className="flex-1 w-full max-w-xl md:max-w-none mx-auto px-3 md:px-6 pt-3 md:pt-5 pb-28 md:pb-10">{content}</main>
+      </div>
+      {bottomNav}
+      {studioView}
+    </div>
   );
 }
 

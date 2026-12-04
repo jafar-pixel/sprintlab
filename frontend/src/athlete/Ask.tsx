@@ -25,7 +25,7 @@ const STARTERS = [
   'How do I get faster in my 10-yard split?',
 ];
 
-export function Ask({ me, athleteId }: { me: Me; athleteId?: string | null }) {
+export function Ask({ me, athleteId, docked = false }: { me: Me; athleteId?: string | null; docked?: boolean }) {
   const aid = athleteId ?? me.athlete?.id ?? null;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
@@ -105,8 +105,8 @@ export function Ask({ me, athleteId }: { me: Me; athleteId?: string | null }) {
       )}
       <div ref={end} />
 
-      <div className="fixed bottom-16 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-xl mx-auto flex gap-2 p-2">
+      <div className={docked ? 'sticky bottom-16 md:bottom-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 -mx-1' : 'fixed bottom-16 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]'}>
+        <div className={`${docked ? '' : 'max-w-xl mx-auto '}flex gap-2 p-2`}>
           <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void send(text)}
             placeholder="Ask PROVEN Coach…" className="flex-1 h-11 rounded-full bg-zinc-900 border border-zinc-800 px-4 text-sm" />
           <Btn onClick={() => void send(text)} disabled={busy || !text.trim()} className="rounded-full">Ask</Btn>

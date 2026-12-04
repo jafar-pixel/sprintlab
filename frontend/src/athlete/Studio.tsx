@@ -180,6 +180,29 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const onUp = () => { const s = live.current; if (s && s.type !== 'angle') finish(s); };
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
 
+  // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
+  const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying });
+  K.current = { play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey) return;
+      const k = K.current;
+      if (k.replaying) return;
+      const map: Record<string, () => void> = {
+        ' ': () => (k.playing ? k.pause() : k.play()),
+        ArrowLeft: () => k.step(e.shiftKey ? -10 : -1), ArrowRight: () => k.step(e.shiftKey ? 10 : 1),
+        '1': () => k.setSpeed(0.1), '2': () => k.setSpeed(0.25), '3': () => k.setSpeed(0.5), '4': () => k.setSpeed(1),
+        p: () => k.togglePose(), d: () => k.setTool('pen'), l: () => k.setTool('line'), r: () => k.setTool('arrow'),
+        c: () => k.setTool('circle'), a: () => k.setTool('angle'), z: () => setShapes((s) => s.slice(0, -1)), Escape: () => { k.setTool('none'); live.current = null; },
+      };
+      const f = map[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (f) { e.preventDefault(); f(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // ── voice-over ───────────────────────────────────────────────────────────
   const startRec = async () => {
     setErr(null);
@@ -254,7 +277,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const cur = track ? angles.reduce<typeof angles[number] | null>((best, a) => (!best || Math.abs(a.t - t) < Math.abs(best.t - t) ? a : best), null) : null;
 
   return (
-    <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto">
+    <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
       <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-zinc-900">
         <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-sky-300 font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
@@ -270,9 +293,10 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         ) : <span className="w-12" />}
       </header>
 
-      <div className="w-full max-w-3xl mx-auto px-2 pt-2 flex flex-col gap-2 pb-10">
+      <div className="w-full max-w-3xl lg:max-w-none mx-auto px-2 lg:px-4 pt-2 pb-10 flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-4 lg:items-start">
+        <div className="flex flex-col gap-2 lg:sticky lg:top-14">
         {/* stage */}
-        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" style={{ aspectRatio: String(aspect), maxHeight: '62vh', width: `min(100%, calc(62vh * ${aspect}))` }}>
+        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" style={{ aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
           {url && (
             <video ref={vRef} src={url} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full"
               onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth) setAspect(v.videoWidth / v.videoHeight); setDur(v.duration); }}
@@ -340,6 +364,9 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-3 rounded-md text-xs font-bold border border-red-500/60 text-red-300">● Voice-over</button>)}
         </Card>
         {err && <div className="text-xs text-orange-400">{err}</div>}
+        <div className="hidden lg:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · Esc stop drawing</div>
+        </div>
+        <div className="flex flex-col gap-2 lg:h-[calc(100dvh-64px)] lg:overflow-y-auto lg:pr-1">
 
         <Segmented value={panel} onChange={setPanel} options={[
           { id: 'measure', label: 'Measure' }, { id: 'findings', label: `Findings${ca?.findings.length ? ` ${ca.findings.length}` : ''}` },
@@ -448,6 +475,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   );
