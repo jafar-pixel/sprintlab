@@ -14,6 +14,7 @@ import type { FlowReport } from './analysis';
 import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
+import { TestMapView } from './testMaps';
 import { useState } from 'react';
 import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, useCloud } from './cloud';
 import type { Previous } from './cloud';
@@ -440,6 +441,8 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
 
+        <TestMapView testId={t.id} compact />
+
         {(t.id === 'start10' || t.id === 'fly20') && <GatesPanel />}
 
         {/* AI actions */}
@@ -738,6 +741,7 @@ function FinalReport({ s }: { s: Session }) {
               <FamilyIcon family={fam} />
               <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
             </span>
+            <TestMapView testId={id} />
             <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
             <Benchmarks testId={id} data={r.data} cohort={s.cohort} />
             {r.splits && r.splits.length > 0 && <SplitsChart splits={r.splits} />}
