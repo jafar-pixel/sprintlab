@@ -23,7 +23,10 @@ const TELEMETRY_MAX = 480; // px
 const TELEMETRY_DEFAULT = 380; // px
 const COLLAPSED_WIDTH = 20; // px — slim strip
 
-export const Dashboard = () => {
+import type { InitialClip } from '../dashboard/viewport/Viewport';
+
+/** The SprintLab workspace. Embedded in the PROVEN app with a clip and without the assessment panel. */
+export const Dashboard = ({ initialClip, hideAssessment = false }: { initialClip?: InitialClip; hideAssessment?: boolean } = {}) => {
   return (
     <UIProvider>
     <VideoProvider>
@@ -31,7 +34,7 @@ export const Dashboard = () => {
         <CommandProvider>
           <StatusProvider>
             <TooltipProvider delayDuration={400}>
-              <DashboardInner />
+              <DashboardInner initialClip={initialClip} hideAssessment={hideAssessment} />
             </TooltipProvider>
           </StatusProvider>
         </CommandProvider>
@@ -42,7 +45,7 @@ export const Dashboard = () => {
 };
 
 // Inner component — needs to be inside all providers so hooks work
-const DashboardInner = () => {
+const DashboardInner = ({ initialClip, hideAssessment }: { initialClip?: InitialClip; hideAssessment?: boolean }) => {
   const [telemetryOpen, setTelemetryOpen] = useState(true); // PROVEN: open by default (holds the Flow)
   const [telemetryWidth, setTelemetryWidth] = useState(TELEMETRY_DEFAULT);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -144,7 +147,7 @@ const DashboardInner = () => {
                   </div>
                 </div>
                 {/* PROVEN Assessment Flow: its own panel, above telemetry */}
-                <ProvenSection />
+                {!hideAssessment && <ProvenSection />}
                 {/* Content */}
                 <div className="flex-1 min-h-0 overflow-hidden">
                   <Telemetry />
@@ -181,7 +184,7 @@ const DashboardInner = () => {
 
           {/* Viewport — always mounted, takes remaining space */}
           <div className="flex-1 min-w-0 h-full">
-            <Viewport />
+            <Viewport initialClip={initialClip} />
           </div>
         </div>
         {/* end main row */}

@@ -45,11 +45,15 @@ import { useCoM } from '../../../hooks/useCoM';
 import { useTrimCrop } from '../../../hooks/useTrimCrop';
 // ── PROVEN Assessment Flow ───────────────────────────────────────────────────
 import { useProvenFlow } from '../../../proven/useProvenFlow';
+import { bodyScalePxPerMeter } from '../../../proven/analysis';
 import { flowStore } from '../../../proven/flowStore';
 import { PROVEN_AI_CONTROLS } from '../../../proven/config';
 import { ProvenTransport } from '../../../proven/ProvenTransport';
 
-export const Viewport = () => {
+/** A clip to open as soon as the viewport mounts (PROVEN app → Lab view). */
+export interface InitialClip { videoId: string; title?: string; heightM?: number | null }
+
+export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) => {
   const sectionHeights = { header: '1.25rem' };
   const exportingRef = useRef(false);
 
@@ -96,7 +100,7 @@ export const Viewport = () => {
   const loadSrcRef = useRef(video.loadSrc);
   loadSrcRef.current = video.loadSrc;
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('video');
+    const id = initialClip?.videoId ?? new URLSearchParams(window.location.search).get('video');
     if (!id) return;
     let live = true;
     void (async () => {
@@ -108,10 +112,16 @@ export const Viewport = () => {
       if (!url) return;
       const blob = await fetch(url).then((r) => r.blob());
       if (!live) return;
-      loadSrcRef.current(URL.createObjectURL(blob), [v.title || v.drill || 'PROVEN clip', v.recorded_on].filter(Boolean).join(' · '));
+      loadSrcRef.current(URL.createObjectURL(blob), initialClip?.title || [v.title || v.drill || 'PROVEN clip', v.recorded_on].filter(Boolean).join(' · '));
     })();
     return () => { live = false; };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialClip?.videoId]);
+
+  // ── PROVEN app: the AI does the measuring — start pose as soon as the clip loads ──
+  useEffect(() => {
+    if (initialClip?.videoId && video.videoMeta?.src) setPoseEnabled(true);
+  }, [initialClip?.videoId, video.videoMeta?.src]);
 
   // ── Derived frame values ────────────────────────────────────────────────
   const fps = poseFps > 0 ? poseFps : (video.videoMeta?.fps ?? 30);
@@ -303,6 +313,24 @@ export const Viewport = () => {
   // Publish pose status into PoseContext
   const { setStatus: ctxSetPoseStatus } = usePose();
   useEffect(() => { ctxSetPoseStatus(poseEnabled ? poseStatus : 'idle'); }, [poseEnabled, poseStatus, ctxSetPoseStatus]);
+  // PROVEN app: size the athlete from their height so telemetry unlocks without drawing a line.
+  // A line the coach draws (Calibrate) replaces this.
+  useEffect(() => {
+    const h = initialClip?.heightM;
+    if (!h || poseStatus !== 'ready' || cal.calibration || !poseFrameW || !poseFrameH || totalFrames <= 0) return;
+    const ppm = bodyScalePxPerMeter(getKeypoints, totalFrames, h); // pose-frame pixels per metre
+    if (!ppm) return;
+    const half = ppm / 2 / poseFrameW; // half a metre, in normalised x
+    cal.completeCalibration({
+      pixelsPerMeter: ppm / poseFrameH, // SprintLab's units: frame heights per metre
+      lineStart: { x: 0.5 - half, y: 0.92 },
+      lineEnd: { x: 0.5 + half, y: 0.92 },
+      realMeters: 1,
+      aspectRatio: poseFrameW / poseFrameH,
+      lineAngleDeg: 0,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialClip?.heightM, poseStatus, poseFrameW, poseFrameH, totalFrames]);
 
   // ── Export ──────────────────────────────────────────────────────────────
   const { exportStatus, exportProgress, lastExportUrl, lastExportTitle, startExport } = useExport({

@@ -4,9 +4,11 @@
 // findings with the times to look at, drawing tools, voice-over telestration,
 // notes, and an AI analysis that watches the clip and reads its numbers.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
+
+const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
@@ -51,6 +53,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [track, setTrack] = useState<PoseTrack | null>(null);
   const [poseOn, setPoseOn] = useState(true);
   const [poseMsg, setPoseMsg] = useState<string | null>(null);
+  const [needPose, setNeedPose] = useState(false);
   const [heightM, setHeightM] = useState<number | null>(null);
   const [athleteId, setAthleteId] = useState<string | null>(video.athlete_id);
   useEffect(() => { void heightFor(athleteId).then(setHeightM); }, [athleteId]);
@@ -93,6 +96,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [notes, setNotes] = useState<VideoNote[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
+  const [lab, setLab] = useState(false);
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
   const [recording, setRecording] = useState(false);
@@ -113,7 +117,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     let live2 = true;
     const p = video.storage_path;
     void (/^https?:/i.test(p) ? Promise.resolve(p) : videoUrl(p)).then((u) => { if (live2) setUrl(u); });
-    void loadPose(video.id).then((s) => { if (live2 && s) setTrack(s); });
+    void loadPose(video.id).then((s) => { if (!live2) return; if (s) setTrack(s); else setNeedPose(true); });
     void loadSide();
     return () => { live2 = false; };
   }, [video.id, video.storage_path, loadSide]);
@@ -181,6 +185,12 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const lockSync = () => { const a = vRef.current, b = bRef.current; if (!a || !b) return; setOffset(b.currentTime - a.currentTime); setLocked(true); };
   const C = useRef({ cmp: false, locked, offset, cmpTrack, mode: cmpMode, ghost });
   C.current = { cmp: !!cmp, locked, offset, cmpTrack, mode: cmpMode, ghost };
+
+  // The AI measures on its own: no saved pose for this clip → track it as soon as the video is ready.
+  useEffect(() => {
+    if (needPose && url && !track) { setNeedPose(false); void runPose(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needPose, url, track]);
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
@@ -311,14 +321,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
 
   // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
-  const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep });
-  K.current = { play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep };
+  const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep, lab });
+  K.current = { play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep, lab };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey) return;
       const k = K.current;
-      if (k.replaying) return;
+      if (k.replaying || k.lab) return;
       const map: Record<string, () => void> = {
         ' ': () => (k.playing ? k.pause() : k.play()),
         ArrowLeft: () => k.step(e.shiftKey ? -10 : -1), ArrowRight: () => k.step(e.shiftKey ? 10 : 1),
@@ -409,6 +419,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   return (
     <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto lg:overflow-hidden [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
+      {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM} onClose={() => setLab(false)} /></Suspense>}
       <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-zinc-900">
         <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-sky-300 font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
@@ -457,7 +468,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           <ToolBtn on={!!cmp} onClick={() => (cmp ? closeCompare() : void openPicker())}>{cmp ? '✕ Compare' : '⇆ Compare'}</ToolBtn>
-          <ToolBtn on={false} onClick={() => window.open(new URL(`../?video=${video.id}`, window.location.href).href, '_blank')}>PROVEN Lab ↗</ToolBtn>
+          <ToolBtn on={false} onClick={() => { pause(); setLab(true); }}>⌖ PROVEN Lab</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {isCoach && (
             <ToolBtn on={false} onClick={async () => {
