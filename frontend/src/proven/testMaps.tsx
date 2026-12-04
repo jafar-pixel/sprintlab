@@ -15,6 +15,8 @@ export interface TestMap {
 const SPRINT_PHASES = ['Start', 'Acceleration', 'Max velocity', 'Braking', 'Deceleration'];
 const SPRINT_FOCUS = [{ label: 'Acceleration', value: 0.75 }, { label: 'Max velocity', value: 0.52 }, { label: 'Braking', value: 0.67 }, { label: 'Deceleration', value: 0.8 }];
 const SPRINT_GROUPS = { primary_groups: ['Glutes', 'Quadriceps', 'Hamstrings', 'Calves', 'Core'], secondary_groups: ['Hip flexors / adductors'], stabilizer_groups: ['Upper body (arm drive / alignment)'] };
+const SPRINT40_PHASES = ['Setup (start stance)', 'Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'];
+const SPRINT40_FOCUS = [{ label: 'Acceleration (0–10 yd)', value: 0.95 }, { label: 'Transition (10–20 yd)', value: 0.75 }, { label: 'Max velocity (20–30 yd)', value: 1 }, { label: 'Speed maintenance (30–40 yd)', value: 0.75 }];
 const DROP_PHASES = ['Setup', 'Drop (descent)', 'Landing (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)'];
 const DROP_FOCUS = [{ label: 'Eccentric (landing)', value: 0.73 }, { label: 'Amortization', value: 0.73 }, { label: 'Concentric (takeoff)', value: 1 }];
 
@@ -38,8 +40,16 @@ export const BUILT_IN_MAPS: Record<string, TestMap> = {
     test_id: 'broad', map_key: 'broad-jump', title: 'Broad jump', image_path: 'maps/broad-jump.webp', phases: ['Setup', 'Takeoff', 'Flight', 'Landing', 'Recovery'],
     focus_phases: ['Takeoff', 'Flight', 'Landing'], primary_groups: ['Glutes', 'Quadriceps', 'Hamstrings'], secondary_groups: ['Core'], stabilizer_groups: ['Upper body (arm swing / alignment)'], phase_focus: [],
   },
-  start10: { test_id: 'start10', map_key: 'sprint-accel-decel', title: '40 yd dash (start & acceleration)', image_path: 'maps/sprint-accel-decel.webp', phases: SPRINT_PHASES, focus_phases: ['Start', 'Acceleration', 'Max velocity'], ...SPRINT_GROUPS, phase_focus: SPRINT_FOCUS },
-  fly20: { test_id: 'fly20', map_key: 'sprint-accel-decel', title: '30 m fly (max velocity)', image_path: 'maps/sprint-accel-decel.webp', phases: SPRINT_PHASES, focus_phases: ['Max velocity'], ...SPRINT_GROUPS, phase_focus: SPRINT_FOCUS },
+  start10: {
+    test_id: 'start10', map_key: 'sprint-40yd', title: '40-yard sprint', image_path: 'maps/sprint-40yd.webp', phases: SPRINT40_PHASES,
+    focus_phases: SPRINT40_PHASES.slice(1), primary_groups: ['Glutes', 'Quadriceps', 'Hamstrings', 'Adductors', 'Calves'], secondary_groups: ['Core'], stabilizer_groups: [],
+    phase_focus: SPRINT40_FOCUS,
+  },
+  fly20: {
+    test_id: 'fly20', map_key: 'sprint-40yd', title: '30 m fly (max velocity)', image_path: 'maps/sprint-40yd.webp', phases: SPRINT40_PHASES,
+    focus_phases: ['Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'], primary_groups: ['Hamstrings', 'Glutes', 'Calves', 'Adductors', 'Quadriceps'], secondary_groups: ['Core'], stabilizer_groups: [],
+    phase_focus: SPRINT40_FOCUS,
+  },
   accelDecel: { test_id: 'accelDecel', map_key: 'sprint-accel-decel', title: '10 yd accel to decel', image_path: 'maps/sprint-accel-decel.webp', phases: SPRINT_PHASES, focus_phases: ['Start', 'Acceleration', 'Braking', 'Deceleration'], ...SPRINT_GROUPS, phase_focus: SPRINT_FOCUS },
   agility5105: { test_id: 'agility5105', map_key: 'sprint-accel-decel', title: '5-10-5 agility', image_path: 'maps/sprint-accel-decel.webp', phases: SPRINT_PHASES, focus_phases: ['Start', 'Acceleration', 'Braking', 'Deceleration'], ...SPRINT_GROUPS, phase_focus: SPRINT_FOCUS },
 };
@@ -70,33 +80,73 @@ export function useTestMap(testId: string | null | undefined): TestMap | null {
 /** Image address from any page of the app (Assessment at /, athlete app at /athlete/). */
 export const mapUrl = (path: string) => new URL(`/${path.replace(/^\/+/, '')}`, window.location.origin).href;
 
-const CHIP = { primary: 'bg-[#FF7A00]/15 text-[#FFB066] border-[#FF7A00]/50', secondary: 'bg-[#00E5FF]/10 text-[#7FF3FF] border-[#00E5FF]/40', stabilizer: 'bg-[#2D7BFF]/15 text-[#8DB6FF] border-[#2D7BFF]/50' };
+/** Muscle-group tile cropped from the artwork (falls back to the 40-yard map, which has all six). */
+const TILES: Record<string, string[]> = {
+  'sprint-40yd': ['glutes', 'quadriceps', 'hamstrings', 'adductors', 'calves', 'core'],
+  'drop-jump': ['glutes', 'quadriceps', 'hamstrings', 'calves', 'core'],
+  'countermovement-jump': ['glutes', 'quadriceps', 'hamstrings', 'calves', 'core'],
+  'sprint-accel-decel': ['glutes', 'quadriceps', 'hamstrings', 'calves', 'core'],
+};
+const slugOf = (g: string) => g.toLowerCase().split(/[\s(/]/)[0];
+export function tileFor(mapKey: string, group: string): string | null {
+  const slug = slugOf(group);
+  const own = TILES[mapKey]?.includes(slug) ? mapKey : TILES['sprint-40yd'].includes(slug) ? 'sprint-40yd' : null;
+  return own ? `maps/groups/${own}-${slug}` : null;
+}
+const glowOf = (path: string) => path.replace(/\.webp$/, '-glow.webp');
 
-/** The test's muscle map: the artwork, the phase strip (this test's phases lit), and its muscle groups. */
+/** Artwork with the worked (orange) muscles glowing and pulsing on top. */
+function Glowing({ src, alt, className = '', delay = 0 }: { src: string; alt: string; className?: string; delay?: number }) {
+  return (
+    <span className={`relative block ${className}`}>
+      <img src={mapUrl(src)} alt={alt} className="block w-full h-auto" loading="lazy" />
+      <img src={mapUrl(glowOf(src))} alt="" aria-hidden className="proven-muscle-glow absolute inset-0 w-full h-full pointer-events-none" style={{ animationDelay: `${delay}s` }} loading="lazy" />
+    </span>
+  );
+}
+
+/** The test's muscle map: artwork with glowing muscles, the muscle groups it works, phases and demands. */
 export function TestMapView({ testId, compact = false }: { testId: string; compact?: boolean }) {
   const m = useTestMap(testId);
   const [big, setBig] = useState(false);
   if (!m) return null;
+  const groups = [
+    ...m.primary_groups.map((g) => ({ g, role: 'primary' as const })),
+    ...m.secondary_groups.map((g) => ({ g, role: 'secondary' as const })),
+  ].map((x) => ({ ...x, tile: tileFor(m.map_key, x.g) }));
   return (
-    <div className="flex flex-col gap-1.5">
-      <button type="button" onClick={() => setBig(true)} className="block rounded-md overflow-hidden border border-[#00E5FF]/30 hover:border-[#00E5FF]/70" title="Open the muscle map">
-        <img src={mapUrl(m.image_path)} alt={`${m.title} muscle map`} className="w-full h-auto block" loading="lazy" />
+    <div className="flex flex-col gap-2">
+      <button type="button" onClick={() => setBig(true)} className="block rounded-md overflow-hidden border border-[#00E5FF]/30 hover:border-[#00E5FF]/70 text-left" title="Open the muscle map">
+        <Glowing src={m.image_path} alt={`${m.title} muscle map`} />
       </button>
+      {groups.some((x) => x.tile) && (
+        <div className="grid gap-1.5 grid-cols-6">
+          {groups.filter((x) => x.tile).map(({ g, role, tile }, i) => (
+            <div key={g} className={`rounded-md overflow-hidden border ${role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
+              <Glowing src={`${tile}.webp`} alt={g} delay={i * 0.25} />
+              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1">
         {m.phases.map((p) => (
           <span key={p} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${m.focus_phases.includes(p) ? 'border-[#FF7A00]/70 text-[#FFB066] bg-[#FF7A00]/10' : 'border-zinc-800 text-zinc-500'}`}>{p}</span>
         ))}
       </div>
-      {!compact && (
-        <div className="flex flex-wrap gap-1">
-          {m.primary_groups.map((g) => <span key={g} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${CHIP.primary}`}>{g}</span>)}
-          {m.secondary_groups.map((g) => <span key={g} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${CHIP.secondary}`}>{g}</span>)}
-          {m.stabilizer_groups.map((g) => <span key={g} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${CHIP.stabilizer}`}>{g}</span>)}
+      {!compact && m.phase_focus.length > 0 && (
+        <div className="flex flex-col gap-1">
+          {m.phase_focus.map((f) => (
+            <div key={f.label} className="flex items-center gap-2 text-[10px]">
+              <span className="w-40 shrink-0 text-zinc-300 truncate">{f.label}</span>
+              <span className="flex-1 h-2 rounded-full bg-zinc-800 overflow-hidden"><span className="block h-full rounded-full bg-[#FF7A00] proven-bar" style={{ width: `${Math.round(f.value * 100)}%` }} /></span>
+            </div>
+          ))}
         </div>
       )}
       {big && (
         <div className="fixed inset-0 z-[100] bg-black/90 grid place-items-center p-4" onClick={() => setBig(false)}>
-          <img src={mapUrl(m.image_path)} alt={`${m.title} muscle map`} className="max-w-full max-h-full rounded-lg" />
+          <div className="w-full max-w-6xl"><Glowing src={m.image_path} alt={`${m.title} muscle map`} className="rounded-lg overflow-hidden" /></div>
         </div>
       )}
     </div>

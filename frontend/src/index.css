@@ -184,3 +184,17 @@
 /* PROVEN app (athlete + coach workspace): no visible scroll bars; scrolling still works. */
 .no-scrollbars, .no-scrollbars * { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbars::-webkit-scrollbar, .no-scrollbars *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* PROVEN muscle maps: worked muscles glow and pulse */
+@keyframes proven-muscle-pulse {
+  0%, 100% { opacity: 0.15; filter: brightness(1) drop-shadow(0 0 0 rgba(255,122,0,0)); }
+  50% { opacity: 1; filter: brightness(1.35) saturate(1.3) drop-shadow(0 0 6px rgba(255,140,0,0.95)) drop-shadow(0 0 14px rgba(255,100,0,0.6)); }
+}
+.proven-muscle-glow { mix-blend-mode: screen; animation: proven-muscle-pulse 2.2s ease-in-out infinite; }
+@keyframes proven-tile-primary { 0%, 100% { box-shadow: 0 0 0 rgba(255,122,0,0); } 50% { box-shadow: 0 0 14px rgba(255,122,0,0.75), inset 0 0 8px rgba(255,122,0,0.35); } }
+@keyframes proven-tile-secondary { 0%, 100% { box-shadow: 0 0 0 rgba(0,229,255,0); } 50% { box-shadow: 0 0 12px rgba(0,229,255,0.65), inset 0 0 6px rgba(0,229,255,0.3); } }
+.proven-pulse-primary { animation: proven-tile-primary 2.2s ease-in-out infinite; }
+.proven-pulse-secondary { animation: proven-tile-secondary 2.2s ease-in-out infinite; }
+@keyframes proven-bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.proven-bar { transform-origin: left; animation: proven-bar-fill 0.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .proven-muscle-glow, .proven-pulse-primary, .proven-pulse-secondary, .proven-bar { animation: none; } .proven-muscle-glow { opacity: 0.6; } }
