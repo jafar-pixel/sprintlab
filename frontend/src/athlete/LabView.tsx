@@ -23,7 +23,7 @@ export default function LabView({ videoId, title, heightM, onClose, onStudio }: 
       </div>
       <div className="flex-1 min-h-0">
         <TooltipProvider>
-          <Dashboard initialClip={{ videoId, title, heightM }} hideAssessment />
+          <Dashboard initialClip={{ videoId, title, heightM }} />
         </TooltipProvider>
       </div>
     </div>

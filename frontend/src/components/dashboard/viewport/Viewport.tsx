@@ -47,7 +47,7 @@ import { useTrimCrop } from '../../../hooks/useTrimCrop';
 import { useProvenFlow } from '../../../proven/useProvenFlow';
 import { bodyScalePxPerMeter } from '../../../proven/analysis';
 import { flowStore } from '../../../proven/flowStore';
-import { PROVEN_AI_CONTROLS } from '../../../proven/config';
+import { PROVEN_AI_CONTROLS, setToolsMode } from '../../../proven/config';
 import { ProvenTransport } from '../../../proven/ProvenTransport';
 
 /** A clip to open as soon as the viewport mounts (PROVEN app → Lab view). */
@@ -554,6 +554,15 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
             )}
           </div>
           <div className="ml-auto flex items-center gap-2">
+            {/* PROVEN: All tools (SprintLab control panel + AI Flow) or AI flow only */}
+            <div className="flex items-center border border-zinc-300 dark:border-zinc-700 rounded-sm overflow-hidden">
+              {(['all', 'ai'] as const).map((m) => (
+                <button key={m} onClick={() => setToolsMode(m)}
+                  className={`h-4.5 px-1.5 text-[9px] uppercase tracking-widest transition-colors cursor-pointer ${(m === 'ai') === PROVEN_AI_CONTROLS ? 'bg-zinc-800 dark:bg-zinc-200 text-zinc-100 dark:text-zinc-900' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'}`}>
+                  {m === 'all' ? 'All tools' : 'AI flow'}
+                </button>
+              ))}
+            </div>
             {video.videoMeta && (
               <button
                 onClick={video.handleUploadClick}
@@ -1054,7 +1063,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
           onClearCoMEvents={com.clearEvents}
           disabled={!video.videoMeta}
         />
-        {PROVEN_AI_CONTROLS && (
+        {(
           <ProvenTransport
             isPlaying={video.isPlaying}
             setIsPlaying={(v) => video.setPlaying(v)}

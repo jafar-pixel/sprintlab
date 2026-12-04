@@ -67,7 +67,7 @@ export const Telemetry = () => {
         </span>
         {isUncalibrated && (
           <span className="text-xs text-zinc-600 font-mono">
-            Use the calibration tool in the control panel
+            Use Calibrate (ruler) in the control panel under the video, or run the PROVEN Assessment
           </span>
         )}
       </div>
