@@ -92,8 +92,6 @@ export const CalibrationOverlay = ({
     const h = (canvas.height = canvas.offsetHeight);
     ctx.clearRect(0, 0, w, h);
 
-    if (!active) return;
-
     const drawPoint = (pt: { x: number; y: number }, color: string) => {
       const { x, y } = normToCanvas(pt, w, h);
       ctx.beginPath();
@@ -120,6 +118,30 @@ export const CalibrationOverlay = ({
       ctx.stroke();
       ctx.setLineDash([]);
     };
+
+    // Not drawing: show the saved ruler and its length, so the coach can see it's calibrated.
+    if (!active) {
+      if (!existingCalibration) return;
+      const pa = normToCanvas(existingCalibration.lineStart, w, h);
+      const pb = normToCanvas(existingCalibration.lineEnd, w, h);
+      ctx.globalAlpha = 0.85;
+      drawLine(existingCalibration.lineStart, existingCalibration.lineEnd);
+      drawPoint(existingCalibration.lineStart, '#38bdf8');
+      drawPoint(existingCalibration.lineEnd, '#38bdf8');
+      const m = existingCalibration.realMeters;
+      const label = `📏 ${m >= 1 ? m.toFixed(m % 1 ? 2 : 0) : m.toFixed(2)} m`;
+      ctx.font = 'bold 11px "DM Mono", monospace';
+      const tw = ctx.measureText(label).width;
+      const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2 - 12;
+      ctx.fillStyle = 'rgba(9,9,11,0.8)';
+      ctx.fillRect(mx - tw / 2 - 5, my - 9, tw + 10, 16);
+      ctx.fillStyle = '#38bdf8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, mx, my);
+      ctx.globalAlpha = 1;
+      return;
+    }
 
     // Draw existing calibration faintly if present
     if (existingCalibration && !pointA) {

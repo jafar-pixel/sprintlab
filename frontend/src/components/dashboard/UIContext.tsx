@@ -44,6 +44,8 @@ interface UIContextValue {
   setFlowInfo: (f: FlowInfo | null) => void;
   /** Set by the assessment: skip calibration for the test that is up. */
   skipCalRef: MutableRefObject<(() => void) | null>;
+  /** Set by the Viewport: open SprintLab's ruler. */
+  startCalRef: MutableRefObject<(() => void) | null>;
 
   /** Currently active stage tab. */
   stage: Stage;
@@ -65,6 +67,7 @@ export const UIProvider = ({ children }: { children: ReactNode }) => {
   const [hasVideo, setHasVideo] = useState(false);
   const [flowInfo, _setFlowInfo] = useState<FlowInfo | null>(null);
   const skipCalRef = useRef<(() => void) | null>(null);
+  const startCalRef = useRef<(() => void) | null>(null);
   const setFlowInfo = useCallback((f: FlowInfo | null) => {
     _setFlowInfo((prev) =>
       prev === f || (prev && f && prev.label === f.label && prev.calSkipped === f.calSkipped && prev.calNeeded === f.calNeeded)
@@ -103,6 +106,7 @@ export const UIProvider = ({ children }: { children: ReactNode }) => {
       flowInfo,
       setFlowInfo,
       skipCalRef,
+      startCalRef,
     }),
     [stage, completion, hasVideo, setCompletion, flowInfo, setFlowInfo],
   );

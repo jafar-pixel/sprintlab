@@ -22,7 +22,7 @@ const ACTIVE_BADGE: Record<Stage, string> = {
 };
 
 export function StageBar() {
-  const { stage, setStage, completion, hasVideo, flowInfo, skipCalRef } = useUI();
+  const { stage, setStage, completion, hasVideo, flowInfo, skipCalRef, startCalRef } = useUI();
 
   return (
     <div className="StageBar h-7 shrink-0 border border-b-0 border-zinc-400 dark:border-zinc-600 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm flex items-stretch">
@@ -38,7 +38,8 @@ export function StageBar() {
         return (
           <button
             key={s}
-            onClick={() => reachable && setStage(s)}
+            onClick={() => { if (!reachable) return; setStage(s); if (s === 'calibrate') startCalRef.current?.(); }}
+            title={s === 'calibrate' ? 'Draw a ruler: click two points a known distance apart, then type the distance' : undefined}
             disabled={!reachable}
             className={`
               group relative flex items-center gap-1.5 px-3 text-[10px] uppercase tracking-[0.15em] font-sans

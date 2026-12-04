@@ -277,7 +277,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
   useEffect(() => { flowStore.set(provenFlow); });
 
   // ── Publish to UIContext ──────────────────────────────────────────────
-  const { setCompletion, setHasVideo, setStage, stage, setFlowInfo, skipCalRef } = useUI();
+  const { setCompletion, setHasVideo, setStage, stage, setFlowInfo, skipCalRef, startCalRef } = useUI();
   // PROVEN assessment running: every test drives the stage bar itself.
   const flowOn = provenFlow.stage === 'testing';
 
@@ -295,6 +295,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
   }, [flowOn, flowStep, setStage]);
   useEffect(() => {
     skipCalRef.current = flowOn ? provenFlow.skipCalibration : null;
+    startCalRef.current = video.videoMeta ? () => { video.setPlaying(false); cal.startCalibration(); } : null;
   });
   useEffect(() => {
     setFlowInfo(flowOn

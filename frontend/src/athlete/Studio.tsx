@@ -70,6 +70,9 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [nextSide, setNextSide] = useState<'L' | 'R'>('L');
   const [showSteps, setShowSteps] = useState(true);
   const [calibrating, setCalibrating] = useState(false);
+  /** Line just drawn for calibration, waiting for its real length. */
+  const [calLine, setCalLine] = useState<Shape | null>(null);
+  const [calMeters, setCalMeters] = useState('');
   const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
   const follows = useMemo(() => (track ? cameraFollows(track, steps) : false), [track, steps]);
   const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
@@ -139,7 +142,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   useEffect(() => {
     const c = notes.find((n) => n.title === '__calibration');
     const line = c?.shapes?.[0];
-    setCalib(c && line && line.pts.length >= 2 ? { pts: [line.pts[0], line.pts[line.pts.length - 1]], meters: Number(c.body) || 0 } : null);
+    // Only a saved calibration replaces the one on screen (a failed save keeps the line the coach just drew).
+    if (c) setCalib(line && line.pts.length >= 2 && Number(c.body) > 0 ? { pts: [line.pts[0], line.pts[line.pts.length - 1]], meters: Number(c.body) } : null);
     const st = notes.find((n) => n.title === '__steps');
     try { setStepEdits(st?.body ? JSON.parse(st.body) : { added: [], removed: [] }); } catch { setStepEdits({ added: [], removed: [] }); }
   }, [notes]);
@@ -216,8 +220,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
-  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes };
+  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine });
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -264,6 +268,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         }
         shapes.forEach((s) => drawShape(ctx, s, W, H));
         if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime, S.current.follows);
+        else if (S.current.calib) drawSteps(ctx, W, H, [], null, S.current.calib, v.currentTime);
+        if (S.current.calLine) drawShape(ctx, S.current.calLine, W, H);
         if (live.current) drawShape(ctx, live.current, W, H);
         // replay voice-over events
         const rp = replay.current;
@@ -344,14 +350,25 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     if (panRef.current) { panRef.current = null; return; }
     const s = live.current;
     if (s && calibrating) {
-      live.current = null; setCalibrating(false);
-      const m2 = Number((prompt('How many metres is the line you drew? (e.g. 5 for cones 5 m apart)') ?? '').replace(',', '.'));
-      if (m2 > 0) void replaceHidden('__calibration', { shapes: [s], body: String(m2) }).catch((e) => setErr((e as Error).message));
+      const [a, b] = s.pts;
+      if (!a || !b || Math.hypot(b[0] - a[0], (b[1] - a[1]) / aspect) < 0.03) { live.current = null; return; } // a tap, not a line: keep calibrating
+      setCalibrating(false);
+      setCalLine(s); // stays on screen while the coach types the length
       return;
     }
     if (s && s.type !== 'angle') finish(s);
   };
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
+  const saveCalib = () => {
+    const m2 = Number(calMeters.replace(',', '.'));
+    if (!calLine || !(m2 > 0)) return;
+    const line = calLine;
+    const [a, b] = line.pts;
+    setCalib({ pts: [a, b], meters: m2 }); // shows at once; saved for next time below
+    setCalLine(null); setCalMeters(''); live.current = null;
+    void replaceHidden('__calibration', { shapes: [line], body: String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
+  };
+  const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); live.current = null; if (playing) pause(); setCalibrating((c) => !c); };
 
   // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
   const K = useRef({ play, pause, step, setSpeed, togglePose, setTool, clear, playing, replaying, addStep, lab });
@@ -498,6 +515,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
           <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
+          <ToolBtn on={calibrating || !!calLine} onClick={startCalib}>{calib ? '📏 Re-calibrate' : '📏 Calibrate'}</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
             <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
@@ -541,6 +559,18 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           </div>
           {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
+          {calibrating && <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1.5 rounded-full bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center">📏 Drag a line between two marks you know the distance of (cones, lane lines) · <button type="button" className="text-zinc-400" onClick={() => setCalibrating(false)}>Cancel</button></div>}
+          {calLine && (
+            <form onSubmit={(e) => { e.preventDefault(); saveCalib(); }} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-[#00E5FF] text-[12px] font-bold">
+              How long is that line?
+              <input autoFocus inputMode="decimal" value={calMeters} onChange={(e) => setCalMeters(e.target.value)} placeholder="e.g. 9.14" className="w-20 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white" />
+              <span className="text-zinc-400">m</span>
+              <button type="submit" disabled={!(Number(calMeters.replace(',', '.')) > 0)} className="px-2 py-1 rounded bg-[#00E5FF] text-black disabled:opacity-40">Save</button>
+              <button type="button" onClick={() => { setCalLine(null); setCalMeters(''); setCalibrating(true); }} className="text-zinc-400">Redraw</button>
+              <button type="button" onClick={() => { setCalLine(null); setCalMeters(''); }} className="text-zinc-400">Cancel</button>
+              <span className="hidden sm:inline text-[10px] text-zinc-500">10 yd = 9.14 m</span>
+            </form>
+          )}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
@@ -718,7 +748,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                     <Big label="Scale" value={stride.scale ? (stride.scale.source === 'calibration' ? 'Calibrated' : 'Height') : 'None'} sub={stride.scale?.source === 'calibration' && calib ? `${calib.meters} m line` : stride.scale ? 'estimate — calibrate for accuracy' : 'calibrate to get metres'} />
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <ToolBtn on={calibrating} onClick={() => { setTool('none'); setCalibrating((c) => !c); }}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
+                    <ToolBtn on={calibrating} onClick={startCalib}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
                     {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
                     <span className="w-px h-6 bg-zinc-800" />
                     <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? '👣 Counting… (Done)' : '👣 Count steps by hand'}</ToolBtn>
