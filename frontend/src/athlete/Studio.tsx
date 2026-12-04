@@ -7,6 +7,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
+import { ModeSwitch } from './ModeSwitch';
 
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
@@ -96,7 +97,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [notes, setNotes] = useState<VideoNote[]>([]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
-  const [lab, setLab] = useState(false);
+  const [lab, setLabState] = useState(() => { try { return localStorage.getItem('proven.studio.mode') === 'lab' && window.innerWidth >= 900; } catch { return false; } });
+  const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
   const [recording, setRecording] = useState(false);
@@ -419,7 +421,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   return (
     <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto lg:overflow-hidden [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
-      {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM} onClose={() => setLab(false)} /></Suspense>}
+      {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM} onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
       <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-zinc-900">
         <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-sky-300 font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
@@ -441,6 +443,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           )}
           <div className="text-[10px] text-zinc-500">{fmtDate(video.recorded_on ?? video.created_at)} · Video analysis</div>
         </div>
+        <ModeSwitch lab={false} onLab={() => { pause(); setLab(true); }} onStudio={() => undefined} />
         {canAssign ? (
           <select value={athleteId ?? ''} className="h-8 max-w-[38%] rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs"
             onChange={async (e) => { const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
@@ -468,7 +471,6 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           <ToolBtn on={!!cmp} onClick={() => (cmp ? closeCompare() : void openPicker())}>{cmp ? '✕ Compare' : '⇆ Compare'}</ToolBtn>
-          <ToolBtn on={false} onClick={() => { pause(); setLab(true); }}>⌖ PROVEN Lab</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {isCoach && (
             <ToolBtn on={false} onClick={async () => {
@@ -910,3 +912,4 @@ function tag(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string
   ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 1);
   ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
 }
+
