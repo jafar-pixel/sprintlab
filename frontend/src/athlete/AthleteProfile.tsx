@@ -13,7 +13,7 @@ import { Record } from './Record';
 import { Today } from './Today';
 import { athleteVideos, loadHistory, poseDone, reportsFor } from './profile';
 import type { History } from './profile';
-import { assignVideo, reportCards } from './studio';
+import { reportCards } from './studio';
 import type { SavedReport } from './studio';
 import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
 import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';

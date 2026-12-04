@@ -276,6 +276,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
       if (cur.pts.length === 3) finish(cur); else live.current = cur;
       return;
     }
+    if (tool === 'none') return;
     live.current = { type: tool, pts: [p, p], color };
   };
   const onMove = (e: React.PointerEvent) => {
