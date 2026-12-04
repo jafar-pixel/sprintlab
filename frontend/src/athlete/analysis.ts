@@ -35,18 +35,83 @@ function bodyH(tr: PoseTrack) {
   return med(tr.frames.flatMap((f) => (f.k ? [Math.max(f.k[27 * 3 + 1], f.k[28 * 3 + 1]) - f.k[1]] : [])).filter((x) => x > 0.05));
 }
 
+/** Which way the athlete faces (+1 right, -1 left): nose vs ears, works even when the camera follows the runner. */
+export function facingDirection(tr: PoseTrack): 1 | -1 | 0 {
+  const xs = tr.frames.flatMap((f) => {
+    const k = f.k;
+    if (!k || k[2] < 0.3) return [];
+    const ears = [7, 8].filter((i) => k[i * 3 + 2] > 0.2);
+    if (!ears.length) return [];
+    const ex = ears.reduce((a, i) => a + k[i * 3], 0) / ears.length;
+    return [Math.sign(k[0] - ex)];
+  });
+  if (xs.length < 5) return 0;
+  const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+  return Math.abs(m) < 0.3 ? 0 : m > 0 ? 1 : -1;
+}
+
+/**
+ * Steps from how far apart the feet are (relative to the body), so a camera that pans
+ * with the runner still works. Each time the feet are furthest apart one foot is landing
+ * in front: a peak with the left foot ahead = left touchdown, right ahead = right touchdown.
+ * The time is then snapped to the frame where that foot is lowest (on the ground).
+ */
+export function separationStrikes(tr: PoseTrack): { t: number; side: 'L' | 'R' }[] {
+  const dir = travelDirection(tr) || facingDirection(tr);
+  if (!dir) return [];
+  const H = bodyH(tr);
+  if (!Number.isFinite(H) || H <= 0) return [];
+  const raw = tr.frames.map((f) => (f.k && f.k[27 * 3 + 2] > 0.3 && f.k[28 * 3 + 2] > 0.3 ? (dir * (f.k[27 * 3] - f.k[28 * 3])) / H : NaN));
+  const d = raw.map((_, i) => { const w = raw.slice(Math.max(0, i - 1), i + 2).filter(Number.isFinite); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : NaN; });
+  const mags = d.filter(Number.isFinite).map(Math.abs).sort((a, b) => a - b);
+  if (mags.length < 8) return [];
+  const thr = Math.max(0.03, mags[Math.floor(mags.length * 0.9)] * 0.35);
+  const minGap = Math.max(2, Math.round(0.12 * tr.fps));
+  const out: { t: number; side: 'L' | 'R'; i: number }[] = [];
+  for (let i = 1; i < d.length - 1; i++) {
+    const v = d[i];
+    if (!Number.isFinite(v) || Math.abs(v) < thr) continue;
+    const win = d.slice(Math.max(0, i - minGap), i + minGap + 1).filter(Number.isFinite);
+    const isPeak = v > 0 ? v === Math.max(...win) : v === Math.min(...win);
+    if (!isPeak) continue;
+    const side: 'L' | 'R' = v > 0 ? 'L' : 'R';
+    const last = out[out.length - 1];
+    if (last && last.side === side) { if (Math.abs(v) > Math.abs(d[last.i])) out[out.length - 1] = { t: tr.frames[i].t, side, i }; continue; }
+    if (last && i - last.i < minGap) continue;
+    out.push({ t: tr.frames[i].t, side, i });
+  }
+  // snap each to the lowest point of the landing foot nearby (contact)
+  const reach = Math.max(1, Math.round(0.08 * tr.fps));
+  return out.map(({ side, i }) => {
+    const ank = side === 'L' ? 27 : 28;
+    let best = i, by = -Infinity;
+    for (let j = Math.max(0, i - reach); j <= Math.min(tr.frames.length - 1, i + reach); j++) {
+      const k = tr.frames[j].k;
+      if (k && k[ank * 3 + 2] > 0.3 && k[ank * 3 + 1] > by) { by = k[ank * 3 + 1]; best = j; }
+    }
+    return { t: tr.frames[best].t, side };
+  });
+}
+
+/** True when the athlete barely moves across the frame while stepping (camera follows them). */
+export function cameraFollows(tr: PoseTrack, steps: Step[]): boolean {
+  return steps.length >= 4 && travelDirection(tr) === 0;
+}
+
 /** Per-step events: which foot, ground contact time, foot placement ahead of the hip, knee bend at touchdown. */
 export function stepsOf(tr: PoseTrack): Step[] {
-  const strikes = footStrikes(tr);
+  const sep = separationStrikes(tr);
+  const strikes: { t: number; side: 'L' | 'R' | null }[] = sep.length >= 2 ? sep : footStrikes(tr).map((t) => ({ t, side: null }));
   const H = bodyH(tr);
   const dir = travelDirection(tr);
   const out: Step[] = [];
-  for (const t of strikes) {
+  for (const st of strikes) {
+    const t = st.t;
     const i = Math.min(tr.frames.length - 1, Math.round(t * tr.fps));
     const k = tr.frames[i]?.k;
     if (!k) continue;
     const l = K(k, 27), r = K(k, 28);
-    const side: 'L' | 'R' = l.y >= r.y ? 'L' : 'R';
+    const side: 'L' | 'R' = st.side ?? (l.y >= r.y ? 'L' : 'R');
     const ank = side === 'L' ? 27 : 28, hip = side === 'L' ? 23 : 24, knee = side === 'L' ? 25 : 26;
     // Ground contact: frames around the strike where that ankle stays within 1.5% of body height of its lowest point.
     let contactMs: number | null = null;
@@ -159,15 +224,15 @@ export function footAt(k: number[] | null | undefined, side: 'L' | 'R'): { x: nu
 }
 
 /** A touchdown the coach added by hand at a frame (foot position from the pose at that frame). */
-export function manualStep(tr: PoseTrack, t: number, side: 'L' | 'R'): Step {
+export function manualStep(tr: PoseTrack, t: number, side: 'L' | 'R', at?: { x: number; y: number } | null): Step {
   const i = Math.min(tr.frames.length - 1, Math.max(0, Math.round(t * tr.fps)));
-  const fp = footAt(tr.frames[i]?.k, side);
+  const fp = at ?? footAt(tr.frames[i]?.k, side);
   return { t: +t.toFixed(3), side, contactMs: null, footAheadPct: null, kneeAtStrike: null, x: fp?.x ?? null, y: fp?.y ?? null, manual: true };
 }
 
 /** Auto steps, minus the ones the coach removed, plus the ones they added — in time order. */
-export function mergeSteps(auto: Step[], added: Step[], removed: number[]): Step[] {
-  const keep = auto.filter((s) => !removed.some((r) => Math.abs(r - s.t) < 0.02));
+export function mergeSteps(auto: Step[], added: Step[], removed: number[], manualOnly = false): Step[] {
+  const keep = manualOnly ? [] : auto.filter((s) => !removed.some((r) => Math.abs(r - s.t) < 0.02));
   return [...keep, ...added].sort((a, b) => a.t - b.t);
 }
 

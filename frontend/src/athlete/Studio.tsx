@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 import type { AthleteRow, Me, Video } from './api';
-import { analyzeClip, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
+import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
 import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
@@ -58,12 +58,16 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const ca = useMemo(() => (track && m ? analyzeClip(track, m) : null), [track, m]);
   // steps & stride: auto touchdowns + coach edits, scaled by a calibration line or the athlete's height
   const [calib, setCalib] = useState<{ pts: [[number, number], [number, number]]; meters: number } | null>(null);
-  const [stepEdits, setStepEdits] = useState<{ added: { t: number; side: 'L' | 'R' }[]; removed: number[] }>({ added: [], removed: [] });
+  type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
+  const [stepEdits, setStepEdits] = useState<StepEdits>({ added: [], removed: [] });
+  const [counting, setCounting] = useState(false);
+  const [nextSide, setNextSide] = useState<'L' | 'R'>('L');
   const [showSteps, setShowSteps] = useState(true);
   const [calibrating, setCalibrating] = useState(false);
-  const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side)), stepEdits.removed) : []), [track, ca, stepEdits]);
+  const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
+  const follows = useMemo(() => (track ? cameraFollows(track, steps) : false), [track, steps]);
   const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
-  const stride = useMemo(() => (track ? strideOf(track, steps, scale) : null), [track, steps, scale]);
+  const stride = useMemo(() => (track ? strideOf(track, steps, follows ? null : scale) : null), [track, steps, scale, follows]);
   const allNumbers = useMemo(() => {
     const out: Record<string, number> = { ...(m ?? {}), ...(ca?.numbers ?? {}) };
     if (stride && stride.count) {
@@ -126,7 +130,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     await saveNote({ video_id: video.id, kind: 'note', title, visible_to_athlete: true, ...row });
     await loadSide();
   };
-  const saveSteps = async (next: { added: { t: number; side: 'L' | 'R' }[]; removed: number[] }) => {
+  const saveSteps = async (next: StepEdits) => {
     setStepEdits(next);
     try { await replaceHidden('__steps', { body: JSON.stringify(next) }); } catch (e) { setErr((e as Error).message); }
   };
@@ -180,8 +184,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
-  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib };
+  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows });
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -220,7 +224,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           if (n.kind === 'drawing' && n.shapes && n.t_start != null && v.currentTime >= Number(n.t_start) - 0.02 && v.currentTime <= Number(n.t_start) + 0.6) n.shapes.forEach((s) => drawShape(ctx, s, W, H));
         }
         shapes.forEach((s) => drawShape(ctx, s, W, H));
-        if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime);
+        if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime, S.current.follows);
         if (live.current) drawShape(ctx, live.current, W, H);
         // replay voice-over events
         const rp = replay.current;
@@ -265,10 +269,19 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   };
   const finish = (s: Shape) => { live.current = null; setShapes((x) => [...x, s]); log({ type: 'shape', shape: s }); };
   const onDown = (e: React.PointerEvent) => {
-    if ((tool === 'none' && !calibrating) || replaying) return;
+    if ((tool === 'none' && !calibrating && !counting) || replaying) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (playing) pause();
     const p = norm(e);
+    if (counting) {
+      const tt = +(vRef.current?.currentTime ?? t).toFixed(3);
+      // click on an existing footprint (same frame area) to remove it
+      const hit = steps.find((st) => st.x != null && st.y != null && Math.abs(st.t - tt) < 0.05 && Math.hypot(st.x - p[0], (st.y - p[1]) * (1 / aspect)) < 0.04);
+      if (hit) { removeStep(hit); return; }
+      void saveSteps({ ...stepEdits, added: [...stepEdits.added.filter((a) => Math.abs(a.t - tt) > 0.02), { t: tt, side: nextSide, x: +p[0].toFixed(4), y: +p[1].toFixed(4) }] });
+      setNextSide((x) => (x === 'L' ? 'R' : 'L'));
+      return;
+    }
     if (calibrating) { live.current = { type: 'line', pts: [p, p], color: '#00E5FF' }; return; }
     if (tool === 'angle') {
       const cur = live.current?.type === 'angle' ? live.current : { type: 'angle' as const, pts: [] as [number, number][], color };
@@ -469,10 +482,23 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth) setAspect(v.videoWidth / v.videoHeight); setDur(v.duration); }}
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
-          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating ? 'cursor-crosshair touch-none' : ''}`}
+          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting ? 'cursor-crosshair touch-none' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
+          {counting && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
+              👣 Step {steps.length + 1}: go to touchdown, click the
+              <button type="button" onClick={() => setNextSide((x) => (x === 'L' ? 'R' : 'L'))} className={`px-2 py-0.5 rounded-full ${nextSide === 'L' ? 'bg-orange-500' : 'bg-sky-500'}`}>{nextSide === 'L' ? 'LEFT' : 'RIGHT'} foot</button>
+              <button type="button" onClick={() => setCounting(false)} className="text-zinc-400">Done</button>
+            </div>
+          )}
           {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">● REC voice-over</div>}
           {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">▶ Playing voice-over</div>}
+          {showSteps && steps.length > 0 && (
+            <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-2.5 py-1 text-center leading-tight">
+              <div className="text-[9px] uppercase tracking-wider text-zinc-400">Steps</div>
+              <div className="text-xl font-extrabold">{steps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-zinc-500">/{steps.length}</span></div>
+            </div>
+          )}
           {cur && poseOn && (
             <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-[10px] leading-tight font-mono">
               <div><span className="text-orange-400">L</span> knee {Math.round(cur.lKnee)}° hip {Math.round(cur.lHip)}°</div>
@@ -601,9 +627,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                     <ToolBtn on={calibrating} onClick={() => { setTool('none'); setCalibrating((c) => !c); }}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
                     {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
                     <span className="w-px h-6 bg-zinc-800" />
+                    <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? '👣 Counting… (Done)' : '👣 Count steps by hand'}</ToolBtn>
+                    <label className="flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={!!stepEdits.manualOnly} onChange={(e) => void saveSteps({ ...stepEdits, manualOnly: e.target.checked })} className="accent-[#2D7BFF]" /> only my steps</label>
+                    {stepEdits.added.length > 0 && <ToolBtn on={false} onClick={() => { if (confirm('Clear the steps you marked?')) void saveSteps({ ...stepEdits, added: [] }); }}>Clear my steps</ToolBtn>}
                     <ToolBtn on={false} onClick={() => addStep('L')}>+ Left foot down here</ToolBtn>
                     <ToolBtn on={false} onClick={() => addStep('R')}>+ Right foot down here</ToolBtn>
                   </div>
+                  {follows && <div className="text-[11px] text-orange-300">The camera follows the runner, so step and stride lengths can’t be measured from this clip (steps, step rate and timing still are). Film from a still phone for lengths.</div>}
+                  <div className="text-[10px] text-zinc-500">Count by hand: turn on 👣, step frame by frame (← →) to each touchdown and click the foot — it alternates left/right (tap the badge to switch); click a footprint again to remove it. “only my steps” ignores the automatic ones.</div>
                   <div className="text-[10px] text-zinc-500">Calibrate by dragging a line between two marks a known distance apart on the ground (cones, lane lines), in line with the run. Camera must stay still. Keys: [ left foot · ] right foot.</div>
                 </Card>
               )}
@@ -828,7 +859,7 @@ function Big({ label, value, sub }: { label: string; value: string; sub?: string
 }
 
 /** Footprints at every touchdown (numbered, orange = left, blue = right), step lengths between them, and the calibration line. */
-function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: Step[], stride: StrideSummary | null, calib: { pts: [[number, number], [number, number]]; meters: number } | null, now: number) {
+function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: Step[], stride: StrideSummary | null, calib: { pts: [[number, number], [number, number]]; meters: number } | null, now: number, follows = false) {
   const fs = Math.max(11, Math.min(W, H * 1.6) / 55);
   ctx.save();
   if (calib && calib.meters > 0) {
@@ -837,12 +868,13 @@ function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: S
     ctx.beginPath(); ctx.moveTo(a[0] * W, a[1] * H); ctx.lineTo(b[0] * W, b[1] * H); ctx.stroke(); ctx.setLineDash([]);
     tag(ctx, ((a[0] + b[0]) / 2) * W, ((a[1] + b[1]) / 2) * H - fs * 1.3, `${calib.meters} m`, '#00E5FF', fs);
   }
-  const pts = steps.filter((s) => s.x != null && s.y != null);
+  // With a following camera a footprint is only where it was for a moment — show the ones near now.
+  const pts = steps.filter((s) => s.x != null && s.y != null && (!follows || Math.abs(s.t - now) < 0.35));
   pts.forEach((s, i) => {
     const x = s.x! * W, y = s.y! * H, col = s.side === 'L' ? '#FF7A00' : '#2D9BFF';
     const past = s.t <= now + 0.02, near = Math.abs(s.t - now) < 0.12;
     const prev = pts[i - 1];
-    if (prev && past) {
+    if (prev && past && !follows) {
       const px = prev.x! * W, yy = Math.max(y, prev.y! * H) + fs * 1.6;
       ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(px, yy - 5); ctx.lineTo(px, yy); ctx.lineTo(x, yy); ctx.lineTo(x, yy - 5); ctx.stroke();

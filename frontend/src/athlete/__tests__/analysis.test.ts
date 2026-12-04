@@ -71,3 +71,29 @@ describe('step count and stride', () => {
     expect(merged.some((x) => x.t === auto[0].t)).toBe(false);
   });
 });
+
+import { separationStrikes } from '../analysis';
+describe('step count with a camera that follows the runner', () => {
+  // Runner stays in the middle of the frame (camera pans), legs scissor 2 strides/s for 3 s → 12 steps.
+  function panned(): PoseTrack {
+    const fps = 30;
+    const frames = Array.from({ length: 90 }, (_, i) => {
+      const t = i / fps, x = 0.5, s = Math.sin(2 * Math.PI * 2 * t);
+      const k = new Array(99).fill(0);
+      const put = (j: number, px: number, py: number) => { k[j * 3] = px; k[j * 3 + 1] = py; k[j * 3 + 2] = 0.95; };
+      put(0, x + 0.03, 0.2); put(7, x - 0.01, 0.19); put(8, x - 0.01, 0.19); // facing right
+      put(11, x, 0.3); put(12, x, 0.3); put(23, x, 0.5); put(24, x, 0.5);
+      put(25, x + 0.05 * s, 0.62); put(26, x - 0.05 * s, 0.62);
+      put(27, x + 0.12 * s, 0.75 + 0.02 * Math.max(0, s)); put(28, x - 0.12 * s, 0.75 + 0.02 * Math.max(0, -s));
+      return { t: +t.toFixed(3), k };
+    });
+    return { fps, w: 1080, h: 1920, frames, model: 'test' };
+  }
+  it('counts every step, alternating left and right', () => {
+    const st = separationStrikes(panned());
+    expect(st.length).toBeGreaterThanOrEqual(11);
+    expect(st.length).toBeLessThanOrEqual(12);
+    for (let i = 1; i < st.length; i++) expect(st[i].side).not.toBe(st[i - 1].side);
+    expect(stepsOf(panned()).length).toBe(st.length);
+  });
+});
