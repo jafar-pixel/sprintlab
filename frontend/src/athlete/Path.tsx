@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { BATTERY } from '../proven/battery';
 import { FAULTS } from '../proven/faults';
+import { TestMapView } from '../proven/testMaps';
 import { listVideos, loadGrowth, usePrescribed } from './api';
 import type { Growth, Me, Video } from './api';
 import { betterOf } from './metrics';
@@ -77,6 +78,7 @@ export function Path({ me }: { me: Me }) {
         </Card>
       )}
 
+      <TestMaps tested={A.length ? Object.keys(A[A.length - 1].values) : []} />
       <GuideCards athleteId={athleteId} />
 
       {/* Timeline */}
@@ -182,5 +184,26 @@ function Changes({ a, b, title }: { a: Growth['assessments'][number]; b: Growth[
         </div>
       ))}
     </div>
+  );
+}
+
+/** The PROVEN tests with Coach Jafar's muscle maps: what each test measures and the muscles it works. */
+function TestMaps({ tested }: { tested: string[] }) {
+  const ids = BATTERY.map((t) => t.id);
+  const order = [...ids.filter((id) => tested.includes(id)), ...ids.filter((id) => !tested.includes(id))];
+  const [sel, setSel] = useState(order[0]);
+  return (
+    <Card className="flex flex-col gap-2">
+      <Label>Your tests · muscle maps</Label>
+      <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
+        {order.map((id) => (
+          <button key={id} type="button" onClick={() => setSel(id)}
+            className={`shrink-0 h-8 px-3 rounded-full text-xs border ${sel === id ? 'border-proven bg-proven/20 text-white' : 'border-zinc-800 text-zinc-400'}`}>
+            {BATTERY.find((t) => t.id === id)?.name.split(' · ')[0]}{tested.includes(id) ? ' ✓' : ''}
+          </button>
+        ))}
+      </div>
+      <TestMapView testId={sel} />
+    </Card>
   );
 }

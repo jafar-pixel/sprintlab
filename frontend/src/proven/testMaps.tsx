@@ -96,7 +96,7 @@ export function tileFor(mapKey: string, group: string): string | null {
 const glowOf = (path: string) => path.replace(/\.webp$/, '-glow.webp');
 
 /** Artwork with the worked (orange) muscles glowing and pulsing on top. */
-function Glowing({ src, alt, className = '', delay = 0 }: { src: string; alt: string; className?: string; delay?: number }) {
+export function Glowing({ src, alt, className = '', delay = 0 }: { src: string; alt: string; className?: string; delay?: number }) {
   return (
     <span className={`relative block ${className}`}>
       <img src={mapUrl(src)} alt={alt} className="block w-full h-auto" loading="lazy" />
@@ -149,6 +149,42 @@ export function TestMapView({ testId, compact = false }: { testId: string; compa
           <div className="w-full max-w-6xl"><Glowing src={m.image_path} alt={`${m.title} muscle map`} className="rounded-lg overflow-hidden" /></div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── muscle groups for athlete cards (from the PROVEN muscle keys) ─────────
+const GROUP_OF: Record<string, string> = {
+  gluteus_maximus: 'Glutes', gluteus_medius: 'Glutes', tensor_fasciae_latae: 'Glutes',
+  vastus_lateralis: 'Quadriceps', vastus_medialis: 'Quadriceps', rectus_femoris: 'Quadriceps',
+  biceps_femoris: 'Hamstrings', semitendinosus: 'Hamstrings',
+  adductor_longus_pectineus: 'Adductors', sartorius: 'Adductors',
+  gastrocnemius: 'Calves', soleus: 'Calves', extensor_digitorum_longus: 'Calves',
+  rectus_abdominis: 'Core', external_obliques: 'Core', thoracolumbar_fascia: 'Core', serratus_anterior: 'Core',
+};
+export function groupsFor(target: string[] = [], support: string[] = []): { name: string; role: 'primary' | 'secondary' }[] {
+  const out: { name: string; role: 'primary' | 'secondary' }[] = [];
+  for (const [list, role] of [[target, 'primary'], [support, 'secondary']] as const) {
+    for (const m of list) {
+      const g = GROUP_OF[m];
+      if (g && !out.some((x) => x.name === g)) out.push({ name: g, role });
+    }
+  }
+  return out;
+}
+
+/** Glowing muscle-group tiles from Coach Jafar's artwork. */
+export function GroupTiles({ groups, mapKey = 'sprint-40yd' }: { groups: { name: string; role: 'primary' | 'secondary' }[]; mapKey?: string }) {
+  const items = groups.map((x) => ({ ...x, tile: tileFor(mapKey, x.name) })).filter((x) => x.tile);
+  if (!items.length) return null;
+  return (
+    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(6, Math.max(3, items.length))}, minmax(0, 1fr))` }}>
+      {items.map(({ name, role, tile }, i) => (
+        <div key={name} className={`rounded-md overflow-hidden border ${role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
+          <Glowing src={`${tile}.webp`} alt={name} delay={i * 0.25} />
+          <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{name}</div>
+        </div>
+      ))}
     </div>
   );
 }

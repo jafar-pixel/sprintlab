@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { sb } from '../proven/cloud';
 import { MuscleMap } from './MuscleMap';
+import { GroupTiles, groupsFor } from '../proven/testMaps';
 import { FAULT_MUSCLES } from './muscles';
 import { Card, Label } from './ui';
 
@@ -56,7 +57,9 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
         <div className="text-base font-bold leading-tight mt-0.5">{c.title}</div>
         <div className="text-xs text-zinc-400 mt-0.5">{c.subtitle}</div>
       </div>
-      <MuscleMap target={c.target_muscles} support={c.support_muscles} height={compact ? 150 : 190} />
+      {groupsFor(c.target_muscles, c.support_muscles).length > 0
+        ? <GroupTiles groups={groupsFor(c.target_muscles, c.support_muscles)} />
+        : <MuscleMap target={c.target_muscles} support={c.support_muscles} height={compact ? 150 : 190} />}
       <div className="flex p-1 rounded-lg bg-zinc-900 border border-zinc-800">
         {(['why', 'what', 'how'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)}
