@@ -45,3 +45,23 @@ describe('phone pose numbers', () => {
     expect(measure(runner(), null).speed_ms).toBeUndefined();
   });
 });
+
+import { fixSides } from '../pose';
+describe('left/right colours stay on one side', () => {
+  const body = (shL: number, shR: number) => {
+    const k = new Array(99).fill(0);
+    const put = (j: number, x: number, y: number) => { k[j * 3] = x; k[j * 3 + 1] = y; k[j * 3 + 2] = 0.9; };
+    put(11, shL, 0.3); put(12, shR, 0.3); put(13, shL, 0.4); put(14, shR, 0.4);
+    put(23, 0.45, 0.55); put(24, 0.55, 0.55); // hips: left at 0.45, right at 0.55
+    return k;
+  };
+  it('swaps the upper body when the torso lines cross', () => {
+    const f = fixSides(body(0.56, 0.44)); // shoulders labelled opposite to hips
+    expect(f[11 * 3]).toBeCloseTo(0.44); expect(f[12 * 3]).toBeCloseTo(0.56);
+    expect(f[13 * 3]).toBeCloseTo(0.44);
+  });
+  it('leaves a consistent pose alone', () => {
+    const k = body(0.44, 0.56);
+    expect(fixSides(k)).toBe(k);
+  });
+});

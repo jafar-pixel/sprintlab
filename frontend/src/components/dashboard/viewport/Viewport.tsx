@@ -92,6 +92,27 @@ export const Viewport = () => {
     useCallback((meta: VideoMeta) => resetAllRef.current(meta), []),
   );
 
+  // ── Open a PROVEN library clip: /?video=<id> (from the coach workspace) ───
+  const loadSrcRef = useRef(video.loadSrc);
+  loadSrcRef.current = video.loadSrc;
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('video');
+    if (!id) return;
+    let live = true;
+    void (async () => {
+      const { sb } = await import('../../../proven/cloud');
+      if (!sb) return;
+      const { data: v } = await sb.from('videos').select('storage_path, title, drill, recorded_on').eq('id', id).maybeSingle();
+      if (!v?.storage_path) return;
+      const url = /^https?:/i.test(v.storage_path) ? v.storage_path : (await sb.storage.from('videos').createSignedUrl(v.storage_path, 3600)).data?.signedUrl;
+      if (!url) return;
+      const blob = await fetch(url).then((r) => r.blob());
+      if (!live) return;
+      loadSrcRef.current(URL.createObjectURL(blob), [v.title || v.drill || 'PROVEN clip', v.recorded_on].filter(Boolean).join(' · '));
+    })();
+    return () => { live = false; };
+  }, []);
+
   // ── Derived frame values ────────────────────────────────────────────────
   const fps = poseFps > 0 ? poseFps : (video.videoMeta?.fps ?? 30);
   const totalFrames = poseTotalFrames > 0 ? poseTotalFrames : (video.videoMeta?.totalFrames ?? 0);

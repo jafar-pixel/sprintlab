@@ -29,12 +29,10 @@ export function useVideoPlayback(resetAll: (meta: VideoMeta) => void) {
   const currentFrameRef = useRef(0);
   currentFrameRef.current = currentFrame;
 
-  const handleFileChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (videoMeta?.src) URL.revokeObjectURL(videoMeta.src);
-      const src = URL.createObjectURL(file);
+  /** Load a video from an object URL (a picked file or a PROVEN library clip). */
+  const loadSrc = useCallback(
+    (src: string, title: string) => {
+      if (videoMeta?.src && videoMeta.src !== src) URL.revokeObjectURL(videoMeta.src);
       const tmp = document.createElement('video');
       tmp.src = src;
       tmp.muted = true;
@@ -48,7 +46,7 @@ export function useVideoPlayback(resetAll: (meta: VideoMeta) => void) {
         const meta: VideoMeta = {
           src,
           fps,
-          title: file.name.replace(/\.[^/.]+$/, ''),
+          title,
           width: tmp.videoWidth,
           height: tmp.videoHeight,
           totalFrames: Math.floor(tmp.duration * fps),
@@ -65,6 +63,15 @@ export function useVideoPlayback(resetAll: (meta: VideoMeta) => void) {
       };
     },
     [videoMeta, resetAll],
+  );
+
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      loadSrc(URL.createObjectURL(file), file.name.replace(/\.[^/.]+$/, ''));
+    },
+    [loadSrc],
   );
 
   const seekToFrame = useCallback(
@@ -117,6 +124,7 @@ export function useVideoPlayback(resetAll: (meta: VideoMeta) => void) {
     videoElRef,
     currentFrameRef,
     handleFileChange,
+    loadSrc,
     seekToFrame,
     onEnded,
     setPlaying,

@@ -5,7 +5,8 @@
 // notes, and an AI analysis that watches the clip and reads its numbers.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { drillName, loadPose, savePhoneAnalysis, videoUrl } from './api';
+import { drillName, listVideos, loadPose, savePhoneAnalysis, videoUrl } from './api';
+import { athleteVideos } from './profile';
 import type { AthleteRow, Me, Video } from './api';
 import { analyzeClip } from './analysis';
 import type { Finding } from './analysis';
@@ -93,6 +94,36 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); return null; }
   };
 
+  // ── compare (OnForm-style: side by side or overlaid, synced at a chosen frame) ──
+  const bRef = useRef<HTMLVideoElement>(null);
+  const bCanvas = useRef<HTMLCanvasElement>(null);
+  const [cmp, setCmp] = useState<Video | null>(null);
+  const [cmpUrl, setCmpUrl] = useState<string | null>(null);
+  const [cmpTrack, setCmpTrack] = useState<PoseTrack | null>(null);
+  const [cmpAspect, setCmpAspect] = useState(16 / 9);
+  const [cmpMode, setCmpMode] = useState<'side' | 'overlay'>('side');
+  const [ghost, setGhost] = useState(0.5);
+  const [locked, setLocked] = useState(true);
+  const [offset, setOffset] = useState(0);
+  const [choices, setChoices] = useState<Video[] | null>(null);
+  const openPicker = async () => {
+    setChoices([]);
+    try {
+      const list = athleteId ? await athleteVideos(athleteId) : await listVideos(me, me.role === 'athlete' ? 'mine' : 'all');
+      setChoices(list.filter((x) => x.id !== video.id));
+    } catch (e) { setErr((e as Error).message); setChoices(null); }
+  };
+  const pickCompare = async (c: Video) => {
+    setChoices(null); setCmp(c); setCmpTrack(null); setOffset(0); setLocked(true);
+    setCmpUrl(/^https?:/i.test(c.storage_path) ? c.storage_path : await videoUrl(c.storage_path));
+    void loadPose(c.id).then(setCmpTrack);
+  };
+  const closeCompare = () => { setCmp(null); setCmpUrl(null); setCmpTrack(null); setChoices(null); };
+  const nudgeB = (n: number) => { const b = bRef.current; if (!b) return; setLocked(false); b.pause(); b.currentTime = Math.max(0, b.currentTime + n / (cmpTrack?.fps ?? 30)); };
+  const lockSync = () => { const a = vRef.current, b = bRef.current; if (!a || !b) return; setOffset(b.currentTime - a.currentTime); setLocked(true); };
+  const C = useRef({ cmp: false, locked, offset, cmpTrack, mode: cmpMode, ghost });
+  C.current = { cmp: !!cmp, locked, offset, cmpTrack, mode: cmpMode, ghost };
+
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
   const S = useRef({ track, poseOn, notes, shapes });
@@ -111,6 +142,26 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         ctx.clearRect(0, 0, W, H);
         const { track, poseOn, notes, shapes } = S.current;
         if (track && poseOn) { const k = poseAt(track, v.currentTime); if (k) drawPose(ctx, k, W, H, track, v.currentTime); }
+        const cc = C.current, b = bRef.current;
+        if (cc.cmp && b && b.readyState >= 1) {
+          if (cc.locked) {
+            const target = Math.max(0, Math.min((b.duration || 0) - 0.001, v.currentTime + cc.offset));
+            if (v.paused) { if (!b.paused) b.pause(); if (Math.abs(b.currentTime - target) > 0.012) b.currentTime = target; }
+            else { if (b.playbackRate !== v.playbackRate) b.playbackRate = v.playbackRate; if (b.paused) void b.play(); if (Math.abs(b.currentTime - target) > 0.08) b.currentTime = target; }
+          }
+          if (cc.mode === 'overlay' && cc.cmpTrack && poseOn) {
+            const k2 = poseAt(cc.cmpTrack, b.currentTime);
+            if (k2) { ctx.save(); ctx.globalAlpha = 0.55; drawPose(ctx, k2, W, H); ctx.restore(); }
+          }
+          const bc = bCanvas.current;
+          if (cc.mode === 'side' && bc) {
+            const r2 = bc.getBoundingClientRect(), W2 = Math.round(r2.width * dpr), H2 = Math.round(r2.height * dpr);
+            if (bc.width !== W2 || bc.height !== H2) { bc.width = W2; bc.height = H2; }
+            const c2 = bc.getContext('2d')!;
+            c2.clearRect(0, 0, W2, H2);
+            if (cc.cmpTrack && poseOn) { const k2 = poseAt(cc.cmpTrack, b.currentTime); if (k2) drawPose(c2, k2, W2, H2, cc.cmpTrack, b.currentTime); }
+          }
+        }
         for (const n of notes) {
           if (n.kind === 'drawing' && n.shapes && n.t_start != null && v.currentTime >= Number(n.t_start) - 0.02 && v.currentTime <= Number(n.t_start) + 0.6) n.shapes.forEach((s) => drawShape(ctx, s, W, H));
         }
@@ -294,15 +345,49 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
       </header>
 
       <div className="w-full max-w-3xl lg:max-w-none mx-auto px-2 lg:px-4 pt-2 pb-10 flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-4 lg:items-start">
-        <div className="flex flex-col gap-2 lg:sticky lg:top-14">
-        {/* stage */}
-        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" style={{ aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+        <div className="flex flex-col gap-2 lg:sticky lg:top-14 lg:flex-row lg:gap-3 lg:items-start">
+        {/* tools */}
+        <Card className="order-last lg:order-first flex flex-wrap items-center gap-1.5 p-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:w-[92px] lg:shrink-0 lg:max-h-[calc(100dvh-80px)] lg:overflow-y-auto">
+          <ToolBtn on={poseOn && !!track} onClick={() => (track ? togglePose() : void runPose())}>{track ? 'Skeleton' : 'Run pose'}</ToolBtn>
+          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
+          {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
+            <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
+          ))}
+          <div className="flex flex-wrap gap-1 lg:justify-center">
+            {COLORS.map((c) => (
+              <button key={c} type="button" onClick={() => setColor(c)} className={`w-6 h-6 rounded-full border-2 ${color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} aria-label="colour" />
+            ))}
+          </div>
+          <ToolBtn on={false} onClick={() => setShapes((s) => s.slice(0, -1))}>Undo</ToolBtn>
+          <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
+          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
+          <ToolBtn on={!!cmp} onClick={() => (cmp ? closeCompare() : void openPicker())}>{cmp ? '✕ Compare' : '⇆ Compare'}</ToolBtn>
+          <ToolBtn on={false} onClick={() => window.open(new URL(`../?video=${video.id}`, window.location.href).href, '_blank')}>SprintLab Pro ↗</ToolBtn>
+          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
+          {isCoach && (
+            <ToolBtn on={false} onClick={async () => {
+              if (!shapes.length) return;
+              try { await saveNote({ video_id: video.id, kind: 'drawing', t_start: +t.toFixed(3), shapes, title: `Drawing ${fmtT(t)}` }); setShapes([]); await loadSide(); } catch (e) { setErr((e as Error).message); }
+            }}>Save drawing</ToolBtn>
+          )}
+          {isCoach && (recording
+            ? <button type="button" onClick={() => void stopRec()} className="h-8 px-2 rounded-md text-xs font-bold bg-red-600 text-white">■ Stop</button>
+            : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-2 rounded-md text-xs font-bold border border-red-500/60 text-red-300">● Voice</button>)}
+        </Card>
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
+        {/* stage (+ compare) */}
+        <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
+        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+          {cmp && cmpMode === 'overlay' && cmpUrl && (
+            <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-contain z-[1] pointer-events-none"
+              style={{ opacity: ghost, mixBlendMode: 'screen' }} onLoadedMetadata={(e) => { const b = e.currentTarget; if (b.videoWidth) setCmpAspect(b.videoWidth / b.videoHeight); }} />
+          )}
           {url && (
             <video ref={vRef} src={url} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full"
               onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth) setAspect(v.videoWidth / v.videoHeight); setDur(v.duration); }}
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
-          <canvas ref={cRef} className={`absolute inset-0 w-full h-full ${tool !== 'none' ? 'cursor-crosshair touch-none' : ''}`}
+          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' ? 'cursor-crosshair touch-none' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">● REC voice-over</div>}
           {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">▶ Playing voice-over</div>}
@@ -313,7 +398,36 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               <div>trunk {Math.round(cur.trunk)}°</div>
             </div>
           )}
+          {cmp && <div className="absolute top-2 right-2 z-[3] px-2 py-0.5 rounded bg-black/70 text-[10px] font-bold">A · {fmtDate(video.recorded_on ?? video.created_at)}</div>}
         </div>
+        {cmp && cmpMode === 'side' && cmpUrl && (
+          <div className="relative bg-zinc-950 rounded-lg overflow-hidden" style={{ aspectRatio: String(cmpAspect), width: '100%', maxHeight: 'var(--stage-h)' }}>
+            <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full"
+              onLoadedMetadata={(e) => { const b = e.currentTarget; if (b.videoWidth) setCmpAspect(b.videoWidth / b.videoHeight); }} />
+            <canvas ref={bCanvas} className="absolute inset-0 w-full h-full pointer-events-none" />
+            <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-bold">B · {fmtDate(cmp.recorded_on ?? cmp.created_at)}</div>
+          </div>
+        )}
+        </div>
+        {cmp && (
+          <Card className="flex flex-wrap items-center gap-1.5 p-2 text-xs">
+            <span className="font-semibold truncate max-w-[40%]">⇆ {cmp.title || drillName(cmp.drill)}</span>
+            <Segmented value={cmpMode} onChange={setCmpMode} options={[{ id: 'side', label: 'Side by side' }, { id: 'overlay', label: 'Overlay' }]} />
+            {cmpMode === 'overlay' && (
+              <label className="flex items-center gap-1 text-[11px] text-zinc-400">Ghost
+                <input type="range" min={0.15} max={0.85} step={0.05} value={ghost} onChange={(e) => setGhost(+e.target.value)} className="w-20 accent-[#2D7BFF]" />
+              </label>
+            )}
+            <span className="w-px h-6 bg-zinc-800" />
+            <span className="text-[11px] text-zinc-400">B</span>
+            <ToolBtn on={false} onClick={() => nudgeB(-1)}>‹ 1f</ToolBtn>
+            <ToolBtn on={false} onClick={() => nudgeB(1)}>1f ›</ToolBtn>
+            {locked
+              ? <span className="text-[11px] text-emerald-300">🔒 synced{offset ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(2)} s)` : ''}</span>
+              : <ToolBtn on onClick={lockSync}>Sync here</ToolBtn>}
+            <span className="text-[10px] text-zinc-500 w-full">Line both clips up on the same moment (e.g. first touchdown): move A with the main controls, B with its ‹ 1f ›, then Sync here.</span>
+          </Card>
+        )}
         {poseMsg && <div className="text-[11px] text-sky-300 text-center">{poseMsg}</div>}
 
         {/* scrubber with step + finding markers */}
@@ -328,6 +442,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           </div>
         </div>
 
+        <Jog onStep={(n) => step(n)} disabled={!!replaying} />
         {/* transport */}
         <div className="flex items-center gap-1.5 flex-wrap justify-center">
           <Btn kind="ghost" className="h-10 px-3" onClick={() => step(-1)} disabled={!!replaying}>‹ 1f</Btn>
@@ -340,31 +455,21 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           ))}
         </div>
 
-        {/* tools */}
-        <Card className="flex flex-wrap items-center gap-1.5 p-2">
-          <ToolBtn on={poseOn && !!track} onClick={() => (track ? togglePose() : void runPose())}>{track ? 'Skeleton' : 'Run pose'}</ToolBtn>
-          <span className="w-px h-6 bg-zinc-800 mx-1" />
-          {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
-            <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
-          ))}
-          {COLORS.map((c) => (
-            <button key={c} type="button" onClick={() => setColor(c)} className={`w-6 h-6 rounded-full border-2 ${color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} aria-label="colour" />
-          ))}
-          <ToolBtn on={false} onClick={() => setShapes((s) => s.slice(0, -1))}>Undo</ToolBtn>
-          <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
-          <span className="w-px h-6 bg-zinc-800 mx-1" />
-          {isCoach && (
-            <ToolBtn on={false} onClick={async () => {
-              if (!shapes.length) return;
-              try { await saveNote({ video_id: video.id, kind: 'drawing', t_start: +t.toFixed(3), shapes, title: `Drawing ${fmtT(t)}` }); setShapes([]); await loadSide(); } catch (e) { setErr((e as Error).message); }
-            }}>Save drawing</ToolBtn>
-          )}
-          {isCoach && (recording
-            ? <button type="button" onClick={() => void stopRec()} className="h-8 px-3 rounded-md text-xs font-bold bg-red-600 text-white">■ Stop voice-over</button>
-            : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-3 rounded-md text-xs font-bold border border-red-500/60 text-red-300">● Voice-over</button>)}
-        </Card>
+        {choices && (
+          <Card className="flex flex-col gap-2 max-h-72 overflow-y-auto">
+            <div className="flex items-center"><Label>Compare with…</Label><button type="button" className="ml-auto text-[11px] text-zinc-500" onClick={() => setChoices(null)}>Close</button></div>
+            {!choices.length && <div className="text-xs text-zinc-500">Loading clips…</div>}
+            {choices.map((c) => (
+              <button key={c.id} type="button" onClick={() => void pickCompare(c)} className="text-left flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-900">
+                <span className="flex-1 text-xs truncate">{c.title || drillName(c.drill)}</span>
+                <span className="text-[10px] text-zinc-500">{fmtDate(c.recorded_on ?? c.created_at)}</span>
+              </button>
+            ))}
+          </Card>
+        )}
         {err && <div className="text-xs text-orange-400">{err}</div>}
         <div className="hidden lg:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · Esc stop drawing</div>
+        </div>
         </div>
         <div className="flex flex-col gap-2 lg:h-[calc(100dvh-64px)] lg:overflow-y-auto lg:pr-1">
 
@@ -567,5 +672,34 @@ function AddNote({ onAdd, at }: { onAdd: (body: string) => Promise<void>; at: st
       <input value={s} onChange={(e) => setS(e.target.value)} placeholder={`Note at ${at}…`} className="flex-1 h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
       <Btn className="h-10" disabled={!s.trim() || busy} onClick={async () => { setBusy(true); try { await onAdd(s.trim()); setS(''); } finally { setBusy(false); } }}>Add</Btn>
     </Card>
+  );
+}
+
+/** Fine-scrub jog wheel: drag left/right to move frame by frame (like OnForm's flywheel). */
+function Jog({ onStep, disabled }: { onStep: (n: number) => void; disabled?: boolean }) {
+  const last = useRef<number | null>(null);
+  const acc = useRef(0);
+  const [shift, setShift] = useState(0);
+  const PX = 9; // pixels per frame
+  return (
+    <div
+      className={`relative h-9 rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden select-none touch-none ${disabled ? 'opacity-40' : 'cursor-ew-resize'}`}
+      onPointerDown={(e) => { if (disabled) return; e.currentTarget.setPointerCapture(e.pointerId); last.current = e.clientX; acc.current = 0; }}
+      onPointerMove={(e) => {
+        if (last.current == null) return;
+        const dx = e.clientX - last.current; last.current = e.clientX;
+        acc.current += dx; setShift((s) => s + dx);
+        while (Math.abs(acc.current) >= PX) { const d = Math.sign(acc.current); onStep(d); acc.current -= d * PX; }
+      }}
+      onPointerUp={() => { last.current = null; }} onPointerCancel={() => { last.current = null; }}
+      title="Drag to scrub frame by frame"
+    >
+      <div className="absolute inset-y-0 -left-10 -right-10" style={{
+        transform: `translateX(${((shift % 18) + 18) % 18}px)`,
+        backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 2px, transparent 2px 9px, rgba(255,255,255,0.08) 9px 11px, transparent 11px 18px)',
+      }} />
+      <div className="absolute inset-y-0 left-1/2 w-0.5 bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+      <div className="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-semibold text-zinc-500 pointer-events-none"><span>‹ drag</span><span>frames ›</span></div>
+    </div>
   );
 }

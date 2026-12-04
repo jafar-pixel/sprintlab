@@ -153,7 +153,8 @@ export function anglesOf(tr: PoseTrack): Angles[] {
   const out: Angles[] = [];
   for (const f of tr.frames) {
     if (!f.k) continue;
-    const g = (i: number) => P(f.k!, i, tr.w, tr.h);
+    const k = fixSides(f.k);
+    const g = (i: number) => P(k, i, tr.w, tr.h);
     const ok = [23, 24, 25, 26, 27, 28, 11, 12].every((i) => g(i).v > 0.4);
     if (!ok) continue;
     const sh = { x: (g(11).x + g(12).x) / 2, y: (g(11).y + g(12).y) / 2 };
@@ -232,22 +233,53 @@ export function measure(tr: PoseTrack, heightM: number | null): Record<string, n
 const SIDE = { l: '#FF7A00', r: '#2D9BFF', c: '#F4F8FF' } as const;
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 
+/** Upper-body left/right pairs (MediaPipe): shoulders, elbows, wrists, hands, eyes, ears, mouth. */
+const UPPER_PAIRS: [number, number][] = [[11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [1, 4], [2, 5], [3, 6], [7, 8], [9, 10]];
+
+/**
+ * The tracker sometimes labels the upper body and the legs from opposite sides, so the
+ * left shoulder→hip and right shoulder→hip lines cross (an X on the torso). When the
+ * shoulder line points the opposite way to the hip line, swap the upper-body sides so
+ * colours (and side angles) match the hips top to bottom.
+ */
+export function fixSides(k: number[]): number[] {
+  const x = (i: number) => k[i * 3], y = (i: number) => k[i * 3 + 1], v = (i: number) => k[i * 3 + 2];
+  if ([11, 12, 23, 24].some((i) => v(i) < 0.3)) return k;
+  const sx = x(12) - x(11), sy = y(12) - y(11), hx = x(24) - x(23), hy = y(24) - y(23);
+  const sl = Math.hypot(sx, sy), hl = Math.hypot(hx, hy);
+  // Crossed torso: the two side lines (11→23, 12→24) intersect between shoulders and hips.
+  const crossed = (() => {
+    const d = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const d1 = d(x(11), y(11), x(23), y(23), x(12), y(12)), d2 = d(x(11), y(11), x(23), y(23), x(24), y(24));
+    const d3 = d(x(12), y(12), x(24), y(24), x(11), y(11)), d4 = d(x(12), y(12), x(24), y(24), x(23), y(23));
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  })();
+  const opposite = sl > 1e-3 && hl > 1e-3 && (sx * hx + sy * hy) / (sl * hl) < -0.2;
+  if (!crossed && !opposite) return k;
+  const out = k.slice();
+  for (const [a, b] of UPPER_PAIRS) {
+    for (let q = 0; q < 3; q++) { out[a * 3 + q] = k[b * 3 + q]; out[b * 3 + q] = k[a * 3 + q]; }
+  }
+  return out;
+}
+
 /** Pose at any playback time: blends the two nearest tracked frames so the skeleton glides. */
 export function poseAt(tr: PoseTrack, t: number): number[] | null {
   const n = tr.frames.length;
   if (!n) return null;
   const x = Math.max(0, Math.min(n - 1, t * tr.fps));
   const i = Math.floor(x), j = Math.min(n - 1, i + 1), u = x - i;
-  const A = tr.frames[i]?.k, B = tr.frames[j]?.k;
-  if (!A) return B && u > 0.5 ? B : null;
-  if (!B || u < 0.02) return A;
+  const A0 = tr.frames[i]?.k, B0 = tr.frames[j]?.k;
+  const A = A0 ? fixSides(A0) : A0, B = B0 ? fixSides(B0) : B0;
+  if (!A) return B && u > 0.5 ? fixSides(B) : null;
+  if (!B || u < 0.02) return fixSides(A);
   const out = new Array(A.length);
   for (let q = 0; q < A.length; q += 3) {
     out[q] = A[q] + (B[q] - A[q]) * u;
     out[q + 1] = A[q + 1] + (B[q + 1] - A[q + 1]) * u;
     out[q + 2] = Math.min(A[q + 2], B[q + 2]);
   }
-  return out;
+  return fixSides(out);
 }
 
 /** Recent path of a landmark (for motion trails), oldest first. */
