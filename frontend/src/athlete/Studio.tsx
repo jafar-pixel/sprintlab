@@ -11,7 +11,7 @@ import { analyzeClip } from './analysis';
 import type { Finding } from './analysis';
 import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
-import { anglesOf, drawPose, frameAt, measure, trackClip } from './pose';
+import { anglesOf, drawPose, measure, poseAt, trackClip } from './pose';
 import type { PoseTrack } from './pose';
 import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
 import type { SavedReport, Shape, TimelineEvent, Tool, VideoNote, VideoReport } from './studio';
@@ -110,7 +110,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         const ctx = c.getContext('2d')!;
         ctx.clearRect(0, 0, W, H);
         const { track, poseOn, notes, shapes } = S.current;
-        if (track && poseOn) { const f = frameAt(track, v.currentTime); if (f?.k) drawPose(ctx, f.k, W, H); }
+        if (track && poseOn) { const k = poseAt(track, v.currentTime); if (k) drawPose(ctx, k, W, H, track, v.currentTime); }
         for (const n of notes) {
           if (n.kind === 'drawing' && n.shapes && n.t_start != null && v.currentTime >= Number(n.t_start) - 0.02 && v.currentTime <= Number(n.t_start) + 0.6) n.shapes.forEach((s) => drawShape(ctx, s, W, H));
         }

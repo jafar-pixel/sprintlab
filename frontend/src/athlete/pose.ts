@@ -229,36 +229,123 @@ export function measure(tr: PoseTrack, heightM: number | null): Record<string, n
 }
 
 // ── drawing ────────────────────────────────────────────────────────────────
-export function drawPose(ctx: CanvasRenderingContext2D, k: number[], w: number, h: number) {
-  const pt = (i: number) => ({ x: k[i * 3] * w, y: k[i * 3 + 1] * h, v: k[i * 3 + 2] });
-  const lw = Math.max(2, w / 260);
-  ctx.lineCap = 'round';
-  for (const [a, b, side] of BONES) {
-    const A = pt(a), B = pt(b);
-    if (A.v < 0.35 || B.v < 0.35) continue;
-    ctx.strokeStyle = side === 'l' ? '#FF7A00' : side === 'r' ? '#2D9BFF' : '#E8F4FF';
-    ctx.lineWidth = lw;
-    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = lw * 2;
-    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+const SIDE = { l: '#FF7A00', r: '#2D9BFF', c: '#F4F8FF' } as const;
+const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+
+/** Pose at any playback time: blends the two nearest tracked frames so the skeleton glides. */
+export function poseAt(tr: PoseTrack, t: number): number[] | null {
+  const n = tr.frames.length;
+  if (!n) return null;
+  const x = Math.max(0, Math.min(n - 1, t * tr.fps));
+  const i = Math.floor(x), j = Math.min(n - 1, i + 1), u = x - i;
+  const A = tr.frames[i]?.k, B = tr.frames[j]?.k;
+  if (!A) return B && u > 0.5 ? B : null;
+  if (!B || u < 0.02) return A;
+  const out = new Array(A.length);
+  for (let q = 0; q < A.length; q += 3) {
+    out[q] = A[q] + (B[q] - A[q]) * u;
+    out[q + 1] = A[q + 1] + (B[q + 1] - A[q + 1]) * u;
+    out[q + 2] = Math.min(A[q + 2], B[q + 2]);
   }
-  ctx.shadowBlur = 0;
-  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32]) {
+  return out;
+}
+
+/** Recent path of a landmark (for motion trails), oldest first. */
+function trail(tr: PoseTrack, t: number, idx: number, secs: number): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  const end = Math.round(t * tr.fps), start = Math.max(0, end - Math.round(secs * tr.fps));
+  for (let i = start; i <= Math.min(end, tr.frames.length - 1); i++) {
+    const k = tr.frames[i]?.k;
+    if (k && k[idx * 3 + 2] > 0.45) out.push({ x: k[idx * 3], y: k[idx * 3 + 1] });
+  }
+  return out;
+}
+
+function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, fs: number, center = false) {
+  ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + fs * 0.9, h = fs * 1.55, r = h / 2;
+  if (center) x -= w / 2;
+  ctx.fillStyle = 'rgba(5,8,14,0.82)';
+  ctx.beginPath(); ctx.roundRect(x, y - h / 2, w, h, r); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, fs / 9); ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + fs * 0.45, y + 1);
+  ctx.textBaseline = 'alphabetic';
+}
+
+/**
+ * Bold, clean skeleton: outlined limbs (orange = left, blue = right), ringed joints,
+ * knee-angle arcs with labels, trunk-lean line, and fading foot/hip trails.
+ * Pass the track + time to get trails; k alone draws a single pose.
+ */
+export function drawPose(ctx: CanvasRenderingContext2D, k: number[], w: number, h: number, tr?: PoseTrack | null, t?: number) {
+  const pt = (i: number) => ({ x: k[i * 3] * w, y: k[i * 3 + 1] * h, v: k[i * 3 + 2] });
+  const lw = Math.max(4, Math.min(w, h * 1.6) / 120);
+  const fs = Math.max(12, Math.min(w, h * 1.6) / 46);
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  // motion trails (feet + hips), fading out behind the athlete
+  if (tr && t != null) {
+    for (const [idx, col] of [[27, SIDE.l], [28, SIDE.r], [23, SIDE.c]] as const) {
+      const path = trail(tr, t, idx, 0.6);
+      for (let i = 1; i < path.length; i++) {
+        const a = i / path.length;
+        ctx.strokeStyle = col; ctx.globalAlpha = a * (idx === 23 ? 0.35 : 0.6); ctx.lineWidth = lw * (0.35 + 0.45 * a);
+        ctx.beginPath(); ctx.moveTo(path[i - 1].x * w, path[i - 1].y * h); ctx.lineTo(path[i].x * w, path[i].y * h); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // limbs: dark outline first, then colour on top
+  for (const pass of [0, 1]) {
+    for (const [a, b, side] of BONES) {
+      const A = pt(a), B = pt(b);
+      if (A.v < 0.35 || B.v < 0.35) continue;
+      ctx.strokeStyle = pass ? SIDE[side] : 'rgba(0,0,0,0.65)';
+      ctx.lineWidth = pass ? lw : lw + Math.max(3, lw * 0.7);
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    }
+  }
+
+  // trunk line + lean from vertical
+  const sh = { x: (pt(11).x + pt(12).x) / 2, y: (pt(11).y + pt(12).y) / 2 }, hp = { x: (pt(23).x + pt(24).x) / 2, y: (pt(23).y + pt(24).y) / 2 };
+  if (pt(11).v > 0.4 && pt(12).v > 0.4 && pt(23).v > 0.4 && pt(24).v > 0.4) {
+    ctx.setLineDash([lw * 1.2, lw * 1.2]); ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = Math.max(2, lw * 0.45);
+    ctx.beginPath(); ctx.moveTo(hp.x, hp.y); ctx.lineTo(hp.x, hp.y - Math.hypot(sh.x - hp.x, sh.y - hp.y)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = lw * 0.8;
+    ctx.beginPath(); ctx.moveTo(hp.x, hp.y); ctx.lineTo(sh.x, sh.y); ctx.stroke();
+    const lean = Math.round((Math.atan2(Math.abs(sh.x - hp.x), hp.y - sh.y) * 180) / Math.PI);
+    pill(ctx, sh.x + lw * 2, sh.y - fs * 1.2, `${lean}° lean`, '#00E5FF', fs * 0.85);
+  }
+
+  // joints: white core, coloured ring
+  for (const i of JOINTS) {
     const p = pt(i);
     if (p.v < 0.35) continue;
-    ctx.fillStyle = '#EAF5FF';
-    ctx.beginPath(); ctx.arc(p.x, p.y, lw * 1.4, 0, Math.PI * 2); ctx.fill();
+    const col = i % 2 ? SIDE.l : SIDE.r;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(p.x, p.y, lw * 1.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, lw * 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, lw * 0.35); ctx.beginPath(); ctx.arc(p.x, p.y, lw * 0.8, 0, Math.PI * 2); ctx.stroke();
   }
-  // Knee angles where the athlete can see them.
-  ctx.font = `600 ${Math.max(11, w / 55)}px Inter, sans-serif`;
-  for (const [hip, knee, ank, col] of [[23, 25, 27, '#FF7A00'], [24, 26, 28, '#2D9BFF']] as const) {
+
+  // knee angles: arc inside the joint + label
+  for (const [hip, knee, ank, col] of [[23, 25, 27, SIDE.l], [24, 26, 28, SIDE.r]] as const) {
     const a = pt(hip), b = pt(knee), c = pt(ank);
     if (a.v < 0.4 || b.v < 0.4 || c.v < 0.4) continue;
     const deg = Math.round(angle(a, b, c));
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(b.x + 8, b.y - 12, ctx.measureText(`${deg}°`).width + 8, 18);
-    ctx.fillStyle = col;
-    ctx.fillText(`${deg}°`, b.x + 12, b.y + 2);
+    const a1 = Math.atan2(a.y - b.y, a.x - b.x), a2 = Math.atan2(c.y - b.y, c.x - b.x);
+    let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    ctx.fillStyle = col; ctx.globalAlpha = 0.22;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, lw * 4.5, a1, a1 + d, d < 0); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, lw * 0.4);
+    ctx.beginPath(); ctx.arc(b.x, b.y, lw * 4.5, a1, a1 + d, d < 0); ctx.stroke();
+    const m = a1 + d / 2; // label sits outside the angle, opposite its middle
+    pill(ctx, b.x - Math.cos(m) * (lw * 5 + fs * 1.6), b.y - Math.sin(m) * (lw * 5 + fs * 0.9), `${deg}°`, col, fs, true);
   }
+  ctx.restore();
 }
 
 /** Nearest tracked frame to a playback time. */

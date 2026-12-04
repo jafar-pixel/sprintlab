@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { videoUrl } from './api';
-import { drawPose, frameAt } from './pose';
+import { drawPose, poseAt } from './pose';
 import type { PoseTrack } from './pose';
 import type { Analysis, Video } from './api';
 
@@ -94,8 +94,8 @@ function PoseVideo({ url, className, controls, videoRef, onLoaded, track }: { ur
       const s = Math.min(c.width / v.videoWidth, c.height / v.videoHeight);
       const w = v.videoWidth * s, h = v.videoHeight * s;
       ctx.translate((c.width - w) / 2, (c.height - h) / 2);
-      const f = frameAt(track, v.currentTime);
-      if (f?.k) drawPose(ctx, f.k, w, h);
+      const k = poseAt(track, v.currentTime);
+      if (k) drawPose(ctx, k, w, h, track, v.currentTime);
     };
     const loop = () => { draw(); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
