@@ -163,7 +163,7 @@ export async function videoUrl(path: string): Promise<string | null> {
   return data.signedUrl;
 }
 
-export interface NewVideo { blob: Blob; drill: string; title: string; library: Library; shareWith: string | null; view: string; recorded: boolean }
+export interface NewVideo { blob: Blob; drill: string; title: string; library: Library; shareWith: string | null; view: string; recorded: boolean; athleteId?: string | null }
 
 const extOf = (type: string) => (type.includes('mp4') ? 'mp4' : type.includes('quicktime') ? 'mov' : 'webm');
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'clip';
@@ -183,7 +183,7 @@ export async function uploadVideo(me: Me, v: NewVideo, onProgress?: (msg: string
     category: 'training', source_type: v.recorded ? 'record' : 'upload',
     capture_method: athlete ? 'independent' : 'upload', camera_view: v.view,
     recorded_on: new Date().toISOString().slice(0, 10), uploaded_by: me.profileId,
-    self_recorded: athlete, athlete_id: athlete ? me.athlete!.id : null, coach_id: athlete ? null : me.profileId,
+    self_recorded: athlete, athlete_id: athlete ? me.athlete!.id : v.athleteId ?? null, coach_id: athlete ? null : me.profileId,
     analysis_status: 'queued', analysis_requested_at: new Date().toISOString(),
   };
   onProgress?.('Saving…');

@@ -7,7 +7,7 @@ import type { PoseTrack } from './pose';
 import type { Analysis, Me, Scope, Video } from './api';
 import { Btn, Card, Clip, LibraryChip, Segmented, StatusChip, fmtDate } from './ui';
 
-export function Library({ me, onCompare, refreshKey }: { me: Me; onCompare: (v: Video) => void; refreshKey: number }) {
+export function Library({ me, onCompare, onAnalyze, refreshKey }: { me: Me; onCompare: (v: Video) => void; onAnalyze?: (v: Video) => void; refreshKey: number }) {
   const isAthlete = me.role === 'athlete';
   const scopes: { id: Scope; label: string }[] = isAthlete
     ? [{ id: 'mine', label: 'My library' }, { id: 'public', label: 'PROVEN Public' }]
@@ -55,12 +55,12 @@ export function Library({ me, onCompare, refreshKey }: { me: Me; onCompare: (v: 
           {scope === 'public' ? 'Nothing in PROVEN Public yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos yet. Record your first one.'}
         </Card>
       )}
-      {shown.map((v) => <VideoCard key={v.id} v={v} a={an[v.id]} me={me} prescribed={prescribed} onChanged={load} onCompare={() => onCompare(v)} />)}
+      {shown.map((v) => <VideoCard key={v.id} v={v} a={an[v.id]} me={me} prescribed={prescribed} onChanged={load} onCompare={() => onCompare(v)} onAnalyze={onAnalyze ? () => onAnalyze(v) : undefined} />)}
     </div>
   );
 }
 
-function VideoCard({ v, a, me, prescribed, onChanged, onCompare }: { v: Video; a?: Analysis; me: Me; prescribed: { key: string; name: string }[]; onChanged: () => void; onCompare: () => void }) {
+function VideoCard({ v, a, me, prescribed, onChanged, onCompare, onAnalyze }: { v: Video; a?: Analysis; me: Me; prescribed: { key: string; name: string }[]; onChanged: () => void; onCompare: () => void; onAnalyze?: () => void }) {
   const mine = v.uploaded_by === me.profileId;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -104,6 +104,7 @@ function VideoCard({ v, a, me, prescribed, onChanged, onCompare }: { v: Video; a
         {shared && <div className="text-[11px] text-sky-300">Sent to {shared}</div>}
         {err && <div className="text-xs text-orange-400">{err}</div>}
         <div className="flex flex-wrap gap-2">
+          {onAnalyze && <Btn onClick={onAnalyze} className="h-9 text-xs">Analyze</Btn>}
           <Btn kind={track ? 'primary' : 'ghost'} onClick={() => void showPose()} className="h-9 text-xs">{track ? 'Hide pose' : 'Pose'}</Btn>
           <Btn kind="ghost" onClick={onCompare} className="h-9 text-xs">Compare</Btn>
           {mine && (

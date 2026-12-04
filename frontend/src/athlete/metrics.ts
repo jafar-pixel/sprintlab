@@ -17,6 +17,12 @@ const FIXED: Record<string, MetricInfo> = {
   max_knee_drive: { label: 'Knee drive', unit: '°', better: 'higher', order: 12 },
   trunk_lean_deg: { label: 'Trunk lean', unit: '°', better: null, order: 13 },
   knee_asym_pct: { label: 'L–R knee difference', unit: '%', better: 'lower', order: 14 },
+  contact_ms: { label: 'Ground contact', unit: 'ms', better: 'lower', order: 15 },
+  contact_left_ms: { label: 'Contact left', unit: 'ms', better: 'lower', order: 16 },
+  contact_right_ms: { label: 'Contact right', unit: 'ms', better: 'lower', order: 17 },
+  foot_ahead_pct: { label: 'Foot ahead of hip', unit: '% ht', better: 'lower', order: 18 },
+  trunk_sway_deg: { label: 'Trunk sway', unit: '°', better: 'lower', order: 19 },
+  rhythm_cv_pct: { label: 'Rhythm variation', unit: '%', better: 'lower', order: 20 },
   duration_s: { label: 'Clip length', unit: 's', better: null, order: 90 },
   tracked_pct: { label: 'Athlete tracked', unit: '%', better: null, order: 91 },
 };

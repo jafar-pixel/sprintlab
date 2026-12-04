@@ -5,14 +5,15 @@ import { BASE_DRILLS, savePhoneAnalysis, uploadVideo, usePrescribed } from './ap
 import { measure, trackClip } from './pose';
 import type { PoseTrack } from './pose';
 import { metricInfo } from './metrics';
-import type { Library, Me, Video } from './api';
+import type { AthleteRow, Library, Me, Video } from './api';
 import { Btn, Card, Clip, Label, Segmented } from './ui';
 
 const MIME = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 const pickMime = () => (typeof MediaRecorder !== 'undefined' ? MIME.find((m) => MediaRecorder.isTypeSupported(m)) ?? '' : '');
 
-export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) => void; preset?: { key: string; name: string } | null }) {
+export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthlete = null }: { me: Me; onSaved: (v: Video) => void; preset?: { key: string; name: string } | null; athletes?: AthleteRow[]; athleteId?: string | null }) {
   const isAthlete = me.role === 'athlete';
+  const [athleteId, setAthleteId] = useState<string | null>(forAthlete);
   const prescribed = usePrescribed(me.athlete?.id);
   const live = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -101,7 +102,7 @@ export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) =>
     if (!clip) return;
     setErr(null);
     try {
-      const v = await uploadVideo(me, { blob: clip.blob, drill, title, library, shareWith: share ? shareWith : null, view, recorded: clip.recorded }, setBusy);
+      const v = await uploadVideo(me, { blob: clip.blob, drill, title, library, shareWith: share ? shareWith : null, view, recorded: clip.recorded, athleteId }, setBusy);
       if (track && nums) {
         setBusy('Saving pose data…');
         try { await savePhoneAnalysis(me, v, track, nums); } catch (e) { setNote((e as Error).message); }
@@ -192,6 +193,15 @@ export function Record({ me, onSaved, preset }: { me: Me; onSaved: (v: Video) =>
           )}
           {note && <div className="text-[11px] text-zinc-400">{note}</div>}
           <Card className="flex flex-col gap-3">
+            {!isAthlete && (
+              <label className="flex flex-col gap-1">
+                <Label>Athlete</Label>
+                <select value={athleteId ?? ''} onChange={(e) => setAthleteId(e.target.value || null)} className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm">
+                  <option value="">No athlete (link later)</option>
+                  {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+                </select>
+              </label>
+            )}
             <label className="flex flex-col gap-1">
               <Label>Drill</Label>
               <select value={drill} onChange={(e) => setDrill(e.target.value)} className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm">
