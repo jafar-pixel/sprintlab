@@ -11,7 +11,7 @@ import { Path } from './Path';
 import { PlanEditor } from './PlanEditor';
 import { Record } from './Record';
 import { Today } from './Today';
-import { athleteVideos, loadHistory, poseDone, reportsFor, unassignedVideos } from './profile';
+import { athleteVideos, loadHistory, poseDone, reportsFor } from './profile';
 import type { History } from './profile';
 import { assignVideo, reportCards } from './studio';
 import type { SavedReport } from './studio';
