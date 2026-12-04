@@ -347,7 +347,7 @@ export function useProvenFlow(a: FlowArgs) {
     }
 
     log('Pose analysis finished', `${a.totalFrames} frames`);
-    log(a.sports2d ? 'Sports2D angles computed' : 'Sports2D angles not available', a.sports2d ? 'filtered, tilt-corrected' : 'using SprintLab angles');
+    log(a.sports2d ? 'Sports2D angles computed' : 'Sports2D angles not available', a.sports2d ? 'filtered, tilt-corrected' : 'using PROVEN Lab angles');
     log('Direction', d === 'ltr' ? 'left → right' : 'right → left');
     a.setSprintDirection(d);
     a.setSprintStart({ frame: fm ?? 0, site: { x: startX, y: hipY } });

@@ -362,7 +362,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           <ToolBtn on={!!cmp} onClick={() => (cmp ? closeCompare() : void openPicker())}>{cmp ? '✕ Compare' : '⇆ Compare'}</ToolBtn>
-          <ToolBtn on={false} onClick={() => window.open(new URL(`../?video=${video.id}`, window.location.href).href, '_blank')}>SprintLab Pro ↗</ToolBtn>
+          <ToolBtn on={false} onClick={() => window.open(new URL(`../?video=${video.id}`, window.location.href).href, '_blank')}>PROVEN Lab ↗</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {isCoach && (
             <ToolBtn on={false} onClick={async () => {

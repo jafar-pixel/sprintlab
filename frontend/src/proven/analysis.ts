@@ -332,7 +332,7 @@ export function buildReport(r: ReportInput): FlowReport {
   let zone: GroundContactEvent[] = r.contacts
     .filter((c) => c.contactFrame >= f0 - 1 && c.contactFrame <= f1)
     .sort((a, b) => a.contactFrame - b.contactFrame);
-  let stepSource = 'SprintLab step detector';
+  let stepSource = 'PROVEN Lab step detector';
   const ai = r.aiStepsFor ? r.aiStepsFor(f0, f1) : [];
   if (ai.length > zone.length) {
     zone = ai.map((c, i) => ({

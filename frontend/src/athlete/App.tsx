@@ -139,7 +139,7 @@ function Main({ me }: { me: Me }) {
             </button>
           ))}
           <a href="../" target="_blank" rel="noreferrer" className="h-11 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold text-zinc-400 hover:bg-zinc-900 border border-transparent">
-            <span className="w-5 text-center text-base">⌖</span>SprintLab Pro ↗
+            <span className="w-5 text-center text-base">⌖</span>PROVEN Lab ↗
           </a>
         </nav>
         <div className="mt-auto p-4 border-t border-zinc-900 flex items-center gap-2">
