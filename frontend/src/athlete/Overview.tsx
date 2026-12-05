@@ -47,7 +47,7 @@ export function workByWeek(p: Program | null, logs: Log[]): { week: number; plan
   });
 }
 
-export function Overview({ athlete, isCoach, onAssess }: { athlete: AthleteRow; isCoach: boolean; onAssess?: () => void }) {
+export function Overview({ athlete, isCoach, onAssess, onPrescribe }: { athlete: AthleteRow; isCoach: boolean; onAssess?: () => void; onPrescribe?: () => void }) {
   const [rows, setRows] = useState<{ exercise_key: string; metric: string; value: number; measured_at: string }[] | null>(null);
   const [prog, setProg] = useState<{ program: Program | null; logs: Log[] } | null>(null);
   useEffect(() => {
@@ -125,7 +125,7 @@ export function Overview({ athlete, isCoach, onAssess }: { athlete: AthleteRow; 
           )}
         </Panel>
       </div>
-      <FindingsReview athleteId={athlete.id} isCoach={isCoach} />
+      <FindingsReview athleteId={athlete.id} isCoach={isCoach} onPrescribe={onPrescribe} />
       <BioChecklist athlete={athlete} isCoach={isCoach} onStartAssessment={onAssess} banner={false} />
     </div>
   );

@@ -19,9 +19,10 @@ import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
 import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
 import { ReadyStrip } from './BioBuilder';
 import { Overview } from './Overview';
+import { PlanBlocks, Prescribe } from './Prescribe';
 import { deleteVideos, duplicateGroups, moveVideos } from './admin';
 
-type Sub = 'overview' | 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
+type Sub = 'overview' | 'prescribe' | 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
 export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null, newBio = 0 }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void; selectedId?: string | null; newBio?: number }) {
   const [q, setQ] = useState('');
@@ -87,7 +88,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
   const [view, setView] = useState<Me | null>(null);
   useEffect(() => { void asAthlete(me, athlete).then(setView); }, [me, athlete]);
   const SUBS: { id: Sub; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'videos', label: 'Videos' }, { id: 'today', label: 'Today' }, { id: 'plan', label: 'Plan' },
+    { id: 'overview', label: 'Overview' }, { id: 'videos', label: 'Videos' }, ...(me.role !== 'athlete' ? [{ id: 'prescribe' as Sub, label: 'Prescribe' }] : []), { id: 'plan', label: 'Training Plan' }, { id: 'today', label: 'Today' },
     { id: 'path', label: 'Path' }, { id: 'ask', label: 'Ask' }, { id: 'history', label: 'History' },
   ];
   return (
@@ -111,10 +112,11 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
             className={`shrink-0 h-10 px-5 rounded-lg text-[13px] font-semibold border ${sub === s.id ? 'border-[#FF7A1A] bg-gradient-to-b from-[#FF8A2A] to-[#E8650A] text-white shadow-[0_0_14px_#FF7A1A55]' : 'border-[#1C2A42] bg-[#0D1728] text-[#B8C4D8] hover:text-white'}`}>{s.label}</button>
         ))}
       </div>
-      {sub === 'overview' && <Overview athlete={athlete} isCoach={me.role !== 'athlete'} onAssess={onAssess} />}
+      {sub === 'overview' && <Overview athlete={athlete} isCoach={me.role !== 'athlete'} onAssess={onAssess} onPrescribe={() => setSub('prescribe')} />}
+      {sub === 'prescribe' && <div className="md:max-w-5xl"><Prescribe athleteId={athlete.id} onPlan={() => setSub('plan')} /></div>}
       {sub === 'videos' && <Videos me={me} athlete={athlete} athletes={athletes} onAnalyze={onAnalyze} refreshKey={refreshKey} />}
       {sub === 'today' && view && <div className="md:max-w-3xl"><Today key={athlete.id} me={view} onRecord={() => setSub('videos')} /></div>}
-      {sub === 'plan' && <div className="md:max-w-4xl"><PlanEditor athleteId={athlete.id} /></div>}
+      {sub === 'plan' && <div className="md:max-w-5xl flex flex-col gap-3"><PlanBlocks athleteId={athlete.id} /><PlanEditor athleteId={athlete.id} /></div>}
       {sub === 'path' && view && <div className="md:max-w-3xl"><Path key={athlete.id} me={view} /></div>}
       {sub === 'ask' && view && <div className="md:max-w-3xl"><Ask key={athlete.id} me={view} docked /></div>}
       {sub === 'history' && <div className="md:max-w-4xl"><HistoryView athleteId={athlete.id} /></div>}
