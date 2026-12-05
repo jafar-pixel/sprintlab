@@ -20,9 +20,11 @@ import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
 import { ReadyStrip } from './BioBuilder';
 import { Overview } from './Overview';
 import { PlanBlocks, Prescribe } from './Prescribe';
+import { LiveCoaching } from './LiveCoaching';
+import { Reassess } from './Reassess';
 import { deleteVideos, duplicateGroups, moveVideos } from './admin';
 
-type Sub = 'overview' | 'prescribe' | 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
+type Sub = 'overview' | 'prescribe' | 'live' | 'reassess' | 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
 export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null, newBio = 0 }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void; selectedId?: string | null; newBio?: number }) {
   const [q, setQ] = useState('');
@@ -88,7 +90,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
   const [view, setView] = useState<Me | null>(null);
   useEffect(() => { void asAthlete(me, athlete).then(setView); }, [me, athlete]);
   const SUBS: { id: Sub; label: string }[] = [
-    { id: 'overview', label: 'Overview' }, { id: 'videos', label: 'Videos' }, ...(me.role !== 'athlete' ? [{ id: 'prescribe' as Sub, label: 'Prescribe' }] : []), { id: 'plan', label: 'Training Plan' }, { id: 'today', label: 'Today' },
+    { id: 'overview', label: 'Overview' }, { id: 'videos', label: 'Videos' }, ...(me.role !== 'athlete' ? [{ id: 'prescribe' as Sub, label: 'Prescribe' }] : []), { id: 'plan', label: 'Training Plan' }, ...(me.role !== 'athlete' ? [{ id: 'live' as Sub, label: 'Live Coaching' }] : []), { id: 'reassess', label: 'Reassess' }, { id: 'today', label: 'Today' },
     { id: 'path', label: 'Path' }, { id: 'ask', label: 'Ask' }, { id: 'history', label: 'History' },
   ];
   return (
@@ -113,6 +115,8 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
         ))}
       </div>
       {sub === 'overview' && <Overview athlete={athlete} isCoach={me.role !== 'athlete'} onAssess={onAssess} onPrescribe={() => setSub('prescribe')} />}
+      {sub === 'live' && <LiveCoaching me={me} athleteId={athlete.id} athleteName={`${athlete.first_name} ${athlete.last_name}`} />}
+      {sub === 'reassess' && <Reassess athleteId={athlete.id} onUpdatePlan={me.role !== 'athlete' ? () => setSub('prescribe') : undefined} />}
       {sub === 'prescribe' && <div className="md:max-w-5xl"><Prescribe athleteId={athlete.id} onPlan={() => setSub('plan')} /></div>}
       {sub === 'videos' && <Videos me={me} athlete={athlete} athletes={athletes} onAnalyze={onAnalyze} refreshKey={refreshKey} />}
       {sub === 'today' && view && <div className="md:max-w-3xl"><Today key={athlete.id} me={view} onRecord={() => setSub('videos')} /></div>}

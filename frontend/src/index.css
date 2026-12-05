@@ -209,3 +209,6 @@
 @keyframes proven-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .proven-grow { transform-origin: bottom; animation: proven-grow 0.9s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .proven-grow { animation: none; } }
+@keyframes proven-draw { from { stroke-dasharray: 0 400; } to { stroke-dasharray: 400 0; } }
+.proven-draw { animation: proven-draw 1.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .proven-draw { animation: none; } }
