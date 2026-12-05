@@ -15,7 +15,11 @@ export const BONES: [number, number, 'l' | 'r' | 'c'][] = [
 
 /** One frame: time (s) and 33 landmarks as [x, y, visibility], x/y in 0..1 of the frame. */
 export interface PoseFrame { t: number; k: number[] | null }
-export interface PoseTrack { fps: number; w: number; h: number; frames: PoseFrame[]; model: string }
+/** Everyone the camera saw in one frame (flat keypoints per person). Kept in memory only, never saved. */
+export interface PeopleFrame { t: number; people: number[][] }
+export interface PoseTrack { fps: number; w: number; h: number; frames: PoseFrame[]; model: string; people?: PeopleFrame[] }
+/** Where the coach tapped the athlete: time in the clip and a point on them (0-1). */
+export interface Seed { t: number; x: number; y: number }
 
 // ── engine ─────────────────────────────────────────────────────────────────
 let landmarker: Promise<PL> | null = null;
@@ -37,7 +41,7 @@ export function getLandmarker(): Promise<PL> {
     const files = await FilesetResolver.forVisionTasks(await wasmBase());
     const model = new URL('../models/pose_landmarker_full.task', location.href).href;
     const make = (delegate: 'GPU' | 'CPU') => PoseLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses: 3,
+      baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses: 5,
       minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
     });
     try { return await make('GPU'); } catch { return await make('CPU'); }
@@ -74,28 +78,116 @@ export function choosePerson(people: Pt[][], prev: { x: number; y: number } | nu
 let clock = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
+// ── following one athlete in a group ─────────────────────────────────────
+const hipOf = (k: number[]) => ({ x: (k[69] + k[72]) / 2, y: (k[70] + k[73]) / 2 });
+/** Centre of a person's body box (for matching a tap). */
+const boxOf = (k: number[]) => {
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+  for (let i = 0; i < 33; i++) { if ((k[i * 3 + 2] ?? 0) < 0.2) continue; x0 = Math.min(x0, k[i * 3]); x1 = Math.max(x1, k[i * 3]); y0 = Math.min(y0, k[i * 3 + 1]); y1 = Math.max(y1, k[i * 3 + 1]); }
+  return { x0, x1, y0, y1 };
+};
+
+/** Join each frame's people into continuous tracks (one per person), by where their hips were last seen. */
+export function linkPeople(all: PeopleFrame[], fps: number): (number[] | null)[][] {
+  type Tr = { last: { x: number; y: number }; lastI: number; ks: (number[] | null)[] };
+  const tracks: Tr[] = [];
+  const n = all.length;
+  all.forEach((f, i) => {
+    const taken = new Set<number>();
+    const pairs: { p: number; t: number; d: number }[] = [];
+    f.people.forEach((k, p) => {
+      const h = hipOf(k);
+      tracks.forEach((tr, ti) => {
+        const gap = i - tr.lastI;
+        if (gap > fps * 1.5) return;
+        const d = Math.hypot(h.x - tr.last.x, h.y - tr.last.y);
+        if (d < 0.08 + 0.02 * gap) pairs.push({ p, t: ti, d });
+      });
+    });
+    pairs.sort((a, b) => a.d - b.d);
+    const used = new Set<number>();
+    for (const q of pairs) {
+      if (taken.has(q.p) || used.has(q.t)) continue;
+      taken.add(q.p); used.add(q.t);
+      const k = f.people[q.p];
+      tracks[q.t].ks[i] = k; tracks[q.t].last = hipOf(k); tracks[q.t].lastI = i;
+    }
+    f.people.forEach((k, p) => {
+      if (taken.has(p)) return;
+      const ks: (number[] | null)[] = new Array(n).fill(null);
+      ks[i] = k;
+      tracks.push({ last: hipOf(k), lastI: i, ks });
+    });
+  });
+  return tracks.map((t) => t.ks);
+}
+
+/**
+ * Choose the athlete. With a tap (seed): the person under the tap at that moment.
+ * Without one: the person who travels furthest across the frame (the one sprinting),
+ * not the biggest or nearest bystander.
+ */
+export function pickAthlete(all: PeopleFrame[], fps: number, seed?: Seed | null): (number[] | null)[] {
+  const tracks = linkPeople(all, fps);
+  if (!tracks.length) return all.map(() => null);
+  if (seed) {
+    const i0 = Math.max(0, Math.min(all.length - 1, Math.round(seed.t * fps)));
+    let best = -1, bd = Infinity;
+    tracks.forEach((ks, ti) => {
+      for (let d = 0; d <= Math.round(fps * 0.5); d++) {
+        for (const i of [i0 - d, i0 + d]) {
+          const k = ks[i]; if (!k) continue;
+          const b = boxOf(k);
+          const inside = seed.x >= b.x0 - 0.02 && seed.x <= b.x1 + 0.02 && seed.y >= b.y0 - 0.04 && seed.y <= b.y1 + 0.04;
+          const h = hipOf(k);
+          const dist = Math.hypot(h.x - seed.x, h.y - seed.y) + (inside ? 0 : 0.5) + d * 0.002;
+          if (dist < bd) { bd = dist; best = ti; }
+          break;
+        }
+      }
+    });
+    if (best >= 0) return tracks[best];
+  }
+  let best = 0, bs = -Infinity;
+  tracks.forEach((ks, ti) => {
+    const xs = ks.flatMap((k) => (k ? [hipOf(k).x] : [])).sort((a, b) => a - b);
+    if (xs.length < Math.max(5, all.length * 0.1)) return;
+    const travel = xs[Math.floor(xs.length * 0.95)] - xs[Math.floor(xs.length * 0.05)];
+    const score = travel + 0.15 * (xs.length / all.length);
+    if (score > bs) { bs = score; best = ti; }
+  });
+  return tracks[best];
+}
+
+/** Re-pick the athlete from a track that still has everyone in memory (no re-tracking). Null if it doesn't. */
+export function repick(tr: PoseTrack, seed: Seed): PoseTrack | null {
+  if (!tr.people?.length) return null;
+  const ks = pickAthlete(tr.people, tr.fps, seed);
+  return { ...tr, frames: tr.people.map((f, i) => ({ t: f.t, k: ks[i] ?? null })) };
+}
+
 /** Run pose on a whole clip (Blob or URL). Steps frame by frame by seeking, so timing is exact. */
-export function trackClip(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
-  const run = queue.then(() => trackOne(src, onProgress), () => trackOne(src, onProgress));
+export function trackClip(src: Blob | string, onProgress?: (p: number) => void, seed?: Seed | null): Promise<PoseTrack> {
+  const run = queue.then(() => trackOne(src, onProgress, seed), () => trackOne(src, onProgress, seed));
   queue = run.catch(() => undefined);
   return run;
 }
 
-async function trackOne(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
+async function trackOne(src: Blob | string, onProgress?: (p: number) => void, seed?: Seed | null): Promise<PoseTrack> {
   try {
-    return await trackOnce(src, onProgress);
+    return await trackOnce(src, onProgress, seed);
   } catch (e) {
     // A broken graph stays broken: rebuild the engine once and retry.
     if (/timestamp|graph|calculator/i.test((e as Error).message)) {
       try { (await landmarker)?.close(); } catch { /* ignore */ }
       landmarker = null;
-      return await trackOnce(src, onProgress);
+      return await trackOnce(src, onProgress, seed);
     }
     throw e;
   }
 }
 
-async function trackOnce(src: Blob | string, onProgress?: (p: number) => void): Promise<PoseTrack> {
+async function trackOnce(src: Blob | string, onProgress?: (p: number) => void, seed?: Seed | null): Promise<PoseTrack> {
   const lm = await getLandmarker();
   const base = clock + 1000;
   const v = document.createElement('video');
@@ -106,10 +198,10 @@ async function trackOnce(src: Blob | string, onProgress?: (p: number) => void): 
     await new Promise<void>((ok, bad) => { v.onloadeddata = () => ok(); v.onerror = () => bad(new Error('Could not open the video.')); });
     const dur = v.duration;
     if (!Number.isFinite(dur) || dur <= 0) throw new Error('Could not read the video length.');
-    const fps = dur <= 12 ? 30 : dur <= 30 ? 15 : 8;
-    const n = Math.min(Math.floor(dur * fps), 900);
-    const frames: PoseFrame[] = [];
-    let prev: { x: number; y: number } | null = null;
+    // 30 frames a second (needed for ground contacts and steps), up to 1800 frames; very long clips step down.
+    const fps = dur * 30 <= 1800 ? 30 : Math.max(10, Math.floor(1800 / dur));
+    const n = Math.min(Math.floor(dur * fps), 1800);
+    const all: PeopleFrame[] = [];
     for (let i = 0; i < n; i++) {
       const t = i / fps;
       v.currentTime = Math.min(t, dur - 0.001);
@@ -118,16 +210,13 @@ async function trackOnce(src: Blob | string, onProgress?: (p: number) => void): 
       clock = ts;
       const res = lm.detectForVideo(v, ts);
       const people = (res.landmarks ?? []) as Pt[][];
-      const pick = choosePerson(people, prev);
-      if (pick >= 0) {
-        const p = people[pick];
-        prev = hipMid(p);
-        frames.push({ t: +t.toFixed(3), k: p.flatMap((q) => [+q.x.toFixed(4), +q.y.toFixed(4), +(q.visibility ?? 1).toFixed(2)]) });
-      } else frames.push({ t: +t.toFixed(3), k: null });
+      all.push({ t: +t.toFixed(3), people: people.map((p) => p.flatMap((q) => [+q.x.toFixed(4), +q.y.toFixed(4), +(q.visibility ?? 1).toFixed(2)])) });
       if (i % 5 === 0) onProgress?.(i / n);
     }
     onProgress?.(1);
-    return { fps, w: v.videoWidth, h: v.videoHeight, frames, model: `mediapipe-pose-full@${MP_VERSION}` };
+    const ks = pickAthlete(all, fps, seed);
+    const frames: PoseFrame[] = all.map((f, i) => ({ t: f.t, k: ks[i] ?? null }));
+    return { fps, w: v.videoWidth, h: v.videoHeight, frames, model: `mediapipe-pose-full@${MP_VERSION}`, people: all };
   } finally {
     if (typeof src !== 'string') URL.revokeObjectURL(url);
   }

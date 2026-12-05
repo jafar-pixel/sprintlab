@@ -21,7 +21,8 @@ import { parseHeight } from '../proven/analysis';
 import { saveHeight } from './studio';
 import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
 import type { CalCandidate, Pt as CalPt } from './calibrate';
-import { anglesOf, drawPose, measure, poseAt, trackClip } from './pose';
+import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
+import type { Seed } from './pose';
 import type { PoseTrack } from './pose';
 import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
 import type { SavedReport, Shape, TimelineEvent, Tool, VideoNote, VideoReport } from './studio';
@@ -180,6 +181,25 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     ? { ...stepEdits, added: stepEdits.added.filter((a) => Math.abs(a.t - st.t) > 0.02) }
     : { ...stepEdits, removed: [...stepEdits.removed, st.t] });
 
+  /** Coach taps the athlete to follow (groups, starts with several sprinters, bystanders). */
+  const [picking, setPicking] = useState(false);
+  const usePoseTrack = async (tr: PoseTrack) => {
+    setTrack(tr); setPoseOn(true); setPoseMsg(null);
+    if (isCoach || video.uploaded_by === me.profileId) {
+      try { await savePhoneAnalysis(me, { id: video.id, athlete_id: athleteId }, tr, measure(tr, heightM)); onChanged?.(); } catch { /* numbers still shown */ }
+    }
+  };
+  const pickAt = async (seed: Seed) => {
+    setPicking(false);
+    const quick = track ? repick(track, seed) : null;
+    if (quick) { await usePoseTrack(quick); return; }
+    if (!url) return;
+    setPoseMsg('Following the athlete you picked… 0%');
+    try {
+      const tr = await trackClip(url, (p) => setPoseMsg(`Following the athlete you picked… ${Math.round(p * 100)}%`), seed);
+      await usePoseTrack(tr);
+    } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); }
+  };
   const runPose = async () => {
     if (!url) return;
     setPoseMsg('Tracking pose…');
@@ -350,6 +370,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   };
   const finish = (s: Shape) => { live.current = null; setShapes((x) => [...x, s]); log({ type: 'shape', shape: s }); };
   const onDown = (e: React.PointerEvent) => {
+    if (picking) { const q = norm(e); void pickAt({ t: vRef.current?.currentTime ?? t, x: q[0], y: q[1] }); return; }
     if (cones.length && tool === 'none' && !calibrating && !counting && !placing) {
       const p0 = norm(e); const c0 = cones.find((c) => c.yd === 0);
       if (c0 && Math.abs(c0.x - p0[0]) < 0.03 && Math.abs(c0.y - p0[1]) < 0.12) { coneDrag.current = true; e.currentTarget.setPointerCapture(e.pointerId); return; }
@@ -623,6 +644,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
           <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
+          <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>🎯 Pick athlete</ToolBtn>
           <ToolBtn on={calibrating || !!calLine || calOpen} onClick={startCalib}>{calib ? '📏 Re-calibrate' : '📏 Calibrate'}</ToolBtn>
           <ToolBtn on={calBusy} onClick={() => void runAiCalib()}>{calBusy ? '✨ Looking…' : '✨ AI calibrate'}</ToolBtn>
           {calib && <ToolBtn on={showCones} onClick={() => setShowCones((x) => !x)}>🔶 Cones</ToolBtn>}
@@ -665,10 +687,16 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
           {track && poseOn && darkStage(viewMode) && <div className="absolute inset-0 z-[1] bg-zinc-950" />}
-          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting || placing ? 'cursor-crosshair touch-none' : zoom.s > 1 ? 'cursor-grab' : ''}`}
+          <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting || placing || picking ? 'cursor-crosshair touch-none' : zoom.s > 1 ? 'cursor-grab' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           </div>
           {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
+          {picking && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
+              🎯 Tap the athlete to follow{track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
+              <button type="button" className="text-zinc-400" onClick={() => setPicking(false)}>Cancel</button>
+            </div>
+          )}
           {calibrating && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center max-w-[95%]">
               <span>📏 Press and drag a line on the video between two marks you know the distance of (cones, lines)</span>

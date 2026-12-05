@@ -259,7 +259,7 @@ export async function savePhoneAnalysis(me: Me, v: Pick<Video, 'id' | 'athlete_i
   if (!sb) return;
   const { error } = await sb.from('proven_video_analyses').insert({
     video_id: v.id, athlete_id: v.athlete_id, status: 'draft', source: 'phone', pose_model: track.model,
-    frames_analyzed: track.frames.length, sample_fps: track.fps, measurements, pose: track, created_by: me.profileId,
+    frames_analyzed: track.frames.length, sample_fps: track.fps, measurements, pose: { ...track, people: undefined }, created_by: me.profileId,
   });
   if (error) throw new Error(/row-level|column/i.test(error.message) ? 'Pose saved on this phone only (the database is not set up for phone analysis yet).' : error.message);
 }
