@@ -14,6 +14,7 @@ import { AthleteProfile, Athletes } from './AthleteProfile';
 import { Studio } from './Studio';
 import { Btn, Card, Label } from './ui';
 const LabView = lazy(() => import('./LabView'));
+import { MapAthlete } from '../proven/testMaps';
 
 type Tab = 'athletes' | 'today' | 'path' | 'ask' | 'record' | 'library' | 'compare' | 'knowledge';
 
@@ -77,7 +78,7 @@ function Main({ me }: { me: Me }) {
   const signOutBtn = <button type="button" onClick={() => void signOut()} className="text-[11px] text-[#8A9AB5]">Sign out</button>;
 
   const content = (
-    <>
+    <MapAthlete.Provider value={isAthlete ? me.athlete?.id ?? null : open?.id ?? null}>
       {tab === 'athletes' && (listErr ? <Card className="text-sm text-orange-400">{listErr}</Card> : (
         <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] lg:gap-6 lg:items-start">
           <div className={`${open ? 'hidden lg:block' : ''}`}>
@@ -101,7 +102,7 @@ function Main({ me }: { me: Me }) {
       {tab === 'library' && <Library me={me} athletes={athletes} onAdd={() => setTab('record')} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
       {tab === 'compare' && <div className="md:max-w-4xl"><Compare me={me} seed={seed} /></div>}
       {tab === 'knowledge' && <div className="md:max-w-3xl"><Knowledge me={me} /></div>}
-    </>
+    </MapAthlete.Provider>
   );
 
   const bottomNav = (
@@ -117,7 +118,7 @@ function Main({ me }: { me: Me }) {
       </div>
     </nav>
   );
-  const studioView = studio && <Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} />;
+  const studioView = studio && <MapAthlete.Provider value={studio.athlete_id ?? null}><Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} /></MapAthlete.Provider>;
 
   // Athletes: the phone app.
   if (isAthlete) {

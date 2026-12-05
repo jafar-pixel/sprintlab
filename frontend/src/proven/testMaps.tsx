@@ -2,7 +2,7 @@
 // listed in the database (proven_test_maps). The built-in list below is the same data,
 // used until/unless the database table is there.
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { sb } from './cloud';
 import { FAULTS as FAULT_MUSCLES } from './faults';
 
@@ -165,7 +165,7 @@ export function TestMapView({ testId, compact = false, data, faults }: { testId:
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={() => setBig(true)} className="block rounded-md overflow-hidden border border-[#00E5FF]/30 hover:border-[#00E5FF]/70 text-left" title="Open the muscle map">
-        <Glowing src={m.image_path} alt={`${m.title} muscle map`} />
+        <LiveArt mapKey={m.map_key} src={m.image_path} alt={`${m.title} muscle map`} byTest={data ? { [testId]: data } : null} />
       </button>
       {groups.some((x) => x.tile) && (
         <div className="grid gap-1.5 grid-cols-6">
@@ -210,7 +210,7 @@ export function TestMapView({ testId, compact = false, data, faults }: { testId:
       )}
       {big && (
         <div className="fixed inset-0 z-[100] bg-black/90 grid place-items-center p-4" onClick={() => setBig(false)}>
-          <div className="w-full max-w-6xl"><Glowing src={m.image_path} alt={`${m.title} muscle map`} className="rounded-lg overflow-hidden" /></div>
+          <div className="w-full max-w-6xl"><LiveArt mapKey={m.map_key} src={m.image_path} alt={`${m.title} muscle map`} byTest={data ? { [testId]: data } : null} className="rounded-lg overflow-hidden" /></div>
         </div>
       )}
     </div>
@@ -261,12 +261,13 @@ export const MAP_TITLES: Record<string, string> = { 'sprint-40yd': '40-yard spri
 export function DrillMap({ mapKey, phase }: { mapKey: string; phase?: string | null }) {
   const phases = MAP_PHASES[mapKey];
   const [big, setBig] = useState(false);
+  const results = useAthleteResults(useContext(MapAthlete));
   if (!phases) return null;
   const hit = phase ? phases.find((p) => p.toLowerCase() === phase.toLowerCase()) ?? phases.find((p) => p.toLowerCase().startsWith(phase.toLowerCase().split(' (')[0])) : null;
   return (
     <div className="flex flex-col gap-1.5">
       <button type="button" onClick={() => setBig(true)} className="block rounded-md overflow-hidden border border-[#00E5FF]/30 text-left">
-        <Glowing src={`maps/${mapKey}.webp`} alt={`${MAP_TITLES[mapKey] ?? mapKey} muscle map`} />
+        <LiveArt mapKey={mapKey} src={`maps/${mapKey}.webp`} alt={`${MAP_TITLES[mapKey] ?? mapKey} muscle map`} byTest={results} />
       </button>
       <div className="flex flex-wrap items-center gap-1">
         <span className="text-[9px] uppercase tracking-wider text-zinc-500 mr-1">Trains</span>
@@ -276,7 +277,7 @@ export function DrillMap({ mapKey, phase }: { mapKey: string; phase?: string | n
       </div>
       {big && (
         <div className="fixed inset-0 z-[100] bg-black/90 grid place-items-center p-4" onClick={() => setBig(false)}>
-          <div className="w-full max-w-6xl"><Glowing src={`maps/${mapKey}.webp`} alt="" className="rounded-lg overflow-hidden" /></div>
+          <div className="w-full max-w-6xl"><LiveArt mapKey={mapKey} src={`maps/${mapKey}.webp`} alt="" byTest={results} className="rounded-lg overflow-hidden" /></div>
         </div>
       )}
     </div>
@@ -292,4 +293,94 @@ export function mapForFaults(faults: string[] = [], category = ''): { mapKey: st
   if (/decel|cod|agility/.test(c)) return { mapKey: 'sprint-accel-decel', phase: 'Braking' };
   if (/strength/.test(c)) return { mapKey: 'countermovement-jump', phase: 'Takeoff (concentric)' };
   return { mapKey: 'sprint-40yd', phase: 'Acceleration (0–10 yd)' };
+}
+
+
+// ── the artwork's own bars, driven by the athlete's results ─────────────────
+// Each map has a "Movement demands / Phase focus" box with bars baked into the picture.
+// These are their exact places (share of the image); the live bar is drawn on top of them.
+type ArtBars = { x0: number; x1: number; rows: [number, number][] };
+const ART_BARS: Record<string, ArtBars> = {
+  'sprint-40yd': { x0: 1190 / 1755, x1: 1386 / 1755, rows: [[665, 686], [709, 730], [754, 775], [799, 820]].map(([a, b]) => [a / 896, b / 896] as [number, number]) },
+  'sprint-accel-decel': { x0: 1149 / 1754, x1: 1342 / 1754, rows: [[663, 682], [708, 727], [752, 770], [794, 813]].map(([a, b]) => [a / 897, b / 897] as [number, number]) },
+  'drop-jump': { x0: 1180 / 1754, x1: 1389 / 1754, rows: [[671, 692], [726, 747], [781, 802]].map(([a, b]) => [a / 896, b / 896] as [number, number]) },
+  'countermovement-jump': { x0: 1152 / 1755, x1: 1380 / 1755, rows: [[670, 693], [727, 749], [784, 806]].map(([a, b]) => [a / 896, b / 896] as [number, number]) },
+};
+/** Which saved tests feed each artwork (first one with data wins, the rest fill gaps). */
+const ART_TESTS: Record<string, string[]> = {
+  'sprint-40yd': ['start10', 'fly20'], 'sprint-accel-decel': ['accelDecel', 'agility5105'], 'drop-jump': ['drop12', 'hops'], 'countermovement-jump': ['cmj'], 'broad-jump': ['broad'],
+};
+type Data = Record<string, number | null | undefined>;
+/** Bar values in the artwork's order (null = no result yet for that bar). */
+export function artBars(mapKey: string, byTest: Record<string, Data>): ({ value: number; detail: string } | null)[] {
+  const pick = (ids: string[]) => Object.assign({}, ...[...ids].reverse().map((i) => byTest[i] ?? {})) as Data;
+  const d = pick(ART_TESTS[mapKey] ?? []);
+  const find = (label: string, test: string) => liveFocus(test, d).find((b) => b.label === label) ?? null;
+  if (mapKey === 'sprint-40yd') return ['Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'].map((l) => find(l, 'start10'));
+  if (mapKey === 'drop-jump') return ['Eccentric (landing)', 'Amortization', 'Concentric (takeoff)'].map((l) => find(l, 'drop12'));
+  if (mapKey === 'countermovement-jump') return ['Power production', 'Vertical force', 'Stretch-shortening cycle'].map((l) => find(l, 'cmj'));
+  if (mapKey === 'sprint-accel-decel') {
+    const sc2 = (v: number | null | undefined, worst: number, best: number) => (v == null || !Number.isFinite(v) ? null : Math.max(0.03, Math.min(1, (v - worst) / (best - worst))));
+    const acc = sc2(d.leg1S, 1.9, 1.1) ?? sc2(d.entrySpeedMs, 4, 8.5);
+    const top = sc2(d.entrySpeedMs, 4.5, 9.5);
+    const brake = sc2(d.stopDistanceM, 5, 1.5) ?? sc2(d.plant1Ms, 450, 180);
+    const decel = sc2(d.peakDecelMs2, 2, 9) ?? sc2(d.plant2Ms, 450, 180);
+    return [
+      acc == null ? null : { value: acc, detail: d.leg1S != null ? `first 5 yd ${d.leg1S.toFixed(2)} s` : `${d.entrySpeedMs!.toFixed(2)} m/s at the 20` },
+      top == null ? null : { value: top, detail: `${d.entrySpeedMs!.toFixed(2)} m/s` },
+      brake == null ? null : { value: brake, detail: d.stopDistanceM != null ? `stopped in ${d.stopDistanceM.toFixed(1)} m` : `plant ${Math.round(d.plant1Ms!)} ms` },
+      decel == null ? null : { value: decel, detail: d.peakDecelMs2 != null ? `${d.peakDecelMs2.toFixed(1)} m/s² peak` : `plant ${Math.round(d.plant2Ms!)} ms` },
+    ];
+  }
+  return [];
+}
+
+/** The athlete whose results drive the maps on the cards below (set by the screen showing them). */
+export const MapAthlete = createContext<string | null>(null);
+const resultsCache = new Map<string, Promise<Record<string, Data>>>();
+/** Latest saved value of every measurement, per test, for one athlete. */
+export function athleteResults(athleteId: string): Promise<Record<string, Data>> {
+  if (!resultsCache.has(athleteId)) {
+    resultsCache.set(athleteId, (async () => {
+      if (!sb) return {};
+      const { data } = await sb.from('proven_measurements').select('exercise_key, metric, value, measured_at').eq('athlete_id', athleteId).order('measured_at', { ascending: false }).limit(2000);
+      const out: Record<string, Data> = {};
+      for (const r of data ?? []) { const t = (out[r.exercise_key] ??= {}); if (t[r.metric] === undefined) t[r.metric] = Number(r.value); }
+      return out;
+    })());
+    setTimeout(() => resultsCache.delete(athleteId), 60_000);
+  }
+  return resultsCache.get(athleteId)!;
+}
+export function useAthleteResults(athleteId: string | null): Record<string, Data> | null {
+  const [r, setR] = useState<Record<string, Data> | null>(null);
+  useEffect(() => { if (!athleteId) { setR(null); return; } let live = true; void athleteResults(athleteId).then((x) => live && setR(x)); return () => { live = false; }; }, [athleteId]);
+  return r;
+}
+
+/** Artwork with glowing muscles and its demand bars filled from the athlete's own results. */
+export function LiveArt({ mapKey, src, alt, byTest, className = '' }: { mapKey: string; src: string; alt: string; byTest: Record<string, Data> | null; className?: string }) {
+  const box = ART_BARS[mapKey];
+  const bars = box && byTest ? artBars(mapKey, byTest) : [];
+  const any = bars.some(Boolean);
+  return (
+    <span className={`relative block ${className}`}>
+      <Glowing src={src} alt={alt} />
+      {any && box!.rows.map(([y0, y1], i) => {
+        const b = bars[i];
+        const h = (y1 - y0) * 100;
+        const tone = !b ? '' : b.value >= 0.75 ? 'from-[#4ADE80] to-[#16A34A]' : b.value >= 0.45 ? 'from-[#FFB020] to-[#FF7A00]' : 'from-[#F87171] to-[#DC2626]';
+        return (
+          <span key={i} title={b ? b.detail : 'No result yet'} className="absolute rounded-full overflow-hidden bg-[#5B595A]"
+            style={{ left: `${box!.x0 * 100}%`, width: `${(box!.x1 - box!.x0) * 100}%`, top: `${y0 * 100}%`, height: `${h}%` }}>
+            {b ? (
+              <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${tone} proven-bar ${b.value < 0.45 ? 'proven-art-limiter' : ''}`} style={{ width: `${Math.round(b.value * 100)}%`, animationDelay: `${i * 0.15}s` }}>
+                <span className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent proven-art-sweep" style={{ animationDelay: `${1 + i * 0.4}s` }} />
+              </span>
+            ) : <span className="absolute inset-0 grid place-items-center text-[7px] sm:text-[9px] font-bold text-zinc-300/80">no result yet</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
 }

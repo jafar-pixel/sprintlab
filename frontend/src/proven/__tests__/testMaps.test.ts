@@ -25,3 +25,21 @@ describe('live muscle-map bars and tiles', () => {
     expect(liveFocus('cmj', {})).toEqual([]);
   });
 });
+
+import { artBars } from '../testMaps';
+describe('muscle-map bars from the athlete', () => {
+  it('fills the 40-yd bars in the artwork order from the splits', () => {
+    const b = artBars('sprint-40yd', { start10: { split0_10: 1.6, split10_20: 1.2, split20_30: 0.95, split30_40: 1.0 } });
+    expect(b.length).toBe(4);
+    expect(b[0]!.value).toBeGreaterThan(0.8);
+    expect(b[1]!.value).toBeGreaterThan(0.4);
+    expect(b[3]!.detail).toMatch(/lost|held/);
+  });
+  it('shows empty bars when the athlete has no result for that test', () => {
+    expect(artBars('countermovement-jump', {}).every((x) => x === null)).toBe(true);
+  });
+  it('uses the stop test for braking on the accel-decel map', () => {
+    const b = artBars('sprint-accel-decel', { accelDecel: { entrySpeedMs: 7.5, stopDistanceM: 2, peakDecelMs2: 6 } });
+    expect(b.every(Boolean)).toBe(true);
+  });
+});
