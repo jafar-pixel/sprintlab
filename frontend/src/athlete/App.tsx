@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Bell, BookOpen, ClipboardList, Film, GitCompare, Search, Upload, UserPlus, Users, Video as VideoIcon } from 'lucide-react';
+import { Bell, BookOpen, Camera, ClipboardList, Film, GitCompare, Search, Upload, UserPlus, Users, Video as VideoIcon } from 'lucide-react';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { listMyAthletes, signIn, signOut, useMe } from './api';
 import type { AthleteRow, Me, Video } from './api';
@@ -12,11 +12,12 @@ import { Ask } from './Ask';
 import { Knowledge } from './Knowledge';
 import { AthleteProfile, Athletes } from './AthleteProfile';
 import { Studio } from './Studio';
+import { StationCapture } from './Station';
 import { Btn, Card, Label } from './ui';
 const LabView = lazy(() => import('./LabView'));
 import { MapAthlete } from '../proven/testMaps';
 
-type Tab = 'athletes' | 'today' | 'path' | 'ask' | 'record' | 'library' | 'compare' | 'knowledge';
+type Tab = 'athletes' | 'today' | 'path' | 'ask' | 'record' | 'library' | 'compare' | 'knowledge' | 'station';
 
 export default function App() {
   const { ready, me, error } = useMe();
@@ -71,7 +72,7 @@ function Main({ me }: { me: Me }) {
     ]
     : [
       { id: 'athletes', label: 'Athletes', icon: '◉' }, { id: 'record', label: 'Upload', icon: '●' }, { id: 'library', label: 'Library', icon: '▤' },
-      { id: 'compare', label: 'Compare', icon: '⇆' }, { id: 'knowledge', label: 'Knowledge', icon: '❖' },
+      { id: 'compare', label: 'Compare', icon: '⇆' }, { id: 'knowledge', label: 'Knowledge', icon: '❖' }, { id: 'station', label: 'Station', icon: '◉' },
     ];
   const analyze = (v: Video) => setStudio(v);
   const pick = (id: Tab) => { setTab(id); if (id === 'athletes' && tab === 'athletes') setOpen(null); };
@@ -101,6 +102,7 @@ function Main({ me }: { me: Me }) {
       {tab === 'record' && <div className="md:max-w-2xl"><Record me={me} athletes={athletes} preset={preset} onSaved={(v) => { setRefresh((r) => r + 1); setPreset(null); setTab('library'); if (!isAthlete) setStudio(v); }} /></div>}
       {tab === 'library' && <Library me={me} athletes={athletes} onAdd={() => setTab('record')} refreshKey={refresh} onCompare={(v) => { setSeed(v); setTab('compare'); }} onAnalyze={analyze} />}
       {tab === 'compare' && <div className="md:max-w-4xl"><Compare me={me} seed={seed} /></div>}
+      {tab === 'station' && <StationCapture me={me} athletes={athletes} />}
       {tab === 'knowledge' && <div className="md:max-w-3xl"><Knowledge me={me} /></div>}
     </MapAthlete.Provider>
   );
@@ -135,9 +137,9 @@ function Main({ me }: { me: Me }) {
   const title = tab === 'athletes' && open ? 'Athlete Overview' : tabs.find((t) => t.id === tab)?.label ?? '';
   const ICON: Record<string, React.ReactNode> = {
     athletes: <Users className="w-[18px] h-[18px]" />, record: <Upload className="w-[18px] h-[18px]" />, library: <VideoIcon className="w-[18px] h-[18px]" />,
-    compare: <GitCompare className="w-[18px] h-[18px]" />, knowledge: <BookOpen className="w-[18px] h-[18px]" />,
+    compare: <GitCompare className="w-[18px] h-[18px]" />, knowledge: <BookOpen className="w-[18px] h-[18px]" />, station: <Camera className="w-[18px] h-[18px]" />,
   };
-  const NAME: Record<string, string> = { athletes: 'Athletes', record: 'Upload / Record', library: 'Video Library', compare: 'Compare', knowledge: 'Knowledge' };
+  const NAME: Record<string, string> = { athletes: 'Athletes', record: 'Upload / Record', library: 'Video Library', compare: 'Compare', knowledge: 'Knowledge', station: 'Station Capture' };
   const initials = me.name.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
   const navBtn = (id: Tab) => (
     <button key={id} type="button" onClick={() => pick(id)}
@@ -193,7 +195,7 @@ function Main({ me }: { me: Me }) {
             </div>
           </button>
           <nav className="flex flex-col gap-0.5 px-2">
-            {(['athletes', 'library', 'compare', 'knowledge'] as Tab[]).map(navBtn)}
+            {(['athletes', 'library', 'station', 'compare', 'knowledge'] as Tab[]).map(navBtn)}
             <button type="button" onClick={() => setAssessOpen(true)} className="h-11 px-3 rounded-lg flex items-center gap-3 text-[14px] font-semibold text-left text-[#B8C4D8] hover:bg-[#111E33] border-l-[3px] border-transparent">
               <ClipboardList className="w-[18px] h-[18px]" />Assessment
             </button>
