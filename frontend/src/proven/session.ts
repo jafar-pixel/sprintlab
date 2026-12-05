@@ -38,7 +38,7 @@ export interface Session {
 
 const KEY = 'proven.session.v1';
 
-export const defaultPlan = () => BATTERY.filter((t) => t.available).map((t) => t.id);
+export const defaultPlan = () => BATTERY.filter((t) => t.available && !t.optional).map((t) => t.id);
 
 function fresh(): Session {
   return {

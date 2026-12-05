@@ -17,7 +17,7 @@ export interface BatteryTest {
   id: string;
   /** sprint = SprintLab timing lines; jump = PROVEN jump engine (Kinemotion). */
   /** sprint = SprintLab timing lines; cod = change of direction (raw pose); jump = jump engine. */
-  kind: 'sprint' | 'cod' | 'jump';
+  kind: 'sprint' | 'cod' | 'jump' | 'body';
   jump?: JumpKind;
   name: string;
   short: string;
@@ -30,10 +30,28 @@ export interface BatteryTest {
   measures: string[];
   /** false = listed in the battery but its analysis module is not built yet. */
   available: boolean;
+  /** Listed, but off until the coach switches it on for an assessment. */
+  optional?: boolean;
 }
 
 // Run order on test day: jumps first (fresh), then change of direction, then speed.
 export const BATTERY: BatteryTest[] = [
+  {
+    id: 'body',
+    kind: 'body',
+    name: 'Body Check · height, squat, balance, gait',
+    short: 'Body Check',
+    camera: 'camJ',
+    mode: 'static',
+    lines: [0, 0],
+    measures: [
+      'Height from the video vs the profile; leg, thigh/shin, torso and arm proportions; posture',
+      'Overhead squat ×3: depth, trunk lean, shin angle (ankle mobility), knees caving in, left vs right',
+      'Single-leg balance each side: hold time, sway, hip drop; walk/jog: cadence, step symmetry, step length',
+    ],
+    available: true,
+    optional: true,
+  },
   {
     id: 'cmj',
     kind: 'jump',
@@ -141,10 +159,11 @@ export const testById = (id: string) => BATTERY.find((t) => t.id === id) ?? BATT
 export const yardsToMeters = (yd: number) => +(yd * YARD_M).toFixed(3);
 
 /** Test families, each with its own PROVEN colour. */
-export type Family = 'jump' | 'cod' | 'sprint';
+export type Family = 'body' | 'jump' | 'cod' | 'sprint';
 export const FAMILY: Record<Family, { name: string; color: string; text: string; bg: string; border: string }> = {
+  body: { name: 'Body Check', color: '#A3E635', text: 'text-lime-400', bg: 'bg-lime-400', border: 'border-lime-400' },
   jump: { name: 'Jumps', color: '#00E5FF', text: 'text-proven-cyan', bg: 'bg-proven-cyan', border: 'border-proven-cyan' },
   cod: { name: 'Change of direction', color: '#FF7A00', text: 'text-proven-orange', bg: 'bg-proven-orange', border: 'border-proven-orange' },
   sprint: { name: 'Speed', color: '#2D7BFF', text: 'text-proven', bg: 'bg-proven', border: 'border-proven' },
 };
-export const familyOf = (t: BatteryTest): Family => (t.kind === 'jump' ? 'jump' : t.kind === 'cod' ? 'cod' : 'sprint');
+export const familyOf = (t: BatteryTest): Family => (t.kind === 'body' ? 'body' : t.kind === 'jump' ? 'jump' : t.kind === 'cod' ? 'cod' : 'sprint');

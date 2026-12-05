@@ -203,7 +203,7 @@ function CheckIn({ s }: { s: Session }) {
               }`}
             >
               <span className="w-0.5 self-stretch rounded-full" style={{ background: t.available ? FAMILY[familyOf(t)].color : '#27272a' }} />
-              <span className="font-metric text-[10px] w-4 text-zinc-500">{i + 1}</span>
+              <span className="font-metric text-[10px] w-4 text-zinc-500">{t.optional ? '+' : i}</span>
               <FamilyIcon family={familyOf(t)} className="w-3.5 h-3.5 shrink-0" />
               <span className="flex-1">{t.name}</span>
               <span className="font-label text-[8px] tracking-widest text-zinc-500">{CAMERAS[t.camera].label}</span>
@@ -713,7 +713,7 @@ function FinalReport({ s }: { s: Session }) {
           {new Date(s.startedAt).toLocaleDateString()} · {s.heightText}
         </div>
         <div className="flex gap-1.5 mt-2">
-          {(['jump', 'cod', 'sprint'] as Family[]).map((fam) => {
+          {(['body', 'jump', 'cod', 'sprint'] as Family[]).map((fam) => {
             const ids = s.plan.filter((id) => familyOf(testById(id)) === fam);
             if (!ids.length) return null;
             const d = ids.filter((id) => s.results[id]).length;

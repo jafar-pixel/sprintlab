@@ -1,3 +1,5 @@
+import { PART_NAMES, buildBodyReport, previousSignature } from './bodycheck';
+import type { Signature } from './bodycheck';
 // PROVEN Flow: drives SprintLab's own controls so the coach doesn't have to.
 // Coach: athlete + test → load clip → Start analysis → review flags → save.
 // AI: calibration, pose analysis, start/finish lines, direction, first
@@ -106,6 +108,11 @@ export function useProvenFlow(a: FlowArgs) {
   const test = testById(testId);
   const isJump = test.kind === 'jump';
   const isCod = test.kind === 'cod';
+  const isBody = test.kind === 'body';
+  /** Body Check: report built straight from the raw pose (height, squat, balance, gait). */
+  const [bodyReport, setBodyReport] = useState<ReturnType<typeof buildBodyReport> | null>(null);
+  const [prevSig, setPrevSig] = useState<Signature | null>(null);
+  useEffect(() => { if (isBody) void previousSignature(sess.athleteId).then(setPrevSig); }, [isBody, sess.athleteId]);
   /** Change-of-direction tests: report built straight from the raw pose. */
   const [codReport, setCodReport] = useState<{ report: FlowReport; replayFrom: number } | null>(null);
   /** Jump tests are done once the jump engine has answered. */
@@ -132,6 +139,7 @@ export function useProvenFlow(a: FlowArgs) {
       setPlaced(null);
       setJumpDone(false);
       setCodReport(null);
+      setBodyReport(null);
       setFailure(null);
       setActions([]);
       setCalNeeded(false);
@@ -150,6 +158,7 @@ export function useProvenFlow(a: FlowArgs) {
       setPlaced(null);
       setJumpDone(false);
       setCodReport(null);
+      setBodyReport(null);
       setFailure(null);
       setActions([]);
       setCalNeeded(false);
@@ -203,14 +212,14 @@ export function useProvenFlow(a: FlowArgs) {
   const missing: string[] = [];
   if (!athlete.trim()) missing.push('athlete name');
   // Sprints need a scale (poles or height); of the jumps only the broad jump does.
-  const needsHeight = isJump ? test.jump === 'broad' : !usePoles;
+  const needsHeight = isBody ? false : isJump ? test.jump === 'broad' : !usePoles;
   if (needsHeight && !heightM && !calSkipped && !a.calibration) missing.push('athlete height');
   if (!a.video) missing.push('a clip');
   const canStart = missing.length === 0 && test.available;
 
   const kickOff = useCallback(() => {
     setCalNeeded(false);
-    if (isJump || isCod) {
+    if (isJump || isCod || isBody) {
       if (usePoles && station) {
         a.completeCalibration(station.calibration);
         setCalSource('poles');
@@ -220,11 +229,12 @@ export function useProvenFlow(a: FlowArgs) {
         log('Calibration', 'from the coach\'s ruler');
       }
       setCodReport(null);
+      setBodyReport(null);
       setJumpDone(false);
       setFailure(null);
       setPhase('analyzing');
       setActions([]);
-      log('Test settings', isJump ? `${test.name}: timed from flight and contact, no lines needed` : `${test.name}: timed from the hips, self-start`);
+      log('Test settings', isBody ? 'Body Check: stand tall → 3 overhead squats → balance each leg → walk/jog; the AI finds each part' : isJump ? `${test.name}: timed from flight and contact, no lines needed` : `${test.name}: timed from the hips, self-start`);
       log('Pose analysis started');
       if (!a.poseEnabled) a.setPoseEnabled(true);
       return;
@@ -243,7 +253,7 @@ export function useProvenFlow(a: FlowArgs) {
     log('Pose analysis started');
     if (!a.poseEnabled) a.setPoseEnabled(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, station, usePoles, test.mode, test.lines, isJump, isCod, test.name]);
+  }, [a, station, usePoles, test.mode, test.lines, isJump, isCod, isBody, test.name]);
 
   // Self-advancing: a clip loaded (or recorded) for the test that is up is
   // analyzed straight away; no Start button.
@@ -286,6 +296,34 @@ export function useProvenFlow(a: FlowArgs) {
     a.play(0.25);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isJump, phase, poseReady, jumpDone, a.jumps, a.calibration, calSkipped]);
+
+  // Body Check: measured from the raw pose here.
+  useEffect(() => {
+    if (!isBody || phase !== 'analyzing' || !poseReady || bodyReport || failure) return;
+    const H = a.poseFrameH, W = a.poseFrameW;
+    let ppm: number | null = null;
+    let fromHeight = false;
+    if (a.calibration && calSource !== 'height') { ppm = a.calibration.pixelsPerMeter * H; if (!calSource) setCalSource('ruler'); }
+    else if (heightM) {
+      ppm = bodyScalePxPerMeter(a.getKeypoints, a.totalFrames, heightM);
+      if (ppm) { fromHeight = true; if (!a.calibration) a.completeCalibration(calFromPpm(ppm, W, H)); setCalSource('height'); }
+    }
+    if (!ppm && !calSkipped) { setCalNeeded(true); return; }
+    setCalNeeded(false);
+    log('Pose analysis finished', `${a.totalFrames} frames`);
+    const r = buildBodyReport({
+      get: a.getKeypoints, frames: a.totalFrames, fps: a.fps, ppm, ppmFromHeight: fromHeight, heightM,
+      athlete: athlete.trim(), testId: test.id, testName: test.name, previous: prevSig,
+    });
+    for (const p of r.parts) log(PART_NAMES[p.part], `${((p.to - p.from + 1) / a.fps).toFixed(1)} s from ${(p.from / a.fps).toFixed(1)} s`);
+    if (prevSig) log('Identity check', 'body proportions vs the last Body Check (Face ID consent on)');
+    log('Measurements computed');
+    r.data.heightM = heightM;
+    setBodyReport(r);
+    setPhase('report');
+    a.seek(r.parts[0]?.from ?? 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBody, phase, poseReady, bodyReport, failure, a.calibration, calSkipped, prevSig]);
 
   // Change-of-direction tests: measured from the raw pose here.
   useEffect(() => {
@@ -448,6 +486,7 @@ export function useProvenFlow(a: FlowArgs) {
 
   // ── Report (recomputes as SprintLab's contacts update) ──────────────────
   const report: FlowReport | null = useMemo(() => {
+    if (isBody) return phase === 'report' ? bodyReport : null;
     if (isCod) return phase === 'report' ? codReport?.report ?? null : null;
     if (isJump) {
       if (phase !== 'report' || !jumpDone) return null;
@@ -509,7 +548,7 @@ export function useProvenFlow(a: FlowArgs) {
       r.flags.push({ level: 'check', message: 'No gate times for this rep: start and arm the gates before the rep, or enter the split times.' });
     }
     return r;
-  }, [gateState.lastRun, gateProfile, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, codReport, placed, test, athlete, zoneMeters, heightText, heightM, calSource]);
+  }, [gateState.lastRun, gateProfile, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, isBody, bodyReport, codReport, placed, test, athlete, zoneMeters, heightText, heightM, calSource]);
 
   const downloadReport = useCallback(() => {
     if (!report) return;
@@ -582,7 +621,7 @@ export function useProvenFlow(a: FlowArgs) {
     scale: placed?.scale ?? null,
     seek: a.seek,
     replay: () => {
-      a.seek(isJump ? jumpReplayFrame(test, a.jumps) : isCod ? codReport?.replayFrom ?? 0 : Math.max(0, (placed?.firstMovement ?? 0) - 3));
+      a.seek(isBody ? bodyReport?.parts?.[0]?.from ?? 0 : isJump ? jumpReplayFrame(test, a.jumps) : isCod ? codReport?.replayFrom ?? 0 : Math.max(0, (placed?.firstMovement ?? 0) - 3));
       a.play(0.25);
     },
     isJump,

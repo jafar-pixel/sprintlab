@@ -1,12 +1,12 @@
 // PROVEN report graphics: family chips, stat tiles, split speed curve,
 // rep bars. Plain SVG/CSS so they print and export with the page.
-import { ArrowUpFromLine, Shuffle, Zap } from 'lucide-react';
+import { ArrowUpFromLine, Shuffle, Zap, PersonStanding } from 'lucide-react';
 import type { FlowReport, Metric } from './analysis';
 import { FAMILY } from './battery';
 import type { Family } from './battery';
 
 export function FamilyIcon({ family, className = 'w-3.5 h-3.5' }: { family: Family; className?: string }) {
-  const I = family === 'jump' ? ArrowUpFromLine : family === 'cod' ? Shuffle : Zap;
+  const I = family === 'body' ? PersonStanding : family === 'jump' ? ArrowUpFromLine : family === 'cod' ? Shuffle : Zap;
   return <I className={className} style={{ color: FAMILY[family].color }} />;
 }
 
