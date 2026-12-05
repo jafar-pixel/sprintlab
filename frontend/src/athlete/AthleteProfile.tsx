@@ -17,10 +17,11 @@ import { reportCards } from './studio';
 import type { SavedReport } from './studio';
 import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
 import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
-import { BioChecklist } from './BioBuilder';
+import { ReadyStrip } from './BioBuilder';
+import { Overview } from './Overview';
 import { deleteVideos, duplicateGroups, moveVideos } from './admin';
 
-type Sub = 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
+type Sub = 'overview' | 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
 export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null, newBio = 0 }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void; selectedId?: string | null; newBio?: number }) {
   const [q, setQ] = useState('');
@@ -82,11 +83,11 @@ export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null, n
 }
 
 export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey, onChanged, onAssess }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number; onChanged: () => void; onAssess?: () => void }) {
-  const [sub, setSub] = useState<Sub>('videos');
+  const [sub, setSub] = useState<Sub>('overview');
   const [view, setView] = useState<Me | null>(null);
   useEffect(() => { void asAthlete(me, athlete).then(setView); }, [me, athlete]);
   const SUBS: { id: Sub; label: string }[] = [
-    { id: 'videos', label: 'Videos' }, { id: 'today', label: 'Today' }, { id: 'plan', label: 'Plan' },
+    { id: 'overview', label: 'Overview' }, { id: 'videos', label: 'Videos' }, { id: 'today', label: 'Today' }, { id: 'plan', label: 'Plan' },
     { id: 'path', label: 'Path' }, { id: 'ask', label: 'Ask' }, { id: 'history', label: 'History' },
   ];
   return (
@@ -102,7 +103,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
         </div>
         {me.role !== 'athlete' && onAssess && <button type="button" onClick={onAssess} className="hidden sm:flex h-11 px-5 rounded-lg bg-[#FF7A1A] text-black text-[15px] font-black items-center gap-2 shadow-[0_0_18px_#FF7A1A55]">Start Assessment →</button>}
       </Card>
-      <BioChecklist athlete={athlete} isCoach={me.role !== 'athlete'} onStartAssessment={onAssess} />
+      <ReadyStrip athlete={athlete} />
       <ProfileActions me={me} athlete={athlete} athletes={athletes} onChanged={onChanged} onDeleted={() => { onChanged(); onBack(); }} />
       <div className="flex gap-1 overflow-x-auto -mx-1 px-1 pb-1">
         {SUBS.map((s) => (
@@ -110,6 +111,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
             className={`shrink-0 h-10 px-5 rounded-lg text-[13px] font-semibold border ${sub === s.id ? 'border-[#FF7A1A] bg-gradient-to-b from-[#FF8A2A] to-[#E8650A] text-white shadow-[0_0_14px_#FF7A1A55]' : 'border-[#1C2A42] bg-[#0D1728] text-[#B8C4D8] hover:text-white'}`}>{s.label}</button>
         ))}
       </div>
+      {sub === 'overview' && <Overview athlete={athlete} isCoach={me.role !== 'athlete'} onAssess={onAssess} />}
       {sub === 'videos' && <Videos me={me} athlete={athlete} athletes={athletes} onAnalyze={onAnalyze} refreshKey={refreshKey} />}
       {sub === 'today' && view && <div className="md:max-w-3xl"><Today key={athlete.id} me={view} onRecord={() => setSub('videos')} /></div>}
       {sub === 'plan' && <div className="md:max-w-4xl"><PlanEditor athleteId={athlete.id} /></div>}

@@ -206,3 +206,6 @@
 @keyframes proven-art-limiter { 0%, 100% { box-shadow: 0 0 2px rgba(239,68,68,0.5); } 50% { box-shadow: 0 0 10px rgba(239,68,68,1); } }
 .proven-art-limiter { animation: proven-art-limiter 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .proven-art-sweep, .proven-art-limiter { animation: none; } }
+@keyframes proven-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.proven-grow { transform-origin: bottom; animation: proven-grow 0.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .proven-grow { animation: none; } }

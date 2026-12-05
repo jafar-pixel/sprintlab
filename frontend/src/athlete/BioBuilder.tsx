@@ -123,7 +123,7 @@ export function ReadyBanner({ ready, done, total }: { ready: Readiness; done: nu
   );
 }
 
-export function BioChecklist({ athlete, isCoach, onStartAssessment }: { athlete: AthleteRow; isCoach: boolean; onStartAssessment?: () => void }) {
+export function BioChecklist({ athlete, isCoach, onStartAssessment, banner = true }: { athlete: AthleteRow; isCoach: boolean; onStartAssessment?: () => void; banner?: boolean }) {
   const c = useChecklist(athlete);
   const [editing, setEditing] = useState(false);
   const [pick, setPick] = useState<string[]>([]);
@@ -136,7 +136,7 @@ export function BioChecklist({ athlete, isCoach, onStartAssessment }: { athlete:
 
   return (
     <div className="flex flex-col gap-2">
-      <ReadyBanner ready={c.ready} done={done} total={c.items.length} />
+      {banner && <ReadyBanner ready={c.ready} done={done} total={c.items.length} />}
       <Panel title="Athlete Bio" right={isCoach && !editing ? <button type="button" onClick={openEdit} className="text-[12px] font-semibold text-[#FF7A1A]">{c.items.length ? 'Edit checklist' : 'Choose checklist'}</button> : null}>
         {(c.err || err) && <div className="text-xs text-orange-400 mb-2">{c.err ?? err}</div>}
         {editing ? (
@@ -203,4 +203,10 @@ export function BioChecklist({ athlete, isCoach, onStartAssessment }: { athlete:
       </Panel>
     </div>
   );
+}
+
+/** Just the Ready banner, for the top of the athlete profile. */
+export function ReadyStrip({ athlete }: { athlete: AthleteRow }) {
+  const c = useChecklist(athlete);
+  return <ReadyBanner ready={c.ready} done={c.items.filter((i) => i.done).length} total={c.items.length} />;
 }
