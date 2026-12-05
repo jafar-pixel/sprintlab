@@ -51,3 +51,21 @@ describe('joining a broken track', () => {
     expect(ks.filter(Boolean).length).toBe(78);
   });
 });
+
+import { numberPeople, personAt } from '../people';
+describe('everyone in the clip', () => {
+  it('numbers everyone left to right and finds who was tapped', () => {
+    const fps = 30;
+    const all: PeopleFrame[] = Array.from({ length: 60 }, (_, i) => ({
+      t: i / fps,
+      people: [person(0.75, 0.4, true), person(0.2 + i * 0.004, 0.6, true), person(0.45, 0.5, true)],
+    }));
+    const ps = numberPeople(all, fps, 1920, 1080, 'x');
+    expect(ps.map((p) => p.no)).toEqual([1, 2, 3]);
+    const hx = (p: (typeof ps)[number]) => (p.track.frames[0].k![69] + p.track.frames[0].k![72]) / 2;
+    expect(hx(ps[0])).toBeLessThan(hx(ps[1]));
+    expect(hx(ps[1])).toBeLessThan(hx(ps[2]));
+    expect(personAt(ps, 1, 0.75, 0.4)?.no).toBe(3);
+    expect(ps.every((p) => p.coverage === 1)).toBe(true);
+  });
+});

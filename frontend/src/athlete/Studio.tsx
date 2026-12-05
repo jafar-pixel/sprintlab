@@ -23,6 +23,8 @@ import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, stand
 import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
 import type { Seed } from './pose';
+import { drawBones, drawTag, loadPeople, numberPeople, personAt, savePeople, updatePerson } from './people';
+import type { ClipPerson } from './people';
 import type { PoseTrack } from './pose';
 import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
 import type { SavedReport, Shape, TimelineEvent, Tool, VideoNote, VideoReport } from './studio';
@@ -183,14 +185,59 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   /** Coach taps the athlete to follow (groups, starts with several sprinters, bystanders). */
   const [picking, setPicking] = useState(false);
+  const canEditClip = isCoach || video.uploaded_by === me.profileId;
+  /** Everyone in the clip, numbered; focusNo = the one being analysed. */
+  const [people, setPeople] = useState<ClipPerson[]>([]);
+  const [focusNo, setFocusNo] = useState<number | null>(null);
+  useEffect(() => {
+    let live2 = true;
+    void loadPeople(video.id).then((ps) => {
+      if (!live2 || !ps.length) return;
+      setPeople(ps);
+      const mine = ps.find((p) => p.athleteId && p.athleteId === video.athlete_id) ?? ps.find((p) => p.review);
+      if (mine) { setFocusNo(mine.no); setTrack(mine.track); }
+    });
+    return () => { live2 = false; };
+  }, [video.id]);
+  const nameOf = (p: ClipPerson) => {
+    const a = p.athleteId ? athletes.find((x) => x.id === p.athleteId) : null;
+    return a ? `#${p.no} ${a.first_name}` : `#${p.no}`;
+  };
   const usePoseTrack = async (tr: PoseTrack) => {
     setTrack(tr); setPoseOn(true); setPoseMsg(null);
-    if (isCoach || video.uploaded_by === me.profileId) {
+    if (canEditClip) {
       try { await savePhoneAnalysis(me, { id: video.id, athlete_id: athleteId }, tr, measure(tr, heightM)); onChanged?.(); } catch { /* numbers still shown */ }
     }
   };
+  /** Number everyone from a fresh pose pass and keep them with the clip. */
+  const keepPeople = async (tr: PoseTrack) => {
+    if (!tr.people?.length) return;
+    const ps = numberPeople(tr.people, tr.fps, tr.w, tr.h, tr.model);
+    // keep names/choices the coach already made for the same numbers
+    const prev = new Map(people.map((p) => [p.no, p]));
+    ps.forEach((p) => { const o = prev.get(p.no); if (o) { p.athleteId = o.athleteId; p.namedBy = o.namedBy; p.review = o.review; p.hidden = o.hidden; } });
+    setPeople(ps);
+    // which number is the athlete the auto-pick followed?
+    const i = tr.frames.findIndex((f) => f.k);
+    const hit = i >= 0 ? ps.find((p) => p.track.frames[i]?.k && Math.abs(p.track.frames[i]!.k![69] - tr.frames[i].k![69]) < 0.01) : undefined;
+    setFocusNo(hit?.no ?? null);
+    if (canEditClip) { try { await savePeople(video.id, ps); } catch (e) { setErr(`People found but not saved: ${(e as Error).message}`); } }
+  };
+  const focusPerson = async (p: ClipPerson) => {
+    setFocusNo(p.no);
+    await usePoseTrack(p.track);
+    if (p.athleteId && p.athleteId !== athleteId && isCoach) setAthleteId(p.athleteId);
+  };
+  const changePerson = async (no: number, patch: Partial<Pick<ClipPerson, 'athleteId' | 'review' | 'hidden'>>) => {
+    setPeople((ps) => ps.map((p) => (p.no === no ? { ...p, ...patch, ...('athleteId' in patch ? { namedBy: patch.athleteId ? 'coach' as const : null } : {}) } : p)));
+    if (canEditClip) { try { await updatePerson(video.id, no, patch); } catch (e) { setErr((e as Error).message); } }
+  };
   const pickAt = async (seed: Seed) => {
     setPicking(false);
+    if (people.length) {
+      const p = personAt(people, seed.t, seed.x, seed.y);
+      if (p) { await focusPerson(p); return; }
+    }
     const quick = track ? repick(track, seed) : null;
     if (quick) { await usePoseTrack(quick); return; }
     if (!url) return;
@@ -198,14 +245,16 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     try {
       const tr = await trackClip(url, (p) => setPoseMsg(`Following the athlete you picked… ${Math.round(p * 100)}%`), seed);
       await usePoseTrack(tr);
+      await keepPeople(tr);
     } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); }
   };
   const runPose = async () => {
     if (!url) return;
     setPoseMsg('Tracking pose…');
     try {
-      const tr = await trackClip(url, (p) => setPoseMsg(`Tracking pose… ${Math.round(p * 100)}%`));
+      const tr = await trackClip(url, (p) => setPoseMsg(`Tracking everyone… ${Math.round(p * 100)}%`));
       setTrack(tr); setPoseOn(true); setPoseMsg(null);
+      void keepPeople(tr);
       if (isCoach || video.uploaded_by === me.profileId) {
         try { await savePhoneAnalysis(me, { id: video.id, athlete_id: athleteId }, tr, measure(tr, heightM)); onChanged?.(); } catch { /* numbers still shown */ }
       }
@@ -275,8 +324,8 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     }
     return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
   }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
-  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones };
+  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -292,9 +341,21 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         const { track, poseOn, notes, shapes } = S.current;
         const L = S.current;
         if (L.showGrid) drawGrid(ctx, W, H);
+        if (poseOn && L.people.length) {
+          // everyone else, light, in their own colour
+          for (const p of L.people) {
+            if (p.hidden || p.no === L.focusNo) continue;
+            const k = poseAt(p.track, v.currentTime); if (!k) continue;
+            ctx.save(); ctx.globalAlpha = p.review ? 0.6 : 0.3; drawBones(ctx, k, W, H, p.color); ctx.restore();
+          }
+        }
         if (track && poseOn) {
           const k = poseAt(track, v.currentTime);
           if (k) { if (L.viewMode === 'video' || L.viewMode === 'skeleton') drawPose(ctx, k, W, H, track, v.currentTime); else drawStyled(ctx, k, W, H, L.viewMode); }
+        }
+        if (poseOn) for (const p of L.people) {
+          if (p.hidden) continue;
+          const k = poseAt(p.track, v.currentTime); if (k) drawTag(ctx, k, W, H, L.names.get(p.no) ?? `#${p.no}`, p.color, p.no === L.focusNo);
         }
         if (track && L.showCoM) drawCoM(ctx, track, v.currentTime, W, H);
         if (L.timing.finishX != null || L.timing.startX != null) drawGates(ctx, L.timing, W, H, L.timingRes);
@@ -699,7 +760,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           )}
           {picking && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
-              🎯 Tap the athlete to follow{track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
+              🎯 Tap the athlete to analyse{people.length || track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
               <button type="button" className="text-zinc-400" onClick={() => setPicking(false)}>Cancel</button>
             </div>
           )}
@@ -882,6 +943,33 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         </div>
         </div>
         <div className="flex flex-col gap-2 lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
+
+        {people.length > 0 && (
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">People in this clip · {people.length}</div>
+              <div className="text-[10px] text-zinc-500">tap a number on the video, or Analyse</div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {people.map((p) => (
+                <div key={p.no} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border ${p.no === focusNo ? 'border-white/60 bg-white/5' : 'border-zinc-800'}`}>
+                  <span className="w-9 h-7 shrink-0 rounded-md grid place-items-center text-[12px] font-black text-black" style={{ background: p.color }}>#{p.no}</span>
+                  {isCoach ? (
+                    <select value={p.athleteId ?? ''} onChange={(e) => void changePerson(p.no, { athleteId: e.target.value || null })} className="min-w-0 flex-1 bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-[12px]">
+                      <option value="">Who is this?</option>
+                      {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+                    </select>
+                  ) : <span className="flex-1 text-[12px]">{nameOf(p)}</span>}
+                  {p.namedBy === 'face' && <span title="Recognised by face" className="text-[10px] text-emerald-300">face ✓</span>}
+                  <span className="text-[10px] text-zinc-500 w-9 text-right" title="Share of the clip this person is tracked">{Math.round(p.coverage * 100)}%</span>
+                  <button type="button" title={p.review ? 'In the review' : 'Left out of the review'} onClick={() => void changePerson(p.no, { review: !p.review })} className={`text-[11px] px-1.5 py-0.5 rounded ${p.review ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-500'}`}>{p.review ? 'Review ✓' : 'Review'}</button>
+                  <button type="button" title={p.hidden ? 'Show on video' : 'Turn off on video'} onClick={() => void changePerson(p.no, { hidden: !p.hidden })} className="text-[12px] w-6 text-zinc-300">{p.hidden ? '🚫' : '👁'}</button>
+                  <button type="button" onClick={() => void focusPerson(p)} className={`text-[11px] px-2 py-0.5 rounded font-bold ${p.no === focusNo ? 'bg-white text-black' : 'bg-zinc-700'}`}>{p.no === focusNo ? 'Analysing' : 'Analyse'}</button>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
 
         <Segmented value={panel} onChange={setPanel} options={[
           { id: 'measure', label: 'Measure' }, { id: 'findings', label: `Findings${ca?.findings.length ? ` ${ca.findings.length}` : ''}` },

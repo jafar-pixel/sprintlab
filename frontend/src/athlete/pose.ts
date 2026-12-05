@@ -132,6 +132,10 @@ export function linkPeople(all: PeopleFrame[], fps: number): (number[] | null)[]
  * Join the piece that starts soonest after this one ends, near where the athlete was heading.
  */
 export function stitch(tracks: (number[] | null)[][], base: number, fps: number): (number[] | null)[] {
+  return stitchUsed(tracks, base, fps).ks;
+}
+/** stitch(), also saying which pieces were joined; pieces in `taken` are left alone. */
+export function stitchUsed(tracks: (number[] | null)[][], base: number, fps: number, taken: Set<number> = new Set()): { ks: (number[] | null)[]; used: Set<number> } {
   const n = tracks[base].length;
   const out = [...tracks[base]];
   const used = new Set([base]);
@@ -149,7 +153,7 @@ export function stitch(tracks: (number[] | null)[][], base: number, fps: number)
       const from = hipOf(out[edge]!), v = vel(edge, dir);
       let best = -1, bd = Infinity;
       tracks.forEach((ks, ti) => {
-        if (used.has(ti)) return;
+        if (used.has(ti) || taken.has(ti)) return;
         const [s0, s1] = span(ks);
         const start = dir === 1 ? s0 : s1;
         const gap = (start - edge) * dir;
@@ -166,7 +170,23 @@ export function stitch(tracks: (number[] | null)[][], base: number, fps: number)
       tracks[best].forEach((k, i) => { if (k && !out[i]) out[i] = k; });
     }
   }
-  return out.length === n ? out : out.slice(0, n);
+  return { ks: out.length === n ? out : out.slice(0, n), used };
+}
+
+/** Everyone in the clip as whole tracks (pieces joined), biggest first; tiny fragments dropped. */
+export function everyone(all: PeopleFrame[], fps: number): (number[] | null)[][] {
+  const tracks = linkPeople(all, fps);
+  const order = tracks.map((ks, i) => ({ i, n: ks.filter(Boolean).length })).sort((a, b) => b.n - a.n);
+  const taken = new Set<number>();
+  const out: (number[] | null)[][] = [];
+  const minFrames = Math.max(8, Math.round(all.length * 0.08));
+  for (const { i } of order) {
+    if (taken.has(i)) continue;
+    const { ks, used } = stitchUsed(tracks, i, fps, taken);
+    used.forEach((u) => taken.add(u));
+    if (ks.filter(Boolean).length >= minFrames) out.push(ks);
+  }
+  return out;
 }
 
 export function pickAthlete(all: PeopleFrame[], fps: number, seed?: Seed | null): (number[] | null)[] {
