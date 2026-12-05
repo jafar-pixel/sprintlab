@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { sb } from '../proven/cloud';
 import type { AthleteRow } from './api';
 import { BioChecklist } from './BioBuilder';
+import { FindingsReview } from './Findings';
 import { loadProgram } from './training';
 import type { Log, Program } from './training';
 import { Panel } from './ui';
@@ -124,6 +125,7 @@ export function Overview({ athlete, isCoach, onAssess }: { athlete: AthleteRow; 
           )}
         </Panel>
       </div>
+      <FindingsReview athleteId={athlete.id} isCoach={isCoach} />
       <BioChecklist athlete={athlete} isCoach={isCoach} onStartAssessment={onAssess} banner={false} />
     </div>
   );

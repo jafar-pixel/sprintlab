@@ -1,3 +1,4 @@
+import { analyseFinding } from './decisions';
 // PROVEN cloud: the coach signs in once on the Command Center, picks the
 // athlete from their roster, and the finished assessment is saved to the
 // PROVEN database (Coaches Dashboard project).
@@ -135,8 +136,8 @@ export async function saveAssessment(s: Session, heightM: number | null): Promis
   const hit = findings.filter((f) => f.hit);
   if (hit.length) {
     const { error } = await sb.from('proven_limiter_findings').insert(hit.map((f) => ({
-      session_id: sessionId, limiter: FAULTS[f.fault].limiter, fault_key: f.fault, source: 'ai_agent', coach_confirmed: true,
-      evidence: { ...f.evidence, test: f.test, testName: f.testName },
+      session_id: sessionId, limiter: FAULTS[f.fault].limiter, fault_key: f.fault, source: 'ai_agent', coach_confirmed: false,
+      evidence: { ...f.evidence, test: f.test, testName: f.testName, data: s.results[f.test]?.report.data ?? {}, ...analyseFinding(f.fault, s.results[f.test]?.report.data ?? {}, f.evidence as never) },
     })));
     if (error) throw new Error(`Limiter findings: ${error.message}`);
   }
