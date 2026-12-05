@@ -33,6 +33,7 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt onnxruntime
 COPY backend/ .
 COPY --from=web /app/frontend/dist /app/frontend/dist
-ENV FRONTEND_DIR=/app/frontend/dist
+ENV FRONTEND_DIR=/app/frontend/dist \
+    PYTHONUNBUFFERED=1
 EXPOSE 8000
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
