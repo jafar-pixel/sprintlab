@@ -15,6 +15,7 @@ import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
 import { TestMapView } from './testMaps';
+import { BodyCheckMap } from './BodyCheckMap';
 import { findingsOf } from './faults';
 import { useState } from 'react';
 import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, useCloud } from './cloud';
@@ -48,14 +49,14 @@ function StageRail({ s }: { s: Session }) {
   return (
     <div className="flex items-center gap-1 px-3 py-2 border-b border-zinc-800">
       {STAGES.map((x, i) => (
-        <div key={x.id} className="flex items-center gap-1 flex-1 min-w-0">
+        <button key={x.id} type="button" onClick={() => session.goStage(x.id)} title={`Go to ${x.name}`} className="flex items-center gap-1 flex-1 min-w-0 text-left cursor-pointer hover:opacity-90">
           <div className="flex flex-col gap-1 flex-1 min-w-0">
             <div className={`h-[3px] rounded-full ${i < at ? 'bg-gradient-to-r from-proven to-proven-cyan' : i === at ? 'bg-proven-cyan shadow-[0_0_8px_#00E5FF]' : 'bg-zinc-800'}`} />
             <span className={`font-label text-[8px] uppercase tracking-[0.16em] truncate ${i === at ? 'text-zinc-100' : 'text-zinc-600'}`}>
               {x.name}
             </span>
           </div>
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -442,6 +443,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
 
+        {t.kind === 'body' && <BodyCheckMap compact metrics={f.phase === 'report' && f.report ? f.report.metrics : null} />}
         <TestMapView testId={t.id} compact data={f.phase === 'report' && f.report ? f.report.data : null} faults={f.phase === 'report' && f.report ? findingsOf(t.id, t.name, f.report).filter((x) => x.hit).map((x) => x.fault) : []} />
 
         {(t.id === 'start10' || t.id === 'fly20') && <GatesPanel />}
@@ -758,6 +760,7 @@ function FinalReport({ s }: { s: Session }) {
               <FamilyIcon family={fam} />
               <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
             </span>
+            {testById(id).kind === 'body' && <BodyCheckMap metrics={r.metrics} />}
             <TestMapView testId={id} data={r.data} faults={findingsOf(id, testById(id).name, r).filter((x) => x.hit).map((x) => x.fault)} />
             <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
             <Benchmarks testId={id} data={r.data} cohort={s.cohort} />

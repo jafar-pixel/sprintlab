@@ -49,7 +49,9 @@ function Main({ me }: { me: Me }) {
   const [seed, setSeed] = useState<Video | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [studio, setStudio] = useState<Video | null>(null);
-  const [assessOpen, setAssessOpen] = useState(false);
+  const [assess, setAssess] = useState<{ plan?: string[] } | null>(null);
+  const assessOpen = !!assess;
+  const setAssessOpen = (on: boolean, plan?: string[]) => setAssess(on ? { plan } : null);
   const [newBio, setNewBio] = useState(0);
 
   // Coaches: every athlete they can see (the database decides), and the one they opened.
@@ -86,7 +88,7 @@ function Main({ me }: { me: Me }) {
             <Athletes me={me} athletes={athletes} onOpen={setOpen} onChanged={reloadAthletes} selectedId={open?.id ?? null} newBio={newBio} />
           </div>
           {open ? (
-            <AthleteProfile me={me} athlete={open} athletes={athletes} onBack={() => setOpen(null)} onAnalyze={analyze} refreshKey={refresh} onChanged={() => { reloadAthletes(); setRefresh((r) => r + 1); }} onAssess={() => setAssessOpen(true)} />
+            <AthleteProfile me={me} athlete={open} athletes={athletes} onBack={() => setOpen(null)} onAnalyze={analyze} refreshKey={refresh} onChanged={() => { reloadAthletes(); setRefresh((r) => r + 1); }} onAssess={(plan?: string[]) => setAssessOpen(true, plan)} />
           ) : (
             <Card className="hidden lg:flex flex-col items-center justify-center gap-2 min-h-[50vh] text-center text-[#8A9AB5]">
               <div className="text-3xl">◉</div>
@@ -229,7 +231,7 @@ function Main({ me }: { me: Me }) {
       {studioView}
       {assessOpen && (
         <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-[#070E1A] text-sm text-[#8A9AB5]">Opening Assessment…</div>}>
-          <LabView title="Assessment" onClose={() => setAssessOpen(false)} />
+          <LabView title="Assessment" onClose={() => setAssessOpen(false)} start={open ? { athleteId: open.id, athlete: `${open.first_name} ${open.last_name}`.trim(), plan: assess?.plan } : null} />
         </Suspense>
       )}
     </div>

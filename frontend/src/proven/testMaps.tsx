@@ -97,11 +97,12 @@ export function tileFor(mapKey: string, group: string): string | null {
 const glowOf = (path: string) => path.replace(/\.webp$/, '-glow.webp');
 
 /** Artwork with the worked (orange) muscles glowing and pulsing on top. */
-export function Glowing({ src, alt, className = '', delay = 0 }: { src: string; alt: string; className?: string; delay?: number }) {
+/** Artwork with glowing, pulsing muscles. pending = no result yet: muscles stay grey until the test is done, then the colour fills in. */
+export function Glowing({ src, alt, className = '', delay = 0, pending = false }: { src: string; alt: string; className?: string; delay?: number; pending?: boolean }) {
   return (
     <span className={`relative block ${className}`}>
-      <img src={mapUrl(src)} alt={alt} className="block w-full h-auto" loading="lazy" />
-      <img src={mapUrl(glowOf(src))} alt="" aria-hidden className="proven-muscle-glow absolute inset-0 w-full h-full pointer-events-none" style={{ animationDelay: `${delay}s` }} loading="lazy" />
+      <img src={mapUrl(src)} alt={alt} className="block w-full h-auto transition-[filter] duration-[1600ms] ease-out" style={{ filter: pending ? 'grayscale(1) brightness(0.62) contrast(1.05)' : 'none' }} loading="lazy" />
+      <img src={mapUrl(glowOf(src))} alt="" aria-hidden className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-[1600ms] ${pending ? 'opacity-0' : 'proven-muscle-glow'}`} style={{ animationDelay: `${delay}s` }} loading="lazy" />
     </span>
   );
 }
@@ -165,22 +166,22 @@ export function TestMapView({ testId, compact = false, data, faults }: { testId:
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={() => setBig(true)} className="block rounded-md overflow-hidden border border-[#00E5FF]/30 hover:border-[#00E5FF]/70 text-left" title="Open the muscle map">
-        <LiveArt mapKey={m.map_key} src={m.image_path} alt={`${m.title} muscle map`} byTest={data ? { [testId]: data } : null} />
+        <LiveArt mapKey={m.map_key} src={m.image_path} alt={`${m.title} muscle map`} byTest={data ? { [testId]: data } : {}} pending={!data} />
       </button>
       {groups.some((x) => x.tile) && (
         <div className="grid gap-1.5 grid-cols-6">
           {groups.filter((x) => x.tile).map(({ g, role, tile }, i) => (
-            <div key={g} className={`relative rounded-md overflow-hidden border ${weak.has(g.split(' (')[0]) ? 'border-red-500 proven-pulse-limiter' : role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
-              <Glowing src={`${tile}.webp`} alt={g} delay={i * 0.25} />
+            <div key={g} className={`relative rounded-md overflow-hidden border transition-colors duration-700 ${!data ? 'border-zinc-700' : weak.has(g.split(' (')[0]) ? 'border-red-500 proven-pulse-limiter' : role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
+              <Glowing src={`${tile}.webp`} alt={g} delay={i * 0.25} pending={!data} />
               {weak.has(g.split(' (')[0]) && <span className="absolute top-0.5 left-0.5 right-0.5 text-center text-[8px] font-extrabold tracking-wider bg-red-600/90 text-white rounded-sm">LIMITER</span>}
-              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${weak.has(g.split(' (')[0]) ? 'text-red-300' : role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
+              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${!data ? 'text-zinc-500' : weak.has(g.split(' (')[0]) ? 'text-red-300' : role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
             </div>
           ))}
         </div>
       )}
       <div className="flex flex-wrap gap-1">
         {m.phases.map((p) => (
-          <span key={p} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${m.focus_phases.includes(p) ? 'border-[#FF7A00]/70 text-[#FFB066] bg-[#FF7A00]/10' : 'border-zinc-800 text-zinc-500'}`}>{p}</span>
+          <span key={p} className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${data && m.focus_phases.includes(p) ? 'border-[#FF7A00]/70 text-[#FFB066] bg-[#FF7A00]/10' : 'border-zinc-800 text-zinc-500'}`}>{p}</span>
         ))}
       </div>
       {live.length > 0 && (
@@ -202,15 +203,16 @@ export function TestMapView({ testId, compact = false, data, faults }: { testId:
         <div className="flex flex-col gap-1">
           {m.phase_focus.map((f) => (
             <div key={f.label} className="flex items-center gap-2 text-[10px]">
-              <span className="w-40 shrink-0 text-zinc-300 truncate">{f.label}</span>
-              <span className="flex-1 h-2 rounded-full bg-zinc-800 overflow-hidden"><span className="block h-full rounded-full bg-[#FF7A00] proven-bar" style={{ width: `${Math.round(f.value * 100)}%` }} /></span>
+              <span className="w-40 shrink-0 text-zinc-500 truncate">{f.label}</span>
+              <span className="flex-1 h-2 rounded-full bg-zinc-800 overflow-hidden" title="No result yet" />
+              <span className="w-24 shrink-0 text-right text-zinc-600">no result yet</span>
             </div>
           ))}
         </div>
       )}
       {big && (
         <div className="fixed inset-0 z-[100] bg-black/90 grid place-items-center p-4" onClick={() => setBig(false)}>
-          <div className="w-full max-w-6xl"><LiveArt mapKey={m.map_key} src={m.image_path} alt={`${m.title} muscle map`} byTest={data ? { [testId]: data } : null} className="rounded-lg overflow-hidden" /></div>
+          <div className="w-full max-w-6xl"><LiveArt mapKey={m.map_key} src={m.image_path} alt={`${m.title} muscle map`} byTest={data ? { [testId]: data } : {}} pending={!data} className="rounded-lg overflow-hidden" /></div>
         </div>
       )}
     </div>
@@ -358,29 +360,37 @@ export function useAthleteResults(athleteId: string | null): Record<string, Data
   return r;
 }
 
-/** Artwork with glowing muscles and its demand bars filled from the athlete's own results. */
-export function LiveArt({ mapKey, src, alt, byTest, className = '' }: { mapKey: string; src: string; alt: string; byTest: Record<string, Data> | null; className?: string }) {
+/** Artwork with glowing muscles and its demand bars filled from the athlete's own results.
+ *  No result yet (byTest given but empty) = grey muscles and empty bars; they fill in once the test is done.
+ *  Tap a bar to see the number behind it. */
+export function LiveArt({ mapKey, src, alt, byTest, className = '', pending: forced }: { mapKey: string; src: string; alt: string; byTest: Record<string, Data> | null; className?: string; pending?: boolean }) {
   const box = ART_BARS[mapKey];
   const bars = box && byTest ? artBars(mapKey, byTest) : [];
-  const any = bars.some(Boolean);
+  const hasData = byTest ? (ART_TESTS[mapKey] ?? []).some((t) => byTest[t] && Object.keys(byTest[t]).length) : false;
+  const pending = forced ?? (byTest !== null && !hasData);
+  const [info, setInfo] = useState<string | null>(null);
+  const labels = { 'sprint-40yd': ['Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'], 'drop-jump': ['Eccentric (landing)', 'Amortization', 'Concentric (takeoff)'], 'countermovement-jump': ['Power production', 'Vertical force', 'Stretch-shortening cycle'], 'sprint-accel-decel': ['Acceleration', 'Max velocity', 'Braking', 'Deceleration'] }[mapKey] ?? [];
   return (
     <span className={`relative block ${className}`}>
-      <Glowing src={src} alt={alt} />
-      {any && box!.rows.map(([y0, y1], i) => {
-        const b = bars[i];
-        const h = (y1 - y0) * 100;
+      <Glowing src={src} alt={alt} pending={pending} />
+      {box && (pending || bars.some(Boolean)) && box.rows.map(([y0, y1], i) => {
+        const b = pending ? null : bars[i];
         const tone = !b ? '' : b.value >= 0.75 ? 'from-[#4ADE80] to-[#16A34A]' : b.value >= 0.45 ? 'from-[#FFB020] to-[#FF7A00]' : 'from-[#F87171] to-[#DC2626]';
         return (
-          <span key={i} title={b ? b.detail : 'No result yet'} className="absolute rounded-full overflow-hidden bg-[#5B595A]"
-            style={{ left: `${box!.x0 * 100}%`, width: `${(box!.x1 - box!.x0) * 100}%`, top: `${y0 * 100}%`, height: `${h}%` }}>
-            {b ? (
-              <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${tone} proven-bar ${b.value < 0.45 ? 'proven-art-limiter' : ''}`} style={{ width: `${Math.round(b.value * 100)}%`, animationDelay: `${i * 0.15}s` }}>
-                <span className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent proven-art-sweep" style={{ animationDelay: `${1 + i * 0.4}s` }} />
+          <span key={i} role="button" tabIndex={0} title={b ? `${labels[i] ?? ''}: ${b.detail}` : 'No result yet'}
+            onClick={(e) => { e.stopPropagation(); setInfo(b ? `${labels[i] ?? 'Bar'} — ${b.detail} (${Math.round(b.value * 100)}% of the PROVEN elite standard)` : `${labels[i] ?? 'Bar'} — no result yet: fills in when the test is done`); }}
+            className="absolute rounded-full overflow-hidden bg-[#3E3C3D] cursor-pointer hover:ring-1 hover:ring-white/60"
+            style={{ left: `${box.x0 * 100}%`, width: `${(box.x1 - box.x0) * 100}%`, top: `${y0 * 100}%`, height: `${(y1 - y0) * 100}%` }}>
+            {b && (
+              <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${tone} proven-bar ${b.value < 0.45 ? 'proven-art-limiter' : ''}`} style={{ width: `${Math.round(b.value * 100)}%`, animationDelay: `${0.6 + i * 0.18}s` }}>
+                <span className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent proven-art-sweep" style={{ animationDelay: `${1.6 + i * 0.4}s` }} />
               </span>
-            ) : <span className="absolute inset-0 grid place-items-center text-[7px] sm:text-[9px] font-bold text-zinc-300/80">no result yet</span>}
+            )}
           </span>
         );
       })}
+      {pending && <span className="absolute left-2 top-2 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-[9px] sm:text-[11px] font-bold text-zinc-200">Not tested yet · colours fill in when the test is done</span>}
+      {info && <span onClick={(e) => { e.stopPropagation(); setInfo(null); }} className="absolute left-2 right-2 bottom-2 px-2 py-1 rounded bg-black/85 border border-[#00E5FF]/50 text-[10px] sm:text-[12px] text-white">{info} <span className="text-zinc-400">✕</span></span>}
     </span>
   );
 }

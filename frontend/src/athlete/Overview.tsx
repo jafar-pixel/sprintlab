@@ -47,7 +47,7 @@ export function workByWeek(p: Program | null, logs: Log[]): { week: number; plan
   });
 }
 
-export function Overview({ athlete, isCoach, onAssess, onPrescribe }: { athlete: AthleteRow; isCoach: boolean; onAssess?: () => void; onPrescribe?: () => void }) {
+export function Overview({ athlete, isCoach, onAssess, onPrescribe }: { athlete: AthleteRow; isCoach: boolean; onAssess?: (plan?: string[]) => void; onPrescribe?: () => void }) {
   const [rows, setRows] = useState<{ exercise_key: string; metric: string; value: number; measured_at: string }[] | null>(null);
   const [prog, setProg] = useState<{ program: Program | null; logs: Log[] } | null>(null);
   useEffect(() => {

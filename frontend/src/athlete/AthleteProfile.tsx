@@ -85,7 +85,7 @@ export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null, n
   );
 }
 
-export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey, onChanged, onAssess }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number; onChanged: () => void; onAssess?: () => void }) {
+export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey, onChanged, onAssess }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number; onChanged: () => void; onAssess?: (plan?: string[]) => void }) {
   const [sub, setSub] = useState<Sub>('overview');
   const [view, setView] = useState<Me | null>(null);
   useEffect(() => { void asAthlete(me, athlete).then(setView); }, [me, athlete]);
@@ -104,7 +104,8 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
           <div className="text-[22px] font-black truncate text-white leading-tight">{athlete.first_name} {athlete.last_name}</div>
           <div className="text-[13px] text-[#B8C4D8] mt-0.5">{[athlete.position, athlete.sport, athlete.level, athlete.school].filter(Boolean).join('  |  ') || 'Athlete'}{athlete.status === 'archived' ? ' · archived' : ''}</div>
         </div>
-        {me.role !== 'athlete' && onAssess && <button type="button" onClick={onAssess} className="hidden sm:flex h-11 px-5 rounded-lg bg-[#FF7A1A] text-black text-[15px] font-black items-center gap-2 shadow-[0_0_18px_#FF7A1A55]">Start Assessment →</button>}
+        {me.role !== 'athlete' && onAssess && <button type="button" onClick={() => onAssess(['body'])} className="hidden sm:flex h-11 px-4 rounded-lg border border-[#A3E635] text-[#C5F07A] text-[14px] font-bold items-center gap-2">Run Body Check</button>}
+        {me.role !== 'athlete' && onAssess && <button type="button" onClick={() => onAssess()} className="hidden sm:flex h-11 px-5 rounded-lg bg-[#FF7A1A] text-black text-[15px] font-black items-center gap-2 shadow-[0_0_18px_#FF7A1A55]">Start Assessment →</button>}
       </Card>
       <ReadyStrip athlete={athlete} />
       <ProfileActions me={me} athlete={athlete} athletes={athletes} onChanged={onChanged} onDeleted={() => { onChanged(); onBack(); }} />

@@ -148,7 +148,20 @@ export const session = {
     patch({ stage: 'testing', current: i >= 0 ? i : state.current });
   },
   reset: () => set(fresh()),
+  /** A new assessment for this athlete (from the coach app). plan = only these tests (e.g. ['body']). */
+  startFor(o: { athleteId: string | null; athlete: string; heightText?: string; plan?: string[] }) {
+    set({ ...fresh(), athleteId: o.athleteId, athlete: o.athlete, heightText: o.heightText ?? '', ...(o.plan ? { plan: BATTERY.map((t) => t.id).filter((id) => o.plan!.includes(id)) } : {}) });
+  },
+  /** Step back to an earlier stage (Check-in, Testing, Review); Report needs every test done or skipped. */
+  goStage(stage: Stage) {
+    if (stage === 'testing') { const i = nextOpen(state, 0); patch({ stage, current: i >= 0 ? i : state.current }); return; }
+    if (stage === 'report' && nextOpen(state, 0) >= 0) return;
+    patch({ stage });
+  },
 };
+
+/** Something worth resuming: an athlete was entered or a test was done. */
+export const hasOpenSession = (s: Session = state) => s.stage !== 'checkin' || Object.keys(s.results).length > 0 || !!s.athlete.trim();
 
 export function useSession(): Session {
   return useSyncExternalStore(session.subscribe, session.get, session.get);

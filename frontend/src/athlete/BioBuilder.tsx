@@ -123,7 +123,7 @@ export function ReadyBanner({ ready, done, total }: { ready: Readiness; done: nu
   );
 }
 
-export function BioChecklist({ athlete, isCoach, onStartAssessment, banner = true }: { athlete: AthleteRow; isCoach: boolean; onStartAssessment?: () => void; banner?: boolean }) {
+export function BioChecklist({ athlete, isCoach, onStartAssessment, banner = true }: { athlete: AthleteRow; isCoach: boolean; onStartAssessment?: (plan?: string[]) => void; banner?: boolean }) {
   const c = useChecklist(athlete);
   const [editing, setEditing] = useState(false);
   const [pick, setPick] = useState<string[]>([]);
@@ -188,6 +188,9 @@ export function BioChecklist({ athlete, isCoach, onStartAssessment, banner = tru
                           <div className={`text-[12px] font-semibold truncate ${i.done ? 'text-white' : 'text-[#B8C4D8]'}`}>{i.label}</div>
                           <div className="text-[10px] text-[#8A9AB5] truncate">{i.manual ? (isCoach ? 'tap to tick · ' : '') : ''}{i.hint}</div>
                         </div>
+                        {isCoach && !i.done && onStartAssessment && (i.key === 'body_check' || i.kind === 'assessment') && (
+                          <button type="button" onClick={() => onStartAssessment(i.key === 'body_check' ? ['body'] : [i.key])} className={`ml-auto shrink-0 h-7 px-2.5 rounded-md text-[11px] font-bold ${i.key === 'body_check' ? 'bg-[#A3E635] text-black' : 'border border-[#FF7A1A] text-[#FF9A4A]'}`}>{i.key === 'body_check' ? 'Run' : 'Test'}</button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -197,7 +200,7 @@ export function BioChecklist({ athlete, isCoach, onStartAssessment, banner = tru
           </div>
         )}
         {!editing && c.ready !== 'building' && onStartAssessment && c.items.some((i) => i.kind === 'assessment' && !i.done) && (
-          <div className="mt-3 flex justify-end"><button type="button" onClick={onStartAssessment} className="h-10 px-4 rounded-lg bg-[#FF7A1A] text-black text-sm font-bold shadow-[0_0_18px_#FF7A1A44]">Start Assessment →</button></div>
+          <div className="mt-3 flex justify-end"><button type="button" onClick={() => onStartAssessment(c.items.filter((i) => i.kind === 'assessment' && !i.done).map((i) => i.key))} className="h-10 px-4 rounded-lg bg-[#FF7A1A] text-black text-sm font-bold shadow-[0_0_18px_#FF7A1A44]">Start Assessment →</button></div>
         )}
         {!editing && c.items.some((i) => i.kind === 'assessment') && <div className="mt-2"><Tag tone="muted">Assessments tick themselves when results are saved</Tag></div>}
       </Panel>
