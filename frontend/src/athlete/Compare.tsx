@@ -58,7 +58,7 @@ export function Compare({ me, seed }: { me: Me; seed: Video | null }) {
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         <Label>Drill</Label>
-        <select value={d ?? ''} onChange={(e) => setDrill(e.target.value)} className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm">
+        <select value={d ?? ''} onChange={(e) => setDrill(e.target.value)} className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm">
           {drills.map((k) => <option key={k} value={k}>{drillName(k, prescribed)} ({pool.filter((v) => v.drill === k).length})</option>)}
         </select>
       </label>
@@ -74,16 +74,16 @@ export function Compare({ me, seed }: { me: Me; seed: Video | null }) {
           <Card className="flex flex-col gap-1">
             <Label>What changed</Label>
             {!rows.length && (
-              <div className="text-xs text-zinc-500">
+              <div className="text-xs text-[#8A9AB5]">
                 Numbers appear once both clips are analysed{[A, B].some((v) => v && !an[v.id]) ? ' (one is still waiting for analysis)' : ''}.
               </div>
             )}
             <table className="w-full text-xs">
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.key} className="border-t border-zinc-900">
+                  <tr key={r.key} className="border-t border-[#1C2A42]">
                     <td className="py-1.5 text-zinc-400">{r.label}</td>
-                    <td className="text-right tabular-nums text-zinc-500">{r.a ?? '—'}</td>
+                    <td className="text-right tabular-nums text-[#8A9AB5]">{r.a ?? '—'}</td>
                     <td className="text-right tabular-nums text-zinc-100">{r.b ?? '—'}</td>
                     <td className="text-right tabular-nums w-20" style={{ color: r.tone === 'better' ? BLUE : r.tone === 'worse' ? ORANGE : '#a1a1aa' }}>
                       {r.delta == null ? '' : `${r.delta > 0 ? '+' : ''}${r.delta}${r.unit ? ` ${r.unit}` : ''}`}{r.tone === 'better' ? ' ▲' : r.tone === 'worse' ? ' ▼' : ''}
@@ -103,7 +103,7 @@ function Pick({ label, clips, value, onChange, me }: { label: string; clips: Vid
   return (
     <label className="flex flex-col gap-1">
       <Label>{label}</Label>
-      <select value={value ?? ''} onChange={(e) => onChange(e.target.value)} className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value)} className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
         {clips.map((c) => (
           <option key={c.id} value={c.id}>
             {fmtDate(c.recorded_on ?? c.created_at)}{c.uploaded_by !== me.profileId && c.library === 'public' ? ' · Public' : ''}{c.title ? ` · ${c.title}` : ''}
@@ -170,11 +170,11 @@ function SyncPlayer({ a, b }: { a: Video; b: Video }) {
       <div className="grid grid-cols-2 gap-1.5">
         <div className="flex flex-col gap-1">
           <Clip path={a.storage_path} track={ta} controls={false} videoRef={va} onLoaded={(x) => setDur((d) => ({ ...d, a: x }))} className="w-full aspect-[3/4] rounded-md" />
-          <div className="text-[10px] text-zinc-500 text-center">{fmtDate(a.recorded_on ?? a.created_at)}</div>
+          <div className="text-[10px] text-[#8A9AB5] text-center">{fmtDate(a.recorded_on ?? a.created_at)}</div>
         </div>
         <div className="flex flex-col gap-1">
           <Clip path={b.storage_path} track={tb} controls={false} videoRef={vb} onLoaded={(x) => setDur((d) => ({ ...d, b: x }))} className="w-full aspect-[3/4] rounded-md ring-1 ring-proven/60" />
-          <div className="text-[10px] text-sky-300 text-center">{fmtDate(b.recorded_on ?? b.created_at)}</div>
+          <div className="text-[10px] text-[#FF9A4A] text-center">{fmtDate(b.recorded_on ?? b.created_at)}</div>
         </div>
       </div>
       <input type="range" min={0} max={len} step={0.01} value={Math.min(t, len)} onChange={(e) => { if (playing) toggle(); seek(+e.target.value); }} className="w-full accent-[#2D7BFF]" />

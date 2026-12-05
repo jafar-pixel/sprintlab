@@ -38,7 +38,7 @@ export function MuscleMap({ target, support = [], height = 180, legend = true }:
       {legend && (
         <div className="flex flex-wrap gap-1 justify-center">
           {target.map((m) => <span key={m} className="text-[10px] px-2 py-0.5 rounded-full border border-orange-500/50 text-orange-300">{muscleName(m)}</span>)}
-          {support.filter((m) => !target.includes(m)).map((m) => <span key={m} className="text-[10px] px-2 py-0.5 rounded-full border border-proven/50 text-sky-300">{muscleName(m)}</span>)}
+          {support.filter((m) => !target.includes(m)).map((m) => <span key={m} className="text-[10px] px-2 py-0.5 rounded-full border border-proven/50 text-[#FF9A4A]">{muscleName(m)}</span>)}
         </div>
       )}
     </div>

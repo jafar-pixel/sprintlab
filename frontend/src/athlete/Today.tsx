@@ -34,7 +34,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   const ai = useCards(cardsReq);
 
   if (!athleteId) return <Card className="text-sm text-zinc-400">Your account isn't linked to an athlete profile yet.</Card>;
-  if (!state) return <div className="text-sm text-zinc-500">Loading…</div>;
+  if (!state) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
   const { program, logs, reps } = state;
   if (!program) return <Card className="text-sm text-zinc-400">No training program yet. Your coach builds it from your assessment.</Card>;
   const pick = pickSession(program, logs);
@@ -58,18 +58,18 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
       <Card className="bg-gradient-to-br from-proven/15 to-transparent">
         <div className="flex items-baseline gap-2">
           <Label>{isToday ? 'Today' : 'Next session'}</Label>
-          <span className="text-[11px] text-zinc-500">Week {week.week}{week.theme ? ` · ${week.theme}` : ''} · {session.day}</span>
+          <span className="text-[11px] text-[#8A9AB5]">Week {week.week}{week.theme ? ` · ${week.theme}` : ''} · {session.day}</span>
         </div>
         <div className="mt-1 text-lg font-bold leading-tight">{session.title}</div>
-        <div className="mt-2 h-1.5 rounded-full bg-zinc-900 overflow-hidden">
+        <div className="mt-2 h-1.5 rounded-full bg-[#111E33] overflow-hidden">
           <div className="h-full bg-proven" style={{ width: `${total ? (100 * completed) / total : 0}%` }} />
         </div>
-        <div className="mt-1 text-[11px] text-zinc-500">{completed} of {total} program sessions done{program.focus?.length ? ` · ${program.focus.join(', ')}` : ''}</div>
+        <div className="mt-1 text-[11px] text-[#8A9AB5]">{completed} of {total} program sessions done{program.focus?.length ? ` · ${program.focus.join(', ')}` : ''}</div>
       </Card>
 
       {session.kind === 'training' && !done && <SensorBar onSummary={setSensors} />}
-      {ai.busy && !ai.cards && <div className="text-[11px] text-sky-300 animate-pulse px-1">PROVEN Coach is writing your workout cards…</div>}
-      {ai.err && <div className="text-[11px] text-zinc-500 px-1">Workout cards: {ai.err}</div>}
+      {ai.busy && !ai.cards && <div className="text-[11px] text-[#FF9A4A] animate-pulse px-1">PROVEN Coach is writing your workout cards…</div>}
+      {ai.err && <div className="text-[11px] text-[#8A9AB5] px-1">Workout cards: {ai.err}</div>}
 
       {session.blocks.map((b, i) => {
         const card = ai.cards?.find((c) => String(c.ref) === String(i));
@@ -80,18 +80,18 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
             <div className="flex items-start gap-2">
               <div className="flex-1">
                 <div className="text-sm font-semibold">{b.name}</div>
-                {b.dose && <div className="text-xs text-sky-300">{b.dose}</div>}
-                {b.note && <div className="text-[11px] text-zinc-500 mt-0.5">{b.note}</div>}
+                {b.dose && <div className="text-xs text-[#FF9A4A]">{b.dose}</div>}
+                {b.note && <div className="text-[11px] text-[#8A9AB5] mt-0.5">{b.note}</div>}
               </div>
               {card && (
                 <button type="button" onClick={() => setOpenCard(openCard === i ? null : i)}
-                  className={`h-8 px-2.5 rounded-full border text-[11px] font-semibold ${openCard === i ? 'border-proven bg-proven/20 text-sky-200' : 'border-zinc-700 text-sky-300'}`}>Why · What · How</button>
+                  className={`h-8 px-2.5 rounded-full border text-[11px] font-semibold ${openCard === i ? 'border-proven bg-proven/20 text-sky-200' : 'border-[#2A3A56] text-[#FF9A4A]'}`}>Why · What · How</button>
               )}
               {!isWarmup && session.kind === 'training' && (
-                <button type="button" onClick={() => onRecord(drillKey(b.name), b.name)} className="h-8 px-2.5 rounded-full border border-zinc-700 text-[11px] text-zinc-300">● Film</button>
+                <button type="button" onClick={() => onRecord(drillKey(b.name), b.name)} className="h-8 px-2.5 rounded-full border border-[#2A3A56] text-[11px] text-zinc-300">● Film</button>
               )}
             </div>
-            {card && openCard === i && <div className="mt-1 pt-3 border-t border-zinc-900"><CardView c={card} compact /></div>}
+            {card && openCard === i && <div className="mt-1 pt-3 border-t border-[#1C2A42]"><CardView c={card} compact /></div>}
             {session.kind === 'training' && (
               <div className="flex flex-wrap gap-1.5">
                 {Array.from({ length: sets }, (_, k) => k + 1).map((r) => {
@@ -121,17 +121,17 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
       {session.kind === 'training' && (
         <Card className="flex flex-col gap-2">
           {done ? (
-            <div className="text-sm text-sky-300">Session logged ✓ {(() => { const l = logs.find((x) => x.week === week.week && x.session_key === session.key); return l?.rpe ? `· effort ${l.rpe}/10` : ''; })()}</div>
+            <div className="text-sm text-[#FF9A4A]">Session logged ✓ {(() => { const l = logs.find((x) => x.week === week.week && x.session_key === session.key); return l?.rpe ? `· effort ${l.rpe}/10` : ''; })()}</div>
           ) : (
             <>
               <Label>How hard was it? (1 easy – 10 max)</Label>
               <div className="grid grid-cols-10 gap-1">
                 {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
                   <button key={n} type="button" onClick={() => setRpe(n)}
-                    className={`h-9 rounded-md text-xs font-semibold ${rpe === n ? 'bg-proven text-white' : 'bg-zinc-900 text-zinc-400'}`}>{n}</button>
+                    className={`h-9 rounded-md text-xs font-semibold ${rpe === n ? 'bg-proven text-white' : 'bg-[#111E33] text-zinc-400'}`}>{n}</button>
                 ))}
               </div>
-              <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for coach (optional)" className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+              <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for coach (optional)" className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
               <Btn onClick={() => void finish()} disabled={busy}>{busy ? 'Saving…' : 'Finish session'}</Btn>
             </>
           )}

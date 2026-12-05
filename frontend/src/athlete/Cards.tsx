@@ -52,8 +52,8 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
     <div className="flex flex-col gap-3">
       <div>
         <div className="flex items-center gap-2">
-          <span className={`text-[10px] font-bold tracking-wider uppercase ${c.kind === 'guide' ? 'text-orange-300' : 'text-sky-300'}`}>{c.kind === 'guide' ? 'Training guide' : 'Workout card'}</span>
-          {fault && <span className="text-[10px] text-zinc-500 truncate">· {fault.name}</span>}
+          <span className={`text-[10px] font-bold tracking-wider uppercase ${c.kind === 'guide' ? 'text-orange-300' : 'text-[#FF9A4A]'}`}>{c.kind === 'guide' ? 'Training guide' : 'Workout card'}</span>
+          {fault && <span className="text-[10px] text-[#8A9AB5] truncate">· {fault.name}</span>}
         </div>
         <div className="text-base font-bold leading-tight mt-0.5">{c.title}</div>
         <div className="text-xs text-zinc-400 mt-0.5">{c.subtitle}</div>
@@ -62,7 +62,7 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
       {groupsFor(c.target_muscles, c.support_muscles).length > 0
         ? <GroupTiles groups={groupsFor(c.target_muscles, c.support_muscles)} />
         : <MuscleMap target={c.target_muscles} support={c.support_muscles} height={compact ? 150 : 190} />}
-      <div className="flex p-1 rounded-lg bg-zinc-900 border border-zinc-800">
+      <div className="flex p-1 rounded-lg bg-[#111E33] border border-[#1C2A42]">
         {(['why', 'what', 'how'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)}
             className={`flex-1 h-9 rounded-md text-xs font-bold tracking-wider ${tab === t ? 'bg-proven text-white' : 'text-zinc-400'}`}>{t.toUpperCase()}</button>
@@ -72,7 +72,7 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
       {tab === 'what' && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-zinc-200 leading-relaxed">{c.what}</p>
-          {c.feel && <p className="text-xs text-sky-300"><span className="text-zinc-500">Should feel: </span>{c.feel}</p>}
+          {c.feel && <p className="text-xs text-[#FF9A4A]"><span className="text-[#8A9AB5]">Should feel: </span>{c.feel}</p>}
         </div>
       )}
       {tab === 'how' && (
@@ -80,7 +80,7 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
           <ol className="flex flex-col gap-1.5">
             {c.how.map((s, i) => (
               <li key={i} className="flex gap-2 text-sm text-zinc-200">
-                <span className="shrink-0 w-5 h-5 rounded-full bg-proven/20 text-sky-300 text-[11px] font-bold grid place-items-center">{i + 1}</span>
+                <span className="shrink-0 w-5 h-5 rounded-full bg-proven/20 text-[#FF9A4A] text-[11px] font-bold grid place-items-center">{i + 1}</span>
                 <span>{s.replace(/^\d+[.)]\s*/, '')}</span>
               </li>
             ))}
@@ -96,24 +96,24 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
               {c.mistakes.map((m) => <div key={m}>• {m}</div>)}
             </div>
           )}
-          {c.progression && <div className="text-[11px] text-zinc-500">Next level: {c.progression}</div>}
+          {c.progression && <div className="text-[11px] text-[#8A9AB5]">Next level: {c.progression}</div>}
         </div>
       )}
       {c.drills && c.drills.length > 0 && (
         <div className="flex flex-col gap-1">
           <Label>Drills for this</Label>
           <div className="flex flex-wrap gap-1.5">
-            {c.drills.map((d) => <span key={d} className="text-xs px-2.5 py-1 rounded-full border border-zinc-700 text-zinc-200">{d}</span>)}
+            {c.drills.map((d) => <span key={d} className="text-xs px-2.5 py-1 rounded-full border border-[#2A3A56] text-zinc-200">{d}</span>)}
           </div>
           <div className="text-[10px] text-zinc-600">Your coach decides which ones go in your program.</div>
         </div>
       )}
-      {c.check && <div className="text-xs text-zinc-400 border-t border-zinc-900 pt-2">✦ {c.check}</div>}
+      {c.check && <div className="text-xs text-zinc-400 border-t border-[#1C2A42] pt-2">✦ {c.check}</div>}
       {c.sources && c.sources.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {c.sources.map((s, i) => s.url
-            ? <a key={i} href={s.url} target="_blank" rel="noreferrer" className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-sky-300 truncate max-w-[220px]">{s.title}</a>
-            : <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-400 truncate max-w-[220px]">{s.title}</span>)}
+            ? <a key={i} href={s.url} target="_blank" rel="noreferrer" className="text-[10px] px-2 py-0.5 rounded-full bg-[#111E33] text-[#FF9A4A] truncate max-w-[220px]">{s.title}</a>
+            : <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-[#111E33] text-zinc-400 truncate max-w-[220px]">{s.title}</span>)}
         </div>
       )}
     </div>
@@ -124,19 +124,19 @@ export function CardView({ c, compact = false }: { c: AICard; compact?: boolean 
 export function GuideCards({ athleteId }: { athleteId?: string | null }) {
   const { cards, err, busy, reload } = useCards({ kind: 'guides', athleteId });
   const [open, setOpen] = useState(0);
-  if (busy && !cards) return <Card className="text-xs text-sky-300 animate-pulse">PROVEN Coach is writing your training guides…</Card>;
+  if (busy && !cards) return <Card className="text-xs text-[#FF9A4A] animate-pulse">PROVEN Coach is writing your training guides…</Card>;
   if (err) return <Card className="text-xs text-orange-400">{err}</Card>;
   if (!cards?.length) return null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline">
         <Label>My training guides</Label>
-        <button type="button" onClick={() => void reload()} className="ml-auto text-[10px] text-zinc-500">{busy ? 'Rewriting…' : 'Rewrite'}</button>
+        <button type="button" onClick={() => void reload()} className="ml-auto text-[10px] text-[#8A9AB5]">{busy ? 'Rewriting…' : 'Rewrite'}</button>
       </div>
       <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
         {cards.map((c, i) => (
           <button key={c.key} type="button" onClick={() => setOpen(i)}
-            className={`shrink-0 h-8 px-3 rounded-full text-xs border ${open === i ? 'border-orange-400 text-orange-200 bg-orange-500/10' : 'border-zinc-800 text-zinc-400'}`}>{c.title}</button>
+            className={`shrink-0 h-8 px-3 rounded-full text-xs border ${open === i ? 'border-orange-400 text-orange-200 bg-orange-500/10' : 'border-[#1C2A42] text-zinc-400'}`}>{c.title}</button>
         ))}
       </div>
       {cards[open] && <Card><CardView c={cards[open]} /></Card>}

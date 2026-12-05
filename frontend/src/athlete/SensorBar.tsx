@@ -76,7 +76,7 @@ export function SensorBar({ onSummary, age = null }: { onSummary: (s: SensorSumm
       </div>
       {sum && (
         <div className="flex flex-col gap-1">
-          <div className="flex h-2 rounded-full overflow-hidden bg-zinc-900">
+          <div className="flex h-2 rounded-full overflow-hidden bg-[#111E33]">
             {sum.zones_s.map((z, i) => <span key={i} style={{ flex: z || 0.0001, background: ZONE_COLORS[i] }} />)}
           </div>
           <div className="text-[11px] text-zinc-400 tabular-nums">avg {sum.avg} · peak {sum.max} bpm{sum.recovery_60s != null ? ` · recovery −${sum.recovery_60s} in 60 s` : ''}</div>
@@ -84,11 +84,11 @@ export function SensorBar({ onSummary, age = null }: { onSummary: (s: SensorSumm
       )}
       {mot && <div className="text-[11px] text-zinc-400 tabular-nums">{motion}: {mot.steps} steps{mot.cadence_spm ? ` · ${mot.cadence_spm} steps/min` : ''}{mot.peak_g ? ` · peak ${mot.peak_g} g` : ''}</div>}
       <div className="flex flex-wrap gap-1.5">
-        {canBluetooth() && bpm == null && <button type="button" onClick={() => void addHr()} className="h-9 px-3 rounded-lg border border-zinc-700 text-xs text-zinc-200">♥ Heart rate (strap / watch)</button>}
-        {canBluetooth() && !motion && <button type="button" onClick={() => void addMotion()} className="h-9 px-3 rounded-lg border border-zinc-700 text-xs text-zinc-200">⟲ Motion sensor (Holyiot)</button>}
-        {!motion && <button type="button" onClick={() => void addPhone()} className="h-9 px-3 rounded-lg border border-zinc-700 text-xs text-zinc-200">📱 Phone motion</button>}
+        {canBluetooth() && bpm == null && <button type="button" onClick={() => void addHr()} className="h-9 px-3 rounded-lg border border-[#2A3A56] text-xs text-zinc-200">♥ Heart rate (strap / watch)</button>}
+        {canBluetooth() && !motion && <button type="button" onClick={() => void addMotion()} className="h-9 px-3 rounded-lg border border-[#2A3A56] text-xs text-zinc-200">⟲ Motion sensor (Holyiot)</button>}
+        {!motion && <button type="button" onClick={() => void addPhone()} className="h-9 px-3 rounded-lg border border-[#2A3A56] text-xs text-zinc-200">📱 Phone motion</button>}
       </div>
-      {!canBluetooth() && <div className="text-[11px] text-zinc-500">Heart-rate straps and watches need Chrome on Android, or the Bluefy browser on iPhone. Phone motion works here.</div>}
+      {!canBluetooth() && <div className="text-[11px] text-[#8A9AB5]">Heart-rate straps and watches need Chrome on Android, or the Bluefy browser on iPhone. Phone motion works here.</div>}
       {channels.length > 0 && <details className="text-[10px] text-zinc-600"><summary>Sensor channels</summary>{channels.map((c) => <div key={c}>{c}</div>)}</details>}
       {err && <div className="text-[11px]" style={{ color: ORANGE }}>{err}</div>}
     </Card>

@@ -33,7 +33,7 @@ import { Btn, Card, Label, Segmented, fmtDate } from './ui';
 
 type Panel = 'measure' | 'findings' | 'ai' | 'notes';
 const fmtT = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 border-red-500/40', fix: 'bg-orange-500/15 text-orange-300 border-orange-500/40', watch: 'bg-sky-500/10 text-sky-300 border-sky-500/30' };
+const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 border-red-500/40', fix: 'bg-orange-500/15 text-orange-300 border-orange-500/40', watch: 'bg-sky-500/10 text-[#FF9A4A] border-sky-500/30' };
 
 export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void }) {
   const isCoach = me.role !== 'athlete';
@@ -674,30 +674,30 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   return (
     <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto lg:overflow-hidden [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
       {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM} onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
-      <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-zinc-900">
-        <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-sky-300 font-semibold">‹ Back</button>
+      <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-[#1C2A42]">
+        <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-[#FF9A4A] font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
           {editing ? (
             <div className="flex items-center gap-1 justify-center">
               <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Clip name"
                 onKeyDown={(e) => { if (e.key === 'Enter') void saveName(); if (e.key === 'Escape') setEditing(false); }}
-                className="h-7 w-40 rounded-md bg-zinc-900 border border-zinc-700 px-2 text-xs" />
-              <select value={drillDraft} onChange={(e) => setDrillDraft(e.target.value)} className="h-7 rounded-md bg-zinc-900 border border-zinc-700 px-1 text-xs">
+                className="h-7 w-40 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-xs" />
+              <select value={drillDraft} onChange={(e) => setDrillDraft(e.target.value)} className="h-7 rounded-md bg-[#111E33] border border-[#2A3A56] px-1 text-xs">
                 {BASE_DRILLS.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
                 {drillDraft && !BASE_DRILLS.some((d) => d.key === drillDraft) && <option value={drillDraft}>{drillName(drillDraft)}</option>}
               </select>
-              <button type="button" onClick={() => void saveName()} className="text-xs text-sky-300 font-semibold px-1">Save</button>
+              <button type="button" onClick={() => void saveName()} className="text-xs text-[#FF9A4A] font-semibold px-1">Save</button>
             </div>
           ) : (
             <button type="button" onClick={() => isCoach || video.uploaded_by === me.profileId ? setEditing(true) : undefined} className="text-sm font-bold truncate max-w-full" title="Rename">
-              {shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-zinc-500 text-xs">✎</span>}
+              {shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-[#8A9AB5] text-xs">✎</span>}
             </button>
           )}
-          <div className="text-[10px] text-zinc-500">{fmtDate(video.recorded_on ?? video.created_at)} · Video analysis</div>
+          <div className="text-[10px] text-[#8A9AB5]">{fmtDate(video.recorded_on ?? video.created_at)} · Video analysis</div>
         </div>
         {isCoach && <ModeSwitch lab={false} onLab={() => { pause(); setLab(true); }} onStudio={() => undefined} />}
         {canAssign ? (
-          <select value={athleteId ?? ''} className="h-8 max-w-[38%] rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs"
+          <select value={athleteId ?? ''} className="h-8 max-w-[38%] rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs"
             onChange={async (e) => { const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
             <option value="">No athlete</option>
             {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
@@ -750,7 +750,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         <div className="flex-1 min-w-0 flex flex-col gap-2">
         {/* stage (+ compare) */}
         <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
-        <div className="relative mx-auto bg-zinc-950 rounded-lg overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+        <div className="relative mx-auto bg-[#0D1728] rounded-lg overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
           <div className="absolute inset-0" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center center' }}>
           {cmp && cmpMode === 'overlay' && cmpUrl && (
             <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-contain z-[1] pointer-events-none"
@@ -761,7 +761,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth) setAspect(v.videoWidth / v.videoHeight); setDur(v.duration); }}
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
-          {track && poseOn && darkStage(viewMode) && <div className="absolute inset-0 z-[1] bg-zinc-950" />}
+          {track && poseOn && darkStage(viewMode) && <div className="absolute inset-0 z-[1] bg-[#0D1728]" />}
           <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting || placing || picking ? 'cursor-crosshair touch-none' : zoom.s > 1 ? 'cursor-grab' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           </div>
@@ -801,7 +801,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                 <button type="button" className="px-2 py-2 rounded-lg bg-zinc-800 border border-zinc-600 font-bold" onClick={drawRuler}>📏 Draw ruler</button>
                 <button type="button" className="px-2 py-2 rounded-lg bg-orange-500/15 border border-orange-500/50 text-orange-300 font-bold" onClick={() => { setCalOpen(false); setStand({ step: 'start' }); if (playing) pause(); }}>🧍 Stand-on-line</button>
                 <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void useHeight(); }}>
-                  <input value={heightText} onChange={(e) => setHeightText(e.target.value)} placeholder={'Height 5\'11"'} className="min-w-0 flex-1 px-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white" />
+                  <input value={heightText} onChange={(e) => setHeightText(e.target.value)} placeholder={'Height 5\'11"'} className="min-w-0 flex-1 px-2 rounded-lg bg-[#111E33] border border-[#2A3A56] text-white" />
                   <button type="submit" className="px-2 rounded-lg bg-zinc-700 font-bold">✓</button>
                 </form>
               </div>
@@ -832,11 +832,11 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           {showCones && cones.length > 0 && !calLine && !calibrating && !stand && (
             <div className="absolute bottom-2 left-2 z-[4] flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-black/85 border border-orange-500/60 text-[11px] font-bold">
               🔶 every
-              <select value={coneStep} onChange={(e) => setConeStep(Number(e.target.value))} className="bg-zinc-900 border border-zinc-700 rounded px-1">
+              <select value={coneStep} onChange={(e) => setConeStep(Number(e.target.value))} className="bg-[#111E33] border border-[#2A3A56] rounded px-1">
                 {[1, 2, 5, 10].map((y) => <option key={y} value={y}>{y} yd</option>)}
               </select>
               <span className="text-zinc-400 font-normal">drag ▶ to the start</span>
-              <span className="text-zinc-500">· finish at</span>
+              <span className="text-[#8A9AB5]">· finish at</span>
               {cones.filter((c) => c.yd > 0).slice(0, 6).map((c) => (
                 <button key={c.yd} type="button" className="px-1.5 rounded bg-orange-500/25 text-orange-200" onClick={() => {
                   const c0 = cones.find((k) => k.yd === 0);
@@ -849,12 +849,12 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             <form onSubmit={(e) => { e.preventDefault(); saveCalib(); }} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-[#00E5FF] text-[12px] font-bold max-w-[96%]">
               {standMarks && <span className="w-full text-center text-[11px] font-semibold text-orange-300">🧍 Start and finish marked from the hips — enter the real distance between the two spots</span>}
               How long is that line?
-              <input autoFocus inputMode="decimal" value={calMeters} onChange={(e) => setCalMeters(e.target.value)} placeholder="e.g. 9.14" className="w-20 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-white" />
+              <input autoFocus inputMode="decimal" value={calMeters} onChange={(e) => setCalMeters(e.target.value)} placeholder="e.g. 9.14" className="w-20 px-2 py-1 rounded bg-[#111E33] border border-[#2A3A56] text-white" />
               <span className="text-zinc-400">m</span>
               <button type="submit" disabled={!(Number(calMeters.replace(',', '.')) > 0)} className="px-2 py-1 rounded bg-[#00E5FF] text-black disabled:opacity-40">Save</button>
               <button type="button" onClick={() => { setCalLine(null); setCalMeters(''); setCalibrating(true); }} className="text-zinc-400">Redraw</button>
               <button type="button" onClick={() => { setCalLine(null); setCalMeters(''); }} className="text-zinc-400">Cancel</button>
-              <span className="hidden sm:inline text-[10px] text-zinc-500">10 yd = 9.14 m</span>
+              <span className="hidden sm:inline text-[10px] text-[#8A9AB5]">10 yd = 9.14 m</span>
             </form>
           )}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
@@ -870,7 +870,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           {showSteps && steps.length > 0 && (
             <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-2.5 py-1 text-center leading-tight">
               <div className="text-[9px] uppercase tracking-wider text-zinc-400">Steps</div>
-              <div className="text-xl font-extrabold">{steps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-zinc-500">/{steps.length}</span></div>
+              <div className="text-xl font-extrabold">{steps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-[#8A9AB5]">/{steps.length}</span></div>
             </div>
           )}
           {cur && poseOn && (
@@ -883,7 +883,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           {cmp && <div className="absolute top-2 right-2 z-[3] px-2 py-0.5 rounded bg-black/70 text-[10px] font-bold">A · {fmtDate(video.recorded_on ?? video.created_at)}</div>}
         </div>
         {cmp && cmpMode === 'side' && cmpUrl && (
-          <div className="relative bg-zinc-950 rounded-lg overflow-hidden" style={{ aspectRatio: String(cmpAspect), width: '100%', maxHeight: 'var(--stage-h)' }}>
+          <div className="relative bg-[#0D1728] rounded-lg overflow-hidden" style={{ aspectRatio: String(cmpAspect), width: '100%', maxHeight: 'var(--stage-h)' }}>
             <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full"
               onLoadedMetadata={(e) => { const b = e.currentTarget; if (b.videoWidth) setCmpAspect(b.videoWidth / b.videoHeight); }} />
             <canvas ref={bCanvas} className="absolute inset-0 w-full h-full pointer-events-none" />
@@ -907,10 +907,10 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             {locked
               ? <span className="text-[11px] text-emerald-300">🔒 synced{offset ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(2)} s)` : ''}</span>
               : <ToolBtn on onClick={lockSync}>Sync here</ToolBtn>}
-            <span className="text-[10px] text-zinc-500 w-full">Line both clips up on the same moment (e.g. first touchdown): move A with the main controls, B with its ‹ 1f ›, then Sync here.</span>
+            <span className="text-[10px] text-[#8A9AB5] w-full">Line both clips up on the same moment (e.g. first touchdown): move A with the main controls, B with its ‹ 1f ›, then Sync here.</span>
           </Card>
         )}
-        {poseMsg && <div className="text-[11px] text-sky-300 text-center">{poseMsg}</div>}
+        {poseMsg && <div className="text-[11px] text-[#FF9A4A] text-center">{poseMsg}</div>}
 
         {/* scrubber with step + finding markers */}
         <div className="relative px-1">
@@ -928,7 +928,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         <Jog onStep={(n) => step(n)} disabled={!!replaying} />
         <div className="grid grid-cols-5 gap-1 text-center font-mono">
           {[['FRAME', `${Math.round(t * fps)} / ${Math.max(0, Math.round(dur * fps) - 1)}`], ['TIMECODE', fmtT(t)], ['DURATION', fmtT(dur)], ['FPS', String(fps)], ['Δ/FRAME', `${(1 / fps).toFixed(4)}s`]].map(([l, v]) => (
-            <div key={l}><div className="text-[9px] tracking-widest text-zinc-500">{l}</div><div className="text-[11px] text-sky-300">{v}</div></div>
+            <div key={l}><div className="text-[9px] tracking-widest text-[#8A9AB5]">{l}</div><div className="text-[11px] text-[#FF9A4A]">{v}</div></div>
           ))}
         </div>
         {/* transport */}
@@ -939,18 +939,18 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <span className="font-mono text-xs text-zinc-400 w-20 text-center">{fmtT(t)}</span>
           {[0.1, 0.25, 0.5, 1].map((r) => (
             <button key={r} type="button" onClick={() => setSpeed(r)} disabled={!!replaying}
-              className={`h-8 px-2 rounded-md text-xs border ${rate === r ? 'border-proven bg-proven/20 text-white' : 'border-zinc-800 text-zinc-400'}`}>{r}×</button>
+              className={`h-8 px-2 rounded-md text-xs border ${rate === r ? 'border-proven bg-proven/20 text-white' : 'border-[#1C2A42] text-zinc-400'}`}>{r}×</button>
           ))}
         </div>
 
         {choices && (
           <Card className="flex flex-col gap-2 max-h-72 overflow-y-auto">
-            <div className="flex items-center"><Label>Compare with…</Label><button type="button" className="ml-auto text-[11px] text-zinc-500" onClick={() => setChoices(null)}>Close</button></div>
-            {!choices.length && <div className="text-xs text-zinc-500">Loading clips…</div>}
+            <div className="flex items-center"><Label>Compare with…</Label><button type="button" className="ml-auto text-[11px] text-[#8A9AB5]" onClick={() => setChoices(null)}>Close</button></div>
+            {!choices.length && <div className="text-xs text-[#8A9AB5]">Loading clips…</div>}
             {choices.map((c) => (
-              <button key={c.id} type="button" onClick={() => void pickCompare(c)} className="text-left flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-900">
+              <button key={c.id} type="button" onClick={() => void pickCompare(c)} className="text-left flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-[#111E33]">
                 <span className="flex-1 text-xs truncate">{c.title || drillName(c.drill)}</span>
-                <span className="text-[10px] text-zinc-500">{fmtDate(c.recorded_on ?? c.created_at)}</span>
+                <span className="text-[10px] text-[#8A9AB5]">{fmtDate(c.recorded_on ?? c.created_at)}</span>
               </button>
             ))}
           </Card>
@@ -965,21 +965,21 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
           <Card>
             <div className="flex items-center justify-between mb-2">
               <div className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">People in this clip · {people.length}</div>
-              <div className="text-[10px] text-zinc-500">tap a number on the video, or Analyse</div>
+              <div className="text-[10px] text-[#8A9AB5]">tap a number on the video, or Analyse</div>
             </div>
             <div className="flex flex-col gap-1.5">
               {people.map((p) => (
-                <div key={p.no} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border ${p.no === focusNo ? 'border-white/60 bg-white/5' : 'border-zinc-800'}`}>
+                <div key={p.no} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border ${p.no === focusNo ? 'border-white/60 bg-white/5' : 'border-[#1C2A42]'}`}>
                   <span className="w-9 h-7 shrink-0 rounded-md grid place-items-center text-[12px] font-black text-black" style={{ background: p.color }}>#{p.no}</span>
                   {isCoach ? (
-                    <select value={p.athleteId ?? ''} onChange={(e) => void changePerson(p.no, { athleteId: e.target.value || null })} className="min-w-0 flex-1 bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-[12px]">
+                    <select value={p.athleteId ?? ''} onChange={(e) => void changePerson(p.no, { athleteId: e.target.value || null })} className="min-w-0 flex-1 bg-[#111E33] border border-[#2A3A56] rounded px-1.5 py-1 text-[12px]">
                       <option value="">Who is this?</option>
                       {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
                     </select>
                   ) : <span className="flex-1 text-[12px]">{nameOf(p)}</span>}
                   {p.namedBy === 'face' && <span title="Recognised by face" className="text-[10px] text-emerald-300">face ✓</span>}
-                  <span className="text-[10px] text-zinc-500 w-9 text-right" title="Share of the clip this person is tracked">{Math.round(p.coverage * 100)}%</span>
-                  <button type="button" title={p.review ? 'In the review' : 'Left out of the review'} onClick={() => void changePerson(p.no, { review: !p.review })} className={`text-[11px] px-1.5 py-0.5 rounded ${p.review ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-500'}`}>{p.review ? 'Review ✓' : 'Review'}</button>
+                  <span className="text-[10px] text-[#8A9AB5] w-9 text-right" title="Share of the clip this person is tracked">{Math.round(p.coverage * 100)}%</span>
+                  <button type="button" title={p.review ? 'In the review' : 'Left out of the review'} onClick={() => void changePerson(p.no, { review: !p.review })} className={`text-[11px] px-1.5 py-0.5 rounded ${p.review ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-[#8A9AB5]'}`}>{p.review ? 'Review ✓' : 'Review'}</button>
                   <button type="button" title={p.hidden ? 'Show on video' : 'Turn off on video'} onClick={() => void changePerson(p.no, { hidden: !p.hidden })} className="text-[12px] w-6 text-zinc-300">{p.hidden ? '🚫' : '👁'}</button>
                   <button type="button" onClick={() => void focusPerson(p)} className={`text-[11px] px-2 py-0.5 rounded font-bold ${p.no === focusNo ? 'bg-white text-black' : 'bg-zinc-700'}`}>{p.no === focusNo ? 'Analysing' : 'Analyse'}</button>
                 </div>
@@ -1007,14 +1007,14 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                   {Object.entries(allNumbers).filter(([k]) => !['duration_s'].includes(k)).map(([k, val]) => {
                     const info = metricInfo(k);
                     return (
-                      <div key={k} className="rounded-lg bg-zinc-900 px-2 py-1.5">
-                        <div className="text-[10px] text-zinc-500 truncate">{info?.label ?? k.replace(/_/g, ' ')}</div>
-                        <div className="text-sm font-bold">{val}{info?.unit ? <span className="text-[10px] text-zinc-500 font-normal"> {info.unit}</span> : ''}</div>
+                      <div key={k} className="rounded-lg bg-[#111E33] px-2 py-1.5">
+                        <div className="text-[10px] text-[#8A9AB5] truncate">{info?.label ?? k.replace(/_/g, ' ')}</div>
+                        <div className="text-sm font-bold">{val}{info?.unit ? <span className="text-[10px] text-[#8A9AB5] font-normal"> {info.unit}</span> : ''}</div>
                       </div>
                     );
                   })}
                 </div>
-                {!heightM && <div className="text-[11px] text-zinc-500 mt-2">Speed needs the athlete’s height — link the clip to an athlete with a height on file.</div>}
+                {!heightM && <div className="text-[11px] text-[#8A9AB5] mt-2">Speed needs the athlete’s height — link the clip to an athlete with a height on file.</div>}
               </Card>
               <Card className="flex flex-col gap-2">
                 <div className="flex items-center gap-2"><Label>Sprint timing</Label>
@@ -1028,11 +1028,11 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                   {timing.mode === 'flying' && <ToolBtn on={placing === 'start'} onClick={() => setPlacing(placing === 'start' ? null : 'start')}>{timing.startX != null ? 'Move start line' : 'Set start line'}</ToolBtn>}
                   <ToolBtn on={placing === 'finish'} onClick={() => setPlacing(placing === 'finish' ? null : 'finish')}>{timing.finishX != null ? 'Move finish line' : 'Set finish line'}</ToolBtn>
                   <label className="flex items-center gap-1 text-[11px] text-zinc-400">Distance
-                    <input inputMode="decimal" value={timing.meters ?? ''} onChange={(e) => saveTiming({ ...timing, meters: Number(e.target.value.replace(',', '.')) || null })} placeholder="m" className="w-16 h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs text-zinc-100" /> m
+                    <input inputMode="decimal" value={timing.meters ?? ''} onChange={(e) => saveTiming({ ...timing, meters: Number(e.target.value.replace(',', '.')) || null })} placeholder="m" className="w-16 h-8 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs text-zinc-100" /> m
                   </label>
                   {timing.mode === 'static' && (
                     <label className="flex items-center gap-1 text-[11px] text-zinc-400">Reaction
-                      <input inputMode="decimal" value={timing.reaction || ''} onChange={(e) => saveTiming({ ...timing, reaction: Number(e.target.value.replace(',', '.')) || 0 })} placeholder="0.150" className="w-16 h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs text-zinc-100" /> s
+                      <input inputMode="decimal" value={timing.reaction || ''} onChange={(e) => saveTiming({ ...timing, reaction: Number(e.target.value.replace(',', '.')) || 0 })} placeholder="0.150" className="w-16 h-8 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs text-zinc-100" /> s
                     </label>
                   )}
                   {(timing.startX != null || timing.finishX != null) && <ToolBtn on={false} onClick={() => saveTiming({ ...EMPTY_TIMING, mode: timing.mode, dir: timing.dir })}>Clear lines</ToolBtn>}
@@ -1040,11 +1040,11 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                 {timingRes && (
                   <div className="text-[11px] text-zinc-400">
                     {timing.mode === 'static' ? 'First movement' : 'Start line'} {timingRes.start != null ? `${timingRes.start.toFixed(3)} s` : '—'} · finish {timingRes.finish != null ? `${timingRes.finish.toFixed(3)} s` : 'not crossed'}
-                    {timingRes.start != null && <button type="button" className="ml-1 text-sky-300" onClick={() => jump(timingRes.start!)}>▶</button>}
-                    {timingRes.finish != null && <button type="button" className="ml-1 text-sky-300" onClick={() => jump(timingRes.finish!)}>▶</button>}
+                    {timingRes.start != null && <button type="button" className="ml-1 text-[#FF9A4A]" onClick={() => jump(timingRes.start!)}>▶</button>}
+                    {timingRes.finish != null && <button type="button" className="ml-1 text-[#FF9A4A]" onClick={() => jump(timingRes.finish!)}>▶</button>}
                   </div>
                 )}
-                <div className="text-[10px] text-zinc-500">Timed from the centre of mass crossing the lines (camera still, side view). Static: from first movement to the finish line. Flying: from start line to finish line.</div>
+                <div className="text-[10px] text-[#8A9AB5]">Timed from the centre of mass crossing the lines (camera still, side view). Static: from first movement to the finish line. Flying: from start line to finish line.</div>
               </Card>
               {stride && (
                 <Card className="flex flex-col gap-2 border-proven/30">
@@ -1071,35 +1071,35 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                     <ToolBtn on={false} onClick={() => addStep('R')}>+ Right foot down here</ToolBtn>
                   </div>
                   {follows && <div className="text-[11px] text-orange-300">The camera follows the runner, so step and stride lengths can’t be measured from this clip (steps, step rate and timing still are). Film from a still phone for lengths.</div>}
-                  <div className="text-[10px] text-zinc-500">Count by hand: turn on 👣, step frame by frame (← →) to each touchdown and click the foot — it alternates left/right (tap the badge to switch); click a footprint again to remove it. “only my steps” ignores the automatic ones.</div>
-                  <div className="text-[10px] text-zinc-500">Calibrate by dragging a line between two marks a known distance apart on the ground (cones, lane lines), in line with the run. Camera must stay still. Keys: [ left foot · ] right foot.</div>
+                  <div className="text-[10px] text-[#8A9AB5]">Count by hand: turn on 👣, step frame by frame (← →) to each touchdown and click the foot — it alternates left/right (tap the badge to switch); click a footprint again to remove it. “only my steps” ignores the automatic ones.</div>
+                  <div className="text-[10px] text-[#8A9AB5]">Calibrate by dragging a line between two marks a known distance apart on the ground (cones, lane lines), in line with the run. Camera must stay still. Keys: [ left foot · ] right foot.</div>
                 </Card>
               )}
               {!!steps.length && (
                 <Card className="p-0 overflow-hidden">
                   <div className="px-3 pt-3"><Label>Steps — tap to go to the frame</Label></div>
                   <table className="w-full text-xs mt-2">
-                    <thead className="text-zinc-500"><tr><th className="text-left px-3 py-1">#</th><th>Time</th><th>Foot</th><th>Step</th><th>Stride</th><th>Contact</th><th>Foot ahead</th><th>Knee</th><th /></tr></thead>
+                    <thead className="text-[#8A9AB5]"><tr><th className="text-left px-3 py-1">#</th><th>Time</th><th>Foot</th><th>Step</th><th>Stride</th><th>Contact</th><th>Foot ahead</th><th>Knee</th><th /></tr></thead>
                     <tbody>
                       {steps.map((s, i) => {
                         const row = stride?.rows[i];
                         return (
-                          <tr key={`${s.t}-${s.side}`} onClick={() => jump(s.t)} className={`border-t border-zinc-900 active:bg-zinc-900 cursor-pointer text-center ${Math.abs(t - s.t) < 0.05 ? 'bg-proven/15' : ''}`}>
-                            <td className="text-left px-3 py-1.5 font-bold">{i + 1}{s.manual ? <span className="text-[9px] text-zinc-500"> ✎</span> : null}</td>
-                            <td className="font-mono text-sky-300">{fmtT(s.t)}</td>
+                          <tr key={`${s.t}-${s.side}`} onClick={() => jump(s.t)} className={`border-t border-[#1C2A42] active:bg-[#111E33] cursor-pointer text-center ${Math.abs(t - s.t) < 0.05 ? 'bg-proven/15' : ''}`}>
+                            <td className="text-left px-3 py-1.5 font-bold">{i + 1}{s.manual ? <span className="text-[9px] text-[#8A9AB5]"> ✎</span> : null}</td>
+                            <td className="font-mono text-[#FF9A4A]">{fmtT(s.t)}</td>
                             <td className={s.side === 'L' ? 'text-orange-400' : 'text-sky-400'}>{s.side}</td>
                             <td>{row?.stepM != null ? `${row.stepM} m` : '—'}</td>
                             <td>{row?.strideM != null ? `${row.strideM} m` : '—'}</td>
                             <td>{s.contactMs != null ? `${s.contactMs} ms` : '—'}</td>
                             <td>{s.footAheadPct != null ? `${s.footAheadPct}%` : '—'}</td>
                             <td>{s.kneeAtStrike != null ? `${s.kneeAtStrike}°` : '—'}</td>
-                            <td><button type="button" title="Not a step — remove" onClick={(e) => { e.stopPropagation(); removeStep(s); }} className="px-2 text-zinc-500 hover:text-orange-400">✕</button></td>
+                            <td><button type="button" title="Not a step — remove" onClick={(e) => { e.stopPropagation(); removeStep(s); }} className="px-2 text-[#8A9AB5] hover:text-orange-400">✕</button></td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
-                  <div className="px-3 py-2 text-[10px] text-zinc-500">Phone estimates at {track.fps} fps. Film side-on, phone still, whole body in frame for best numbers.</div>
+                  <div className="px-3 py-2 text-[10px] text-[#8A9AB5]">Phone estimates at {track.fps} fps. Film side-on, phone still, whole body in frame for best numbers.</div>
                 </Card>
               )}
             </>
@@ -1117,7 +1117,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             <Card className="flex flex-col gap-2">
               <div className="text-xs text-zinc-400">The AI watches this clip and reads its measured numbers, then reports what it sees with timestamps and builds the athlete’s cards.</div>
               <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="Focus (optional): e.g. block clearance, arm action, first 3 steps"
-                className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+                className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
               <Btn onClick={() => void analyze()} disabled={aiBusy || !url}>{aiBusy ? 'Analyzing the clip…' : report ? 'Analyze again' : 'Analyze with AI'}</Btn>
             </Card>
             {report && <ReportView r={report} onJump={jump} />}
@@ -1126,7 +1126,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                 <Label>Earlier analyses</Label>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {reports.map((r) => (
-                    <button key={r.id} type="button" onClick={() => setReport(r.report)} className="h-8 px-2 rounded-md border border-zinc-800 text-[11px] text-zinc-300">
+                    <button key={r.id} type="button" onClick={() => setReport(r.report)} className="h-8 px-2 rounded-md border border-[#1C2A42] text-[11px] text-zinc-300">
                       {new Date(r.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </button>
                   ))}
@@ -1144,7 +1144,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               <Card key={n.id} className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold truncate">{n.kind === 'voiceover' ? '🎙 ' : n.kind === 'drawing' ? '✎ ' : '• '}{n.title || n.body || 'Note'}</div>
-                  <div className="text-[11px] text-zinc-500">
+                  <div className="text-[11px] text-[#8A9AB5]">
                     {n.t_start != null ? `at ${fmtT(Number(n.t_start))}` : ''}{n.duration_ms ? ` · ${Math.round(n.duration_ms / 1000)} s` : ''}{n.kind === 'note' && n.title ? ` · ${n.body}` : ''}
                   </div>
                 </div>
@@ -1155,7 +1155,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
                   <Btn kind="ghost" className="h-8 text-xs" onClick={() => { jump(Number(n.t_start)); if (n.shapes) setShapes(n.shapes); }}>Show</Btn>
                 )}
                 {n.author_profile_id === me.profileId && (
-                  <button type="button" className="text-[11px] text-zinc-500 px-1" onClick={async () => { if (confirm('Delete this note?')) { try { await deleteNote(n); await loadSide(); } catch (e) { setErr((e as Error).message); } } }}>✕</button>
+                  <button type="button" className="text-[11px] text-[#8A9AB5] px-1" onClick={async () => { if (confirm('Delete this note?')) { try { await deleteNote(n); await loadSide(); } catch (e) { setErr((e as Error).message); } } }}>✕</button>
                 )}
               </Card>
             ))}
@@ -1170,7 +1170,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 function ToolBtn({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className={`h-8 px-2.5 rounded-md text-xs font-semibold border ${on ? 'border-proven bg-proven/25 text-white' : 'border-zinc-800 text-zinc-300'}`}>
+      className={`h-8 px-2.5 rounded-md text-xs font-semibold border ${on ? 'border-proven bg-proven/25 text-white' : 'border-[#1C2A42] text-zinc-300'}`}>
       {children}
     </button>
   );
@@ -1181,7 +1181,7 @@ function TimeChips({ times, onJump }: { times: number[]; onJump: (t: number) => 
   return (
     <div className="flex flex-wrap gap-1">
       {times.slice(0, 8).map((x, i) => (
-        <button key={i} type="button" onClick={() => onJump(x)} className="h-7 px-2 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-sky-300">▶ {fmtT(x)}</button>
+        <button key={i} type="button" onClick={() => onJump(x)} className="h-7 px-2 rounded-md bg-[#111E33] border border-[#1C2A42] text-[11px] font-mono text-[#FF9A4A]">▶ {fmtT(x)}</button>
       ))}
     </div>
   );
@@ -1194,8 +1194,8 @@ function FindingCard({ f, onJump }: { f: Finding; onJump: (t: number) => void })
         <div className="flex-1 text-sm font-bold">{f.name}</div>
         <span className={`text-[10px] px-2 py-0.5 rounded-full border ${SEV[f.severity]}`}>{f.severity}</span>
       </div>
-      <div className="text-xs text-zinc-300"><b>{f.value}</b> {f.unit} <span className="text-zinc-500">· target {f.threshold}</span></div>
-      <div className="text-[11px] text-zinc-500">{f.note}</div>
+      <div className="text-xs text-zinc-300"><b>{f.value}</b> {f.unit} <span className="text-[#8A9AB5]">· target {f.threshold}</span></div>
+      <div className="text-[11px] text-[#8A9AB5]">{f.note}</div>
       <TimeChips times={f.times} onJump={onJump} />
     </Card>
   );
@@ -1207,7 +1207,7 @@ function ReportView({ r, onJump }: { r: VideoReport; onJump: (t: number) => void
       <Card className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <Label>AI analysis</Label>
-          <span className="ml-auto text-[10px] text-zinc-500">{r.movement} · {r.phase?.replace('_', ' ')}{r.watched_video === false ? ' · numbers only' : ' · watched the clip'}</span>
+          <span className="ml-auto text-[10px] text-[#8A9AB5]">{r.movement} · {r.phase?.replace('_', ' ')}{r.watched_video === false ? ' · numbers only' : ' · watched the clip'}</span>
         </div>
         <div className="text-sm leading-relaxed">{r.summary}</div>
         {r.film_quality && r.film_quality.toLowerCase() !== 'good' && <div className="text-[11px] text-orange-300">Filming: {r.film_quality}</div>}
@@ -1218,9 +1218,9 @@ function ReportView({ r, onJump }: { r: VideoReport; onJump: (t: number) => void
             <div className="flex-1 text-sm font-bold">{f.title}</div>
             <span className={`text-[10px] px-2 py-0.5 rounded-full border ${SEV[f.severity] ?? SEV.watch}`}>{f.severity}</span>
           </div>
-          <div className="text-xs text-zinc-200"><span className="text-zinc-500">Seen: </span>{f.seen}</div>
-          {f.numbers && <div className="text-xs text-zinc-300"><span className="text-zinc-500">Numbers: </span>{f.numbers}</div>}
-          {f.cause && <div className="text-xs text-zinc-300"><span className="text-zinc-500">Why: </span>{f.cause}</div>}
+          <div className="text-xs text-zinc-200"><span className="text-[#8A9AB5]">Seen: </span>{f.seen}</div>
+          {f.numbers && <div className="text-xs text-zinc-300"><span className="text-[#8A9AB5]">Numbers: </span>{f.numbers}</div>}
+          {f.cause && <div className="text-xs text-zinc-300"><span className="text-[#8A9AB5]">Why: </span>{f.cause}</div>}
           {!!f.cues?.length && <div className="flex flex-wrap gap-1">{f.cues.map((c) => <span key={c} className="text-[11px] px-2 py-0.5 rounded-full bg-proven/15 text-sky-200">“{c}”</span>)}</div>}
           {!!f.drills?.length && <div className="text-[11px] text-zinc-400">Drills: {f.drills.join(' · ')}</div>}
           <TimeChips times={f.times_s ?? []} onJump={onJump} />
@@ -1233,7 +1233,7 @@ function ReportView({ r, onJump }: { r: VideoReport; onJump: (t: number) => void
             {r.strengths.map((s, i) => (
               <li key={i} className="text-xs text-zinc-300">
                 <b className="text-emerald-300">{s.title}</b> — {s.evidence}
-                {s.time_s != null && <button type="button" onClick={() => onJump(s.time_s!)} className="ml-1 font-mono text-sky-300">▶ {fmtT(s.time_s)}</button>}
+                {s.time_s != null && <button type="button" onClick={() => onJump(s.time_s!)} className="ml-1 font-mono text-[#FF9A4A]">▶ {fmtT(s.time_s)}</button>}
               </li>
             ))}
           </ul>
@@ -1250,7 +1250,7 @@ function AddNote({ onAdd, at }: { onAdd: (body: string) => Promise<void>; at: st
   const [busy, setBusy] = useState(false);
   return (
     <Card className="flex gap-2 items-center p-2">
-      <input value={s} onChange={(e) => setS(e.target.value)} placeholder={`Note at ${at}…`} className="flex-1 h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+      <input value={s} onChange={(e) => setS(e.target.value)} placeholder={`Note at ${at}…`} className="flex-1 h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
       <Btn className="h-10" disabled={!s.trim() || busy} onClick={async () => { setBusy(true); try { await onAdd(s.trim()); setS(''); } finally { setBusy(false); } }}>Add</Btn>
     </Card>
   );
@@ -1264,7 +1264,7 @@ function Jog({ onStep, disabled }: { onStep: (n: number) => void; disabled?: boo
   const PX = 9; // pixels per frame
   return (
     <div
-      className={`relative h-9 rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden select-none touch-none ${disabled ? 'opacity-40' : 'cursor-ew-resize'}`}
+      className={`relative h-9 rounded-lg border border-[#1C2A42] bg-[#0D1728] overflow-hidden select-none touch-none ${disabled ? 'opacity-40' : 'cursor-ew-resize'}`}
       onPointerDown={(e) => { if (disabled) return; e.currentTarget.setPointerCapture(e.pointerId); last.current = e.clientX; acc.current = 0; }}
       onPointerMove={(e) => {
         if (last.current == null) return;
@@ -1280,17 +1280,17 @@ function Jog({ onStep, disabled }: { onStep: (n: number) => void; disabled?: boo
         backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 2px, transparent 2px 9px, rgba(255,255,255,0.08) 9px 11px, transparent 11px 18px)',
       }} />
       <div className="absolute inset-y-0 left-1/2 w-0.5 bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
-      <div className="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-semibold text-zinc-500 pointer-events-none"><span>‹ drag</span><span>frames ›</span></div>
+      <div className="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-semibold text-[#8A9AB5] pointer-events-none"><span>‹ drag</span><span>frames ›</span></div>
     </div>
   );
 }
 
 function Big({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-lg bg-zinc-900 px-2.5 py-2">
-      <div className="text-[10px] text-zinc-500 truncate">{label}</div>
+    <div className="rounded-lg bg-[#111E33] px-2.5 py-2">
+      <div className="text-[10px] text-[#8A9AB5] truncate">{label}</div>
       <div className="text-lg font-extrabold leading-tight">{value}</div>
-      {sub && <div className="text-[10px] text-zinc-500 truncate">{sub}</div>}
+      {sub && <div className="text-[10px] text-[#8A9AB5] truncate">{sub}</div>}
     </div>
   );
 }
@@ -1344,13 +1344,13 @@ function Tracks({ dur, t, steps, speeds, findings, timing, onJump, unit }: { dur
   const X = (x: number) => (100 * x) / dur;
   const vmax = Math.max(0.01, ...speeds.map((s) => s.v ?? 0));
   const pts = speeds.filter((s) => s.v != null).map((s) => `${X(s.t)},${30 - (28 * s.v!) / vmax}`).join(' ');
-  const row = 'relative h-5 border-b border-zinc-900';
+  const row = 'relative h-5 border-b border-[#1C2A42]';
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden select-none"
+    <div className="rounded-lg border border-[#1C2A42] bg-[#0D1728] overflow-hidden select-none"
       onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onJump(((e.clientX - r.left - 36) / (r.width - 36)) * dur); }}>
       <div className="grid grid-cols-[36px_1fr]">
-        <div className="text-[9px] text-zinc-500 font-mono flex flex-col">
-          <span className="h-5 leading-5 pl-1.5 border-b border-zinc-900">GC</span><span className="h-5 leading-5 pl-1.5 border-b border-zinc-900">EV</span><span className="h-8 leading-8 pl-1.5">SPD</span>
+        <div className="text-[9px] text-[#8A9AB5] font-mono flex flex-col">
+          <span className="h-5 leading-5 pl-1.5 border-b border-[#1C2A42]">GC</span><span className="h-5 leading-5 pl-1.5 border-b border-[#1C2A42]">EV</span><span className="h-8 leading-8 pl-1.5">SPD</span>
         </div>
         <div className="relative">
           <div className={row}>
@@ -1367,7 +1367,7 @@ function Tracks({ dur, t, steps, speeds, findings, timing, onJump, unit }: { dur
           <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="block w-full h-8">
             {pts && <polyline points={pts} fill="none" stroke="#00E5FF" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />}
           </svg>
-          <span className="absolute right-1 bottom-0.5 text-[9px] text-zinc-500 font-mono">max {vmax.toFixed(2)} {unit}</span>
+          <span className="absolute right-1 bottom-0.5 text-[9px] text-[#8A9AB5] font-mono">max {vmax.toFixed(2)} {unit}</span>
           <span className="absolute top-0 bottom-0 w-px bg-sky-400" style={{ left: `${X(t)}%` }} />
         </div>
       </div>

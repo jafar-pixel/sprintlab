@@ -38,14 +38,14 @@ export function AthleteForm({ me, athlete, onDone, onCancel }: { me: Me; athlete
       <Label>{athlete ? 'Edit profile' : 'New athlete'}</Label>
       <div className="grid grid-cols-2 gap-2">
         {FIELDS.map((x) => (
-          <label key={x.k} className="flex flex-col gap-1 text-[11px] text-zinc-500">{x.label}
+          <label key={x.k} className="flex flex-col gap-1 text-[11px] text-[#8A9AB5]">{x.label}
             <input type={x.type ?? 'text'} value={(f[x.k] as string) ?? ''} placeholder={x.ph} onChange={(e) => setF({ ...f, [x.k]: e.target.value })}
-              className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm text-zinc-100" />
+              className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm text-zinc-100" />
           </label>
         ))}
-        <label className="flex flex-col gap-1 text-[11px] text-zinc-500">Height (inches) — needed for speed
+        <label className="flex flex-col gap-1 text-[11px] text-[#8A9AB5]">Height (inches) — needed for speed
           <input inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value.replace(/[^\d.]/g, ''))} placeholder="70"
-            className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm text-zinc-100" />
+            className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm text-zinc-100" />
         </label>
       </div>
       {err && <div className="text-xs text-orange-400">{err}</div>}
@@ -92,17 +92,17 @@ export function MergePanel({ group, others, onDone, onCancel }: { group: Athlete
   return (
     <Card className="flex flex-col gap-2 border-orange-500/30">
       <Label>Merge duplicate profiles</Label>
-      <label className="flex flex-col gap-1 text-[11px] text-zinc-500">Keep
-        <select value={keep} onChange={(e) => { setKeep(e.target.value); if (e.target.value === dup) setDup(pool.find((a) => a.id !== e.target.value)?.id ?? ''); }} className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs text-zinc-100">
+      <label className="flex flex-col gap-1 text-[11px] text-[#8A9AB5]">Keep
+        <select value={keep} onChange={(e) => { setKeep(e.target.value); if (e.target.value === dup) setDup(pool.find((a) => a.id !== e.target.value)?.id ?? ''); }} className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs text-zinc-100">
           {(others ? group : pool).map((a) => <option key={a.id} value={a.id}>{label(a)}</option>)}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-[11px] text-zinc-500">Merge in and remove
-        <select value={dup} onChange={(e) => setDup(e.target.value)} className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs text-zinc-100">
+      <label className="flex flex-col gap-1 text-[11px] text-[#8A9AB5]">Merge in and remove
+        <select value={dup} onChange={(e) => setDup(e.target.value)} className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs text-zinc-100">
           {pool.filter((a) => a.id !== keep).map((a) => <option key={a.id} value={a.id}>{label(a)}</option>)}
         </select>
       </label>
-      <div className="text-[11px] text-zinc-500">Videos, assessments, programs, workouts, Ask history, cards and analyses all move to the kept profile.</div>
+      <div className="text-[11px] text-[#8A9AB5]">Videos, assessments, programs, workouts, Ask history, cards and analyses all move to the kept profile.</div>
       {msg && <div className="text-xs text-orange-400">{msg}</div>}
       <div className="flex gap-2">
         {onCancel && <Btn kind="ghost" onClick={onCancel} disabled={busy}>Cancel</Btn>}
@@ -151,7 +151,7 @@ function FaceIdConsent({ athleteId }: { athleteId: string }) {
     try { await setFaceConsent(athleteId, next); setSt({ consent: next, faces: next ? st.faces : 0 }); setErr(null); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <div className="w-full flex items-center gap-2 mt-1 px-2 py-1.5 rounded-lg border border-zinc-800 text-xs">
+    <div className="w-full flex items-center gap-2 mt-1 px-2 py-1.5 rounded-lg border border-[#1C2A42] text-xs">
       <button type="button" onClick={() => void flip()} className={`w-9 h-5 rounded-full relative transition-colors ${st.consent ? 'bg-emerald-500' : 'bg-zinc-700'}`} aria-pressed={st.consent}>
         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${st.consent ? 'left-[18px]' : 'left-0.5'}`} />
       </button>

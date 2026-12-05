@@ -34,7 +34,7 @@ export function Path({ me }: { me: Me }) {
   }, [athleteId, me]);
 
   if (!athleteId) return <Card className="text-sm text-zinc-400">Your account isn't linked to an athlete profile yet. Ask your coach to link you.</Card>;
-  if (!g) return <div className="text-sm text-zinc-500">Loading…</div>;
+  if (!g) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
 
   const A = g.assessments;
   const first = A[0], last = A[A.length - 1];
@@ -71,7 +71,7 @@ export function Path({ me }: { me: Me }) {
           )}
           {strong.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              <span className="text-[11px] text-sky-300 w-full">Strengths</span>
+              <span className="text-[11px] text-[#FF9A4A] w-full">Strengths</span>
               {strong.map((m) => <span key={m.muscle} className="text-xs px-2 py-1 rounded-full border border-proven/50 text-sky-200">{nice(m.muscle)}</span>)}
             </div>
           )}
@@ -90,7 +90,7 @@ export function Path({ me }: { me: Me }) {
             <Card>
               <div className="flex items-baseline gap-2">
                 <div className="text-sm font-semibold">{i === 0 ? 'Assessment' : 'Reassessment'}</div>
-                <div className="text-[11px] text-zinc-500">{fmtDate(a.date)}</div>
+                <div className="text-[11px] text-[#8A9AB5]">{fmtDate(a.date)}</div>
               </div>
               <Results a={a} />
               {a.faults.length > 0 && (
@@ -117,7 +117,7 @@ export function Path({ me }: { me: Me }) {
           <Dot color={CYAN} pulse />
           <Card className="border-cyan-500/40">
             <div className="text-sm font-semibold">Now: development</div>
-            <div className="text-[11px] text-zinc-500">{plural(devWorkouts, 'workout')} · {plural(devVideos, 'video')} since {last ? 'your last assessment' : 'you started'}</div>
+            <div className="text-[11px] text-[#8A9AB5]">{plural(devWorkouts, 'workout')} · {plural(devVideos, 'video')} since {last ? 'your last assessment' : 'you started'}</div>
             {prescribed.length > 0 && (
               <div className="mt-2 flex flex-col gap-1">
                 <span className="text-[11px] text-zinc-400">My drills</span>
@@ -127,7 +127,7 @@ export function Path({ me }: { me: Me }) {
                     <div key={d.key} className="flex items-center gap-2 text-xs">
                       <span className="flex-1 text-zinc-200">{d.name}</span>
                       {d.fault && <span className="text-[10px] text-orange-300/80 truncate max-w-[40%]">{d.fault}</span>}
-                      <span className={`tabular-nums ${n ? 'text-sky-300' : 'text-zinc-600'}`}>{n} 🎥</span>
+                      <span className={`tabular-nums ${n ? 'text-[#FF9A4A]' : 'text-zinc-600'}`}>{n} 🎥</span>
                     </div>
                   );
                 })}
@@ -137,7 +137,7 @@ export function Path({ me }: { me: Me }) {
         </div>
         <div className="relative">
           <Dot color="#3f3f46" />
-          <Card className="text-xs text-zinc-500">Next: reassessment — your coach retests the battery and the path updates.</Card>
+          <Card className="text-xs text-[#8A9AB5]">Next: reassessment — your coach retests the battery and the path updates.</Card>
         </div>
       </div>
     </div>
@@ -154,9 +154,9 @@ function Results({ a }: { a: Growth['assessments'][number] }) {
   return (
     <div className="mt-2 grid grid-cols-3 gap-1.5">
       {items.map((x) => (
-        <div key={x.label} className="rounded-md bg-zinc-900 px-2 py-1.5">
-          <div className="text-[10px] text-zinc-500">{x.label}</div>
-          <div className="text-sm font-semibold tabular-nums">{(x.v as number).toFixed(x.digits)}<span className="text-[10px] text-zinc-500 ml-0.5">{x.unit}</span></div>
+        <div key={x.label} className="rounded-md bg-[#111E33] px-2 py-1.5">
+          <div className="text-[10px] text-[#8A9AB5]">{x.label}</div>
+          <div className="text-sm font-semibold tabular-nums">{(x.v as number).toFixed(x.digits)}<span className="text-[10px] text-[#8A9AB5] ml-0.5">{x.unit}</span></div>
         </div>
       ))}
     </div>
@@ -198,7 +198,7 @@ function TestMaps({ tested, latest }: { tested: string[]; latest: Growth['assess
       <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
         {order.map((id) => (
           <button key={id} type="button" onClick={() => setSel(id)}
-            className={`shrink-0 h-8 px-3 rounded-full text-xs border ${sel === id ? 'border-proven bg-proven/20 text-white' : 'border-zinc-800 text-zinc-400'}`}>
+            className={`shrink-0 h-8 px-3 rounded-full text-xs border ${sel === id ? 'border-proven bg-proven/20 text-white' : 'border-[#1C2A42] text-zinc-400'}`}>
             {BATTERY.find((t) => t.id === id)?.name.split(' · ')[0]}{tested.includes(id) ? ' ✓' : ''}
           </button>
         ))}

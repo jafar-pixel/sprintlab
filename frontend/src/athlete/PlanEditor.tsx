@@ -56,7 +56,7 @@ export function PlanEditor({ athleteId }: { athleteId: string }) {
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
 
-  if (prog === undefined) return <div className="text-sm text-zinc-500">Loading plan…</div>;
+  if (prog === undefined) return <div className="text-sm text-[#8A9AB5]">Loading plan…</div>;
 
   return (
     <div className="flex flex-col gap-3">
@@ -67,19 +67,19 @@ export function PlanEditor({ athleteId }: { athleteId: string }) {
           {dirty && <span className="ml-auto text-[10px] text-orange-300">Unsaved changes</span>}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-[11px] text-zinc-500">Start date
-            <input type="date" value={start} onChange={(e) => { setStart(e.target.value); setDirty(true); }} className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm text-zinc-100" />
+          <label className="flex flex-col gap-1 text-[11px] text-[#8A9AB5]">Start date
+            <input type="date" value={start} onChange={(e) => { setStart(e.target.value); setDirty(true); }} className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm text-zinc-100" />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-zinc-500">Focus (comma separated)
-            <input value={focus} onChange={(e) => { setFocus(e.target.value); setDirty(true); }} placeholder="acceleration, ground contact" className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm text-zinc-100" />
+          <label className="flex flex-col gap-1 text-[11px] text-[#8A9AB5]">Focus (comma separated)
+            <input value={focus} onChange={(e) => { setFocus(e.target.value); setDirty(true); }} placeholder="acceleration, ground contact" className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm text-zinc-100" />
           </label>
         </div>
         <div className="flex flex-wrap gap-1.5 items-center">
           {[...weeks].sort((a, b) => a.week - b.week).map((w) => (
             <button key={w.week} type="button" onClick={() => setWk(w.week)}
-              className={`h-8 px-3 rounded-md text-xs border ${wk === w.week ? 'border-proven bg-proven/20 text-white' : 'border-zinc-800 text-zinc-400'}`}>Week {w.week}</button>
+              className={`h-8 px-3 rounded-md text-xs border ${wk === w.week ? 'border-proven bg-proven/20 text-white' : 'border-[#1C2A42] text-zinc-400'}`}>Week {w.week}</button>
           ))}
-          <button type="button" onClick={addWeek} className="h-8 px-3 rounded-md text-xs border border-dashed border-zinc-700 text-zinc-300">+ Week{weeks.length ? ' (copy last)' : ''}</button>
+          <button type="button" onClick={addWeek} className="h-8 px-3 rounded-md text-xs border border-dashed border-[#2A3A56] text-zinc-300">+ Week{weeks.length ? ' (copy last)' : ''}</button>
         </div>
       </Card>
 
@@ -87,7 +87,7 @@ export function PlanEditor({ athleteId }: { athleteId: string }) {
         <>
           <Card className="flex items-center gap-2 p-2">
             <input value={week.theme ?? ''} onChange={(e) => edit((ws) => { W(ws).theme = e.target.value; })} placeholder={`Week ${wk} theme`}
-              className="flex-1 h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm" />
+              className="flex-1 h-9 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm" />
             <button type="button" onClick={removeWeek} className="text-[11px] text-orange-400 px-2">Remove week</button>
           </Card>
           {week.sessions.map((s, si) => (
@@ -99,7 +99,7 @@ export function PlanEditor({ athleteId }: { athleteId: string }) {
           <Btn kind="ghost" onClick={addSession}>+ Session</Btn>
         </>
       )}
-      {msg && <div className="text-xs text-sky-300">{msg}</div>}
+      {msg && <div className="text-xs text-[#FF9A4A]">{msg}</div>}
       <Btn onClick={() => void save()} disabled={busy || !weeks.length || !dirty}>{busy ? 'Saving…' : prog ? 'Save plan' : 'Create plan'}</Btn>
     </div>
   );
@@ -110,28 +110,28 @@ function SessionEditor({ s, onChange, onRemove, onMove }: { s: PlanSession; onCh
   return (
     <Card className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <select value={s.day?.toLowerCase()} onChange={(e) => onChange((x) => { x.day = e.target.value; })} className="h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+        <select value={s.day?.toLowerCase()} onChange={(e) => onChange((x) => { x.day = e.target.value; })} className="h-9 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
           {DAYS.map((d) => <option key={d} value={d.toLowerCase()}>{d}</option>)}
         </select>
-        <input value={s.title} onChange={(e) => onChange((x) => { x.title = e.target.value; })} className="flex-1 h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm font-semibold" />
-        <select value={s.kind} onChange={(e) => onChange((x) => { x.kind = e.target.value; })} className="h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+        <input value={s.title} onChange={(e) => onChange((x) => { x.title = e.target.value; })} className="flex-1 h-9 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm font-semibold" />
+        <select value={s.kind} onChange={(e) => onChange((x) => { x.kind = e.target.value; })} className="h-9 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
           <option value="training">Training</option><option value="assessment">Assessment</option><option value="recovery">Recovery</option>
         </select>
       </div>
       {s.blocks.map((b, i) => (
-        <div key={i} className="flex flex-col gap-1 rounded-lg bg-zinc-900/60 p-2">
+        <div key={i} className="flex flex-col gap-1 rounded-lg bg-[#111E33]/60 p-2">
           <div className="flex gap-1.5">
-            <input list="proven-drills" value={b.name} onChange={(e) => setBlock(i, { name: e.target.value })} placeholder="Drill" className="flex-1 h-9 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-sm" />
-            <input value={b.dose ?? ''} onChange={(e) => setBlock(i, { dose: e.target.value })} placeholder="3×20 m" className="w-24 h-9 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-sm" />
-            <button type="button" onClick={() => onChange((x) => { x.blocks.splice(i, 1); })} className="w-8 text-zinc-500">✕</button>
+            <input list="proven-drills" value={b.name} onChange={(e) => setBlock(i, { name: e.target.value })} placeholder="Drill" className="flex-1 h-9 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-sm" />
+            <input value={b.dose ?? ''} onChange={(e) => setBlock(i, { dose: e.target.value })} placeholder="3×20 m" className="w-24 h-9 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-sm" />
+            <button type="button" onClick={() => onChange((x) => { x.blocks.splice(i, 1); })} className="w-8 text-[#8A9AB5]">✕</button>
           </div>
-          <input value={b.note ?? ''} onChange={(e) => setBlock(i, { note: e.target.value })} placeholder="Coach note / cue (optional)" className="h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs" />
+          <input value={b.note ?? ''} onChange={(e) => setBlock(i, { note: e.target.value })} placeholder="Coach note / cue (optional)" className="h-8 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs" />
         </div>
       ))}
       <div className="flex gap-2 items-center">
-        <button type="button" onClick={() => onChange((x) => { x.blocks.push({ name: '', dose: '' }); })} className="h-8 px-3 rounded-md text-xs border border-dashed border-zinc-700 text-zinc-300">+ Drill</button>
-        <button type="button" onClick={() => onMove(-1)} className="h-8 px-2 text-xs text-zinc-500">↑</button>
-        <button type="button" onClick={() => onMove(1)} className="h-8 px-2 text-xs text-zinc-500">↓</button>
+        <button type="button" onClick={() => onChange((x) => { x.blocks.push({ name: '', dose: '' }); })} className="h-8 px-3 rounded-md text-xs border border-dashed border-[#2A3A56] text-zinc-300">+ Drill</button>
+        <button type="button" onClick={() => onMove(-1)} className="h-8 px-2 text-xs text-[#8A9AB5]">↑</button>
+        <button type="button" onClick={() => onMove(1)} className="h-8 px-2 text-xs text-[#8A9AB5]">↓</button>
         <button type="button" onClick={() => { if (confirm('Remove this session?')) onRemove(); }} className="ml-auto text-[11px] text-orange-400">Remove session</button>
       </div>
     </Card>

@@ -56,16 +56,16 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
       <div className="flex gap-2 items-center">
         {onAdd && <Btn className="h-10 text-sm" onClick={onAdd}>+ Add video</Btn>}
         {!isAthlete && (
-          <select value={who} onChange={(e) => setWho(e.target.value)} className="flex-1 min-w-0 h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+          <select value={who} onChange={(e) => setWho(e.target.value)} className="flex-1 min-w-0 h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
             <option value="any">Every athlete</option>
             <option value="none">No athlete linked (unsorted)</option>
             {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
           </select>
         )}
-        <div className={`flex rounded-lg border border-zinc-800 overflow-hidden ${isAthlete ? 'ml-auto' : ''}`}>
+        <div className={`flex rounded-lg border border-[#1C2A42] overflow-hidden ${isAthlete ? 'ml-auto' : ''}`}>
           {(['grid', 'cards'] as const).map((x) => (
             <button key={x} type="button" onClick={() => pickView(x)} title={x === 'grid' ? 'Thumbnail grid' : 'Large cards'}
-              className={`h-10 px-3 text-sm ${view === x ? 'bg-zinc-800 text-white' : 'text-zinc-500'}`}>{x === 'grid' ? '▦' : '▭'}</button>
+              className={`h-10 px-3 text-sm ${view === x ? 'bg-zinc-800 text-white' : 'text-[#8A9AB5]'}`}>{x === 'grid' ? '▦' : '▭'}</button>
           ))}
         </div>
         <Btn kind={sel ? 'primary' : 'ghost'} className="h-10 text-sm" onClick={() => { setSel(sel ? null : new Set()); setBulkMsg(null); }}>{sel ? 'Done' : '☑ Manage videos'}</Btn>
@@ -74,12 +74,12 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
         <Card className="sticky top-14 md:top-[72px] z-[5] flex flex-col gap-2 border-proven/40">
           <div className="flex items-center gap-2 text-xs">
             <b>{picked.length} selected</b>
-            <button type="button" className="text-sky-300" onClick={() => setSel(new Set(shown.filter(canManage).map((v) => v.id)))}>All {shown.filter(canManage).length}</button>
-            <button type="button" className="text-zinc-500" onClick={() => setSel(new Set())}>None</button>
+            <button type="button" className="text-[#FF9A4A]" onClick={() => setSel(new Set(shown.filter(canManage).map((v) => v.id)))}>All {shown.filter(canManage).length}</button>
+            <button type="button" className="text-[#8A9AB5]" onClick={() => setSel(new Set())}>None</button>
           </div>
           {!isAthlete && (
             <div className="flex gap-2">
-              <select value={target} onChange={(e) => setTarget(e.target.value)} className="flex-1 h-9 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-xs">
+              <select value={target} onChange={(e) => setTarget(e.target.value)} className="flex-1 h-9 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
                 <option value="">Move to athlete…</option>
                 <option value="__none">No athlete (coach library)</option>
                 {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
@@ -100,22 +100,22 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
             <Btn kind="danger" className="h-8 text-xs ml-auto" disabled={!picked.length}
               onClick={() => { if (prompt(`Delete ${picked.length} video(s) and their analysis for good? Type DELETE`) === 'DELETE') void bulk('Deleted', () => deleteVideos(picked)); }}>Delete</Btn>
           </div>
-          {isAthlete && <div className="text-[10px] text-zinc-500">You can change or delete clips you recorded. Clips from your coach stay.</div>}
-          {bulkMsg && <div className="text-[11px] text-sky-300">{bulkMsg}</div>}
+          {isAthlete && <div className="text-[10px] text-[#8A9AB5]">You can change or delete clips you recorded. Clips from your coach stay.</div>}
+          {bulkMsg && <div className="text-[11px] text-[#FF9A4A]">{bulkMsg}</div>}
         </Card>
       )}
       {drills.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           {['all', ...drills].map((d) => (
             <button key={d} type="button" onClick={() => setDrill(d)}
-              className={`shrink-0 h-8 px-3 rounded-full text-xs border ${drill === d ? 'border-proven text-white bg-proven/20' : 'border-zinc-800 text-zinc-400'}`}>
+              className={`shrink-0 h-8 px-3 rounded-full text-xs border ${drill === d ? 'border-proven text-white bg-proven/20' : 'border-[#1C2A42] text-zinc-400'}`}>
               {d === 'all' ? 'All drills' : drillName(d, prescribed)}
             </button>
           ))}
         </div>
       )}
       {err && <div className="text-xs text-orange-400">{err}</div>}
-      {videos === null && <div className="text-sm text-zinc-500">Loading…</div>}
+      {videos === null && <div className="text-sm text-[#8A9AB5]">Loading…</div>}
       {videos && !shown.length && (
         <Card className="text-sm text-zinc-400">
           {scope === 'public' ? 'Nothing in PROVEN Public yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos here yet. Tap + Add video to record or upload one.'}
@@ -127,7 +127,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
             const on = !!sel?.has(v.id);
             const toggle = () => setSel((x) => { const n = new Set(x); if (n.has(v.id)) n.delete(v.id); else n.add(v.id); return n; });
             return (
-              <div key={v.id} className={`relative rounded-lg overflow-hidden border bg-zinc-950 ${on ? 'border-proven ring-2 ring-proven/50' : 'border-zinc-800'}`}>
+              <div key={v.id} className={`relative rounded-lg overflow-hidden border bg-[#0D1728] ${on ? 'border-proven ring-2 ring-proven/50' : 'border-[#1C2A42]'}`}>
                 <button type="button" className="block w-full" onClick={() => (sel && canManage(v) ? toggle() : onAnalyze?.(v))}>
                   <Clip path={v.storage_path} controls={false} className="w-full aspect-video" />
                 </button>
@@ -139,9 +139,9 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
                 <div className="flex items-center gap-1 px-2 py-1.5">
                   <div className="flex-1 min-w-0">
                     <div className="text-[11px] font-semibold truncate">{v.title || drillName(v.drill, prescribed)}</div>
-                    <div className="text-[10px] text-zinc-500 truncate">{fmtDate(v.recorded_on ?? v.created_at)}{!isAthlete ? ` · ${v.athlete_id ? nameOf[v.athlete_id] ?? 'Athlete' : 'No athlete'}` : ''}</div>
+                    <div className="text-[10px] text-[#8A9AB5] truncate">{fmtDate(v.recorded_on ?? v.created_at)}{!isAthlete ? ` · ${v.athlete_id ? nameOf[v.athlete_id] ?? 'Athlete' : 'No athlete'}` : ''}</div>
                   </div>
-                  {onAnalyze && <button type="button" onClick={() => onAnalyze(v)} className="text-[11px] text-sky-300 font-semibold">Analyze</button>}
+                  {onAnalyze && <button type="button" onClick={() => onAnalyze(v)} className="text-[11px] text-[#FF9A4A] font-semibold">Analyze</button>}
                 </div>
               </div>
             );
@@ -193,15 +193,15 @@ function VideoCard({ v, a, me, prescribed, athletes = [], athleteName, onChanged
   return (
     <Card className="p-0 overflow-hidden">
       <Clip path={v.storage_path} track={track} className="w-full aspect-video" />
-      {poseMsg && <div className="px-3 pt-2 text-[11px] text-sky-300">{poseMsg}</div>}
+      {poseMsg && <div className="px-3 pt-2 text-[11px] text-[#FF9A4A]">{poseMsg}</div>}
       <div className="p-3 flex flex-col gap-2">
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold text-zinc-100 truncate">{drillName(v.drill, prescribed)}</div>
-            <div className="text-[11px] text-zinc-500">{fmtDate(v.recorded_on ?? v.created_at)}{v.title ? ` · ${v.title}` : ''}{!v.self_recorded && v.coach_id && v.athlete_id ? ' · from coach' : ''}</div>
+            <div className="text-[11px] text-[#8A9AB5]">{fmtDate(v.recorded_on ?? v.created_at)}{v.title ? ` · ${v.title}` : ''}{!v.self_recorded && v.coach_id && v.athlete_id ? ' · from coach' : ''}</div>
             {me.role !== 'athlete' && (
               <select value={v.athlete_id ?? ''} disabled={busy} onChange={(e) => void run(() => moveVideos([v.id], { athlete_id: e.target.value || null }))}
-                className="mt-1 h-7 max-w-full rounded-md bg-zinc-900 border border-zinc-800 px-1.5 text-[11px] text-sky-300" title="Move this clip to an athlete">
+                className="mt-1 h-7 max-w-full rounded-md bg-[#111E33] border border-[#1C2A42] px-1.5 text-[11px] text-[#FF9A4A]" title="Move this clip to an athlete">
                 <option value="">{athleteName ? 'Unlink athlete' : 'No athlete — move to…'}</option>
                 {athletes.map((x) => <option key={x.id} value={x.id}>{x.first_name} {x.last_name}</option>)}
               </select>
@@ -212,7 +212,7 @@ function VideoCard({ v, a, me, prescribed, athletes = [], athleteName, onChanged
             <StatusChip v={v} a={a} />
           </div>
         </div>
-        {shared && <div className="text-[11px] text-sky-300">Sent to {shared}</div>}
+        {shared && <div className="text-[11px] text-[#FF9A4A]">Sent to {shared}</div>}
         {err && <div className="text-xs text-orange-400">{err}</div>}
         <div className="flex flex-wrap gap-2">
           {onAnalyze && <Btn onClick={onAnalyze} className="h-9 text-xs">Analyze</Btn>}

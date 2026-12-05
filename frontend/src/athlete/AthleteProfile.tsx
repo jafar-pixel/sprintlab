@@ -17,13 +17,15 @@ import { reportCards } from './studio';
 import type { SavedReport } from './studio';
 import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
 import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
+import { BioChecklist } from './BioBuilder';
 import { deleteVideos, duplicateGroups, moveVideos } from './admin';
 
 type Sub = 'videos' | 'today' | 'plan' | 'path' | 'ask' | 'history';
 
-export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void; selectedId?: string | null }) {
+export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null, newBio = 0 }: { me: Me; athletes: AthleteRow[]; onOpen: (a: AthleteRow) => void; onChanged: () => void; selectedId?: string | null; newBio?: number }) {
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  useEffect(() => { if (newBio) setAdding(true); }, [newBio]);
   const [showArchived, setShowArchived] = useState(false);
   const [mergeIdx, setMergeIdx] = useState<number | null>(null);
   const dups = useMemo(() => duplicateGroups(athletes.filter((a) => a.status !== 'archived')), [athletes]);
@@ -39,8 +41,8 @@ export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null }:
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search athletes" className="flex-1 h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
-        <Btn onClick={() => setAdding(true)}>+ Athlete</Btn>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search athletes" className="flex-1 h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
+        <Btn onClick={() => setAdding(true)}>+ New Athlete Bio</Btn>
       </div>
       {dups.length > 0 && !showArchived && (
         <Card className="border-orange-500/30 flex flex-col gap-2">
@@ -58,18 +60,18 @@ export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null }:
         </Card>
       )}
       {archivedCount > 0 && (
-        <button type="button" onClick={() => setShowArchived((x) => !x)} className="self-start text-[11px] text-zinc-500 underline">
+        <button type="button" onClick={() => setShowArchived((x) => !x)} className="self-start text-[11px] text-[#8A9AB5] underline">
           {showArchived ? 'Back to active athletes' : `Show archived (${archivedCount})`}
         </button>
       )}
       {!list.length && <Card className="text-sm text-zinc-400">No athletes found.</Card>}
       {list.map((a) => (
         <button key={a.id} type="button" onClick={() => onOpen(a)} className="text-left">
-          <Card className={`flex items-center gap-3 active:bg-zinc-900 hover:border-zinc-700 ${selectedId === a.id ? 'border-proven bg-proven/10' : ''}`}>
+          <Card className={`flex items-center gap-3 active:bg-[#111E33] hover:border-[#2A3A56] ${selectedId === a.id ? 'border-proven bg-proven/10' : ''}`}>
             <div className="w-10 h-10 rounded-full bg-proven/25 grid place-items-center font-bold text-sky-200">{a.first_name[0]}{a.last_name?.[0] ?? ''}</div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold truncate">{a.first_name} {a.last_name}</div>
-              <div className="text-[11px] text-zinc-500">{[a.sport, a.position].filter(Boolean).join(' · ') || 'Athlete'}{a.profile_id ? ' · has login' : ''}{a.coach_id === me.profileId ? ' · yours' : ''}</div>
+              <div className="text-[11px] text-[#8A9AB5]">{[a.sport, a.position].filter(Boolean).join(' · ') || 'Athlete'}{a.profile_id ? ' · has login' : ''}{a.coach_id === me.profileId ? ' · yours' : ''}</div>
             </div>
             <span className="text-zinc-600">›</span>
           </Card>
@@ -79,7 +81,7 @@ export function Athletes({ me, athletes, onOpen, onChanged, selectedId = null }:
   );
 }
 
-export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey, onChanged }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number; onChanged: () => void }) {
+export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refreshKey, onChanged, onAssess }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onBack: () => void; onAnalyze: (v: Video) => void; refreshKey: number; onChanged: () => void; onAssess?: () => void }) {
   const [sub, setSub] = useState<Sub>('videos');
   const [view, setView] = useState<Me | null>(null);
   useEffect(() => { void asAthlete(me, athlete).then(setView); }, [me, athlete]);
@@ -90,20 +92,22 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onBack} className="text-sm text-sky-300 font-semibold lg:hidden">‹ Athletes</button>
+        <button type="button" onClick={onBack} className="text-sm text-[#FF9A4A] font-semibold lg:hidden">‹ Athletes</button>
       </div>
-      <Card className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-full bg-proven/25 grid place-items-center text-lg font-bold text-sky-200">{athlete.first_name[0]}{athlete.last_name?.[0] ?? ''}</div>
+      <Card className="flex items-center gap-4 p-4">
+        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#FF7A1A] to-[#E8650A] grid place-items-center text-xl font-black text-black shrink-0">{athlete.first_name[0]}{athlete.last_name?.[0] ?? ''}</div>
         <div className="flex-1 min-w-0">
-          <div className="text-base font-bold truncate">{athlete.first_name} {athlete.last_name}</div>
-          <div className="text-[11px] text-zinc-500">{[athlete.sport, athlete.position, athlete.school].filter(Boolean).join(' · ') || 'Athlete'}{athlete.status === 'archived' ? ' · archived' : ''}</div>
+          <div className="text-[22px] font-black truncate text-white leading-tight">{athlete.first_name} {athlete.last_name}</div>
+          <div className="text-[13px] text-[#B8C4D8] mt-0.5">{[athlete.position, athlete.sport, athlete.level, athlete.school].filter(Boolean).join('  |  ') || 'Athlete'}{athlete.status === 'archived' ? ' · archived' : ''}</div>
         </div>
+        {me.role !== 'athlete' && onAssess && <button type="button" onClick={onAssess} className="hidden sm:flex h-11 px-5 rounded-lg bg-[#FF7A1A] text-black text-[15px] font-black items-center gap-2 shadow-[0_0_18px_#FF7A1A55]">Start Assessment →</button>}
       </Card>
+      <BioChecklist athlete={athlete} isCoach={me.role !== 'athlete'} onStartAssessment={onAssess} />
       <ProfileActions me={me} athlete={athlete} athletes={athletes} onChanged={onChanged} onDeleted={() => { onChanged(); onBack(); }} />
       <div className="flex gap-1 overflow-x-auto -mx-1 px-1 pb-1">
         {SUBS.map((s) => (
           <button key={s.id} type="button" onClick={() => setSub(s.id)}
-            className={`shrink-0 h-9 px-3 rounded-full text-xs font-semibold border ${sub === s.id ? 'border-proven bg-proven/20 text-white' : 'border-zinc-800 text-zinc-400'}`}>{s.label}</button>
+            className={`shrink-0 h-10 px-5 rounded-lg text-[13px] font-semibold border ${sub === s.id ? 'border-[#FF7A1A] bg-gradient-to-b from-[#FF8A2A] to-[#E8650A] text-white shadow-[0_0_14px_#FF7A1A55]' : 'border-[#1C2A42] bg-[#0D1728] text-[#B8C4D8] hover:text-white'}`}>{s.label}</button>
         ))}
       </div>
       {sub === 'videos' && <Videos me={me} athlete={athlete} athletes={athletes} onAnalyze={onAnalyze} refreshKey={refreshKey} />}
@@ -168,7 +172,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
 
       {shared.length > 0 && <Label>Sent to you by {athlete.first_name} ({shared.length})</Label>}
       <Label>All clips {vids ? `(${vids.length})` : ''}</Label>
-      {vids === null && <div className="text-sm text-zinc-500">Loading…</div>}
+      {vids === null && <div className="text-sm text-[#8A9AB5]">Loading…</div>}
       {vids && !vids.length && <Card className="text-sm text-zinc-400">No clips linked to {athlete.first_name} yet. Record one, or link clips from your library below.</Card>}
       <div className="grid gap-2 xl:grid-cols-2">
       {(vids ?? []).map((v) => (
@@ -192,23 +196,23 @@ function VideoRow({ v, report, posed, sharedToMe, onOpen, athletes = [], onChang
           <Clip path={v.storage_path} controls={false} className="w-28 aspect-video rounded shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold truncate">{v.title || drillName(v.drill)}</div>
-            <div className="text-[11px] text-zinc-500">{fmtDate(v.recorded_on ?? v.created_at)}{v.self_recorded ? ' · by athlete' : ''}{sharedToMe ? ' · sent to you' : ''}{v.library === 'public' ? ' · Public' : ''}</div>
+            <div className="text-[11px] text-[#8A9AB5]">{fmtDate(v.recorded_on ?? v.created_at)}{v.self_recorded ? ' · by athlete' : ''}{sharedToMe ? ' · sent to you' : ''}{v.library === 'public' ? ' · Public' : ''}</div>
             <div className="mt-1 flex flex-wrap gap-1">
               {report ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">AI analyzed · {plural(n, 'finding')}</span>
-                : posed ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">Pose measured</span>
+                : posed ? <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-[#FF9A4A]">Pose measured</span>
                   : <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Not analyzed</span>}
             </div>
           </div>
         </button>
         <div className="flex flex-col gap-1 items-end">
-          <button type="button" onClick={onOpen} className="text-xs text-sky-300 font-semibold">Analyze ›</button>
-          <button type="button" onClick={() => setManage((m) => !m)} className="text-[11px] text-zinc-400 border border-zinc-800 rounded-md px-2 py-0.5">{manage ? 'Close' : 'Manage'}</button>
+          <button type="button" onClick={onOpen} className="text-xs text-[#FF9A4A] font-semibold">Analyze ›</button>
+          <button type="button" onClick={() => setManage((m) => !m)} className="text-[11px] text-zinc-400 border border-[#1C2A42] rounded-md px-2 py-0.5">{manage ? 'Close' : 'Manage'}</button>
         </div>
       </div>
       {manage && (
-        <div className="flex flex-wrap gap-1.5 items-center border-t border-zinc-900 pt-2">
+        <div className="flex flex-wrap gap-1.5 items-center border-t border-[#1C2A42] pt-2">
           <select defaultValue="" onChange={(e) => { const id = e.target.value; if (id) void act(() => moveVideos([v.id], { athlete_id: id === '__none' ? null : id })); }}
-            className="h-8 rounded-md bg-zinc-900 border border-zinc-800 px-2 text-xs">
+            className="h-8 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
             <option value="">Move to athlete…</option>
             <option value="__none">Unlink (coach library)</option>
             {athletes.filter((a) => a.id !== v.athlete_id).map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
@@ -225,23 +229,23 @@ function VideoRow({ v, report, posed, sharedToMe, onOpen, athletes = [], onChang
 function HistoryView({ athleteId }: { athleteId: string }) {
   const [h, setH] = useState<History | null>(null);
   useEffect(() => { setH(null); void loadHistory(athleteId).then(setH); }, [athleteId]);
-  if (!h) return <div className="text-sm text-zinc-500">Loading…</div>;
+  if (!h) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
   const asked = h.asks.filter((a) => a.role === 'user');
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-4 gap-2">
         {[['Workouts', h.workouts.length], ['Sets logged', h.sets.total], ['Questions', asked.length], ['Assessments', h.assessments.length]].map(([l, n]) => (
-          <Card key={l as string} className="p-2 text-center"><div className="text-lg font-bold">{n}</div><div className="text-[10px] text-zinc-500">{l}</div></Card>
+          <Card key={l as string} className="p-2 text-center"><div className="text-lg font-bold">{n}</div><div className="text-[10px] text-[#8A9AB5]">{l}</div></Card>
         ))}
       </div>
       <Card>
         <Label>Training</Label>
         {h.sets.total > 0 && <div className="text-xs text-zinc-400 mt-1">{h.sets.good} sets good · {h.sets.needsWork} needs work</div>}
-        {!h.workouts.length ? <div className="text-sm text-zinc-500 mt-1">No workouts logged yet.</div> : (
+        {!h.workouts.length ? <div className="text-sm text-[#8A9AB5] mt-1">No workouts logged yet.</div> : (
           <ul className="mt-2 flex flex-col gap-1.5">
             {h.workouts.map((w, i) => (
               <li key={i} className="text-xs flex gap-2">
-                <span className="text-zinc-500 w-16 shrink-0">{fmtDate(w.completed_at)}</span>
+                <span className="text-[#8A9AB5] w-16 shrink-0">{fmtDate(w.completed_at)}</span>
                 <span className="flex-1">Week {w.week} · {w.session_key}{w.notes ? ` — ${w.notes}` : ''}</span>
                 {w.rpe != null && <span className="text-orange-300">RPE {w.rpe}</span>}
               </li>
@@ -255,9 +259,9 @@ function HistoryView({ athleteId }: { athleteId: string }) {
           <ul className="mt-2 flex flex-col gap-1.5">
             {h.sensors.map((s, i) => (
               <li key={i} className="text-xs flex gap-2">
-                <span className="text-zinc-500 w-16 shrink-0">{fmtDate(s.created_at)}</span>
+                <span className="text-[#8A9AB5] w-16 shrink-0">{fmtDate(s.created_at)}</span>
                 <span className="flex-1">{s.hr?.avg ? `avg ${s.hr.avg} bpm, max ${s.hr.max}` : ''}{s.motion?.steps ? ` · ${s.motion.steps} steps` : ''}</span>
-                <span className="text-zinc-500">{s.devices.join(', ')}</span>
+                <span className="text-[#8A9AB5]">{s.devices.join(', ')}</span>
               </li>
             ))}
           </ul>
@@ -265,11 +269,11 @@ function HistoryView({ athleteId }: { athleteId: string }) {
       )}
       <Card>
         <Label>Ask history</Label>
-        {!h.asks.length ? <div className="text-sm text-zinc-500 mt-1">No questions yet.</div> : (
+        {!h.asks.length ? <div className="text-sm text-[#8A9AB5] mt-1">No questions yet.</div> : (
           <ul className="mt-2 flex flex-col gap-2">
             {[...h.asks].reverse().slice(-30).map((m, i) => (
-              <li key={i} className={`text-xs rounded-lg px-2 py-1.5 ${m.role === 'user' ? 'bg-proven/15 text-sky-100' : 'bg-zinc-900 text-zinc-300'}`}>
-                <span className="text-[10px] text-zinc-500">{fmtDate(m.created_at)} · {m.role === 'user' ? 'asked' : 'PROVEN Coach'}{m.mode ? ` · ${m.mode}` : ''}</span>
+              <li key={i} className={`text-xs rounded-lg px-2 py-1.5 ${m.role === 'user' ? 'bg-proven/15 text-sky-100' : 'bg-[#111E33] text-zinc-300'}`}>
+                <span className="text-[10px] text-[#8A9AB5]">{fmtDate(m.created_at)} · {m.role === 'user' ? 'asked' : 'PROVEN Coach'}{m.mode ? ` · ${m.mode}` : ''}</span>
                 <div className="whitespace-pre-wrap line-clamp-4">{m.content}</div>
               </li>
             ))}
@@ -278,13 +282,13 @@ function HistoryView({ athleteId }: { athleteId: string }) {
       </Card>
       <Card>
         <Label>Learning (cards the athlete has)</Label>
-        {!h.cards.length ? <div className="text-sm text-zinc-500 mt-1">No cards yet.</div> : (
+        {!h.cards.length ? <div className="text-sm text-[#8A9AB5] mt-1">No cards yet.</div> : (
           <ul className="mt-2 flex flex-col gap-1">
             {h.cards.map((c) => (
               <li key={c.key} className="text-xs flex gap-2">
-                <span className="text-zinc-500 w-16 shrink-0">{fmtDate(c.updated_at)}</span>
-                <span className="flex-1">{c.card.title}{c.card.subtitle ? <span className="text-zinc-500"> — {c.card.subtitle}</span> : null}</span>
-                <span className="text-[10px] text-zinc-500">{c.kind}</span>
+                <span className="text-[#8A9AB5] w-16 shrink-0">{fmtDate(c.updated_at)}</span>
+                <span className="flex-1">{c.card.title}{c.card.subtitle ? <span className="text-[#8A9AB5]"> — {c.card.subtitle}</span> : null}</span>
+                <span className="text-[10px] text-[#8A9AB5]">{c.kind}</span>
               </li>
             ))}
           </ul>

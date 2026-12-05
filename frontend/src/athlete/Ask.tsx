@@ -72,7 +72,7 @@ export function Ask({ me, athleteId, docked = false }: { me: Me; athleteId?: str
           <div className="text-xs text-zinc-400 mt-1">Ask anything about your speed, your numbers or your training. It knows your assessments, your videos and your program, and it can search the web.</div>
           <div className="mt-3 flex flex-col gap-1.5">
             {STARTERS.map((s) => (
-              <button key={s} type="button" onClick={() => void send(s)} className="text-left text-sm px-3 py-2 rounded-lg border border-zinc-800 text-zinc-200 active:bg-zinc-900">{s}</button>
+              <button key={s} type="button" onClick={() => void send(s)} className="text-left text-sm px-3 py-2 rounded-lg border border-[#1C2A42] text-zinc-200 active:bg-[#111E33]">{s}</button>
             ))}
           </div>
         </Card>
@@ -80,35 +80,35 @@ export function Ask({ me, athleteId, docked = false }: { me: Me; athleteId?: str
 
       {msgs.map((m, i) => (
         <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-          <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${m.role === 'user' ? 'bg-proven text-white rounded-br-md' : 'bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-bl-md'}`}>
+          <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${m.role === 'user' ? 'bg-proven text-white rounded-br-md' : 'bg-[#111E33] border border-[#1C2A42] text-zinc-100 rounded-bl-md'}`}>
             <Rich text={m.content} />
             {m.sources && m.sources.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {m.sources.map((s, k) => (
-                  <a key={k} href={s.uri} target="_blank" rel="noreferrer" className="text-[10px] px-2 py-0.5 rounded-full bg-black/40 text-sky-300 truncate max-w-[180px]">{s.title || 'source'}</a>
+                  <a key={k} href={s.uri} target="_blank" rel="noreferrer" className="text-[10px] px-2 py-0.5 rounded-full bg-black/40 text-[#FF9A4A] truncate max-w-[180px]">{s.title || 'source'}</a>
                 ))}
               </div>
             )}
           </div>
         </div>
       ))}
-      {busy && <div className="text-xs text-sky-300 animate-pulse">PROVEN Coach is thinking…</div>}
+      {busy && <div className="text-xs text-[#FF9A4A] animate-pulse">PROVEN Coach is thinking…</div>}
       {err && <div className="text-xs text-orange-400">{err}</div>}
 
       {lastIsModel && !busy && (
         <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
           {STYLES.map((s) => (
             <button key={s.id} type="button" onClick={() => void send('', s.id)}
-              className="shrink-0 h-8 px-3 rounded-full text-xs border border-zinc-700 text-zinc-300 active:bg-zinc-900">{s.label}</button>
+              className="shrink-0 h-8 px-3 rounded-full text-xs border border-[#2A3A56] text-zinc-300 active:bg-[#111E33]">{s.label}</button>
           ))}
         </div>
       )}
       <div ref={end} />
 
-      <div className={docked ? 'sticky bottom-16 md:bottom-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 -mx-1' : 'fixed bottom-16 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]'}>
+      <div className={docked ? 'sticky bottom-16 md:bottom-0 z-10 bg-black/90 backdrop-blur border-t border-[#1C2A42] -mx-1' : 'fixed bottom-16 inset-x-0 z-10 bg-black/90 backdrop-blur border-t border-[#1C2A42] pb-[env(safe-area-inset-bottom)]'}>
         <div className={`${docked ? '' : 'max-w-xl mx-auto '}flex gap-2 p-2`}>
           <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void send(text)}
-            placeholder="Ask PROVEN Coach…" className="flex-1 h-11 rounded-full bg-zinc-900 border border-zinc-800 px-4 text-sm" />
+            placeholder="Ask PROVEN Coach…" className="flex-1 h-11 rounded-full bg-[#111E33] border border-[#1C2A42] px-4 text-sm" />
           <Btn onClick={() => void send(text)} disabled={busy || !text.trim()} className="rounded-full">Ask</Btn>
         </div>
       </div>

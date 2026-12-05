@@ -135,7 +135,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
                 <div className="flex flex-col gap-3 items-center">
                   <div className="text-sm text-zinc-400">Film from the side, phone steady, whole body in frame.</div>
                   <Btn onClick={() => void startCam()}>Open camera</Btn>
-                  <label className="h-11 px-4 rounded-lg text-sm font-semibold border border-zinc-700 text-zinc-200 grid place-items-center">
+                  <label className="h-11 px-4 rounded-lg text-sm font-semibold border border-[#2A3A56] text-zinc-200 grid place-items-center">
                     Pick a video from my phone
                     <input type="file" accept="video/*" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
                   </label>
@@ -169,8 +169,8 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
           <Card className="p-0 overflow-hidden">
             <Clip src={clip.url} track={track} className="w-full aspect-[9/16] max-h-[56vh]" />
             {tracking != null && (
-              <div className="px-3 py-2 flex items-center gap-2 text-xs text-sky-300">
-                <span className="flex-1 h-1 rounded-full bg-zinc-900 overflow-hidden"><span className="block h-full bg-proven" style={{ width: `${Math.round(tracking * 100)}%` }} /></span>
+              <div className="px-3 py-2 flex items-center gap-2 text-xs text-[#FF9A4A]">
+                <span className="flex-1 h-1 rounded-full bg-[#111E33] overflow-hidden"><span className="block h-full bg-proven" style={{ width: `${Math.round(tracking * 100)}%` }} /></span>
                 Tracking pose… {Math.round(tracking * 100)}%
               </div>
             )}
@@ -182,9 +182,9 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
                 {Object.entries(nums).filter(([k]) => metricInfo(k)?.better !== undefined && !['duration_s'].includes(k)).slice(0, 9).map(([k, v]) => {
                   const info = metricInfo(k)!;
                   return (
-                    <div key={k} className="rounded-md bg-zinc-900 px-2 py-1.5">
-                      <div className="text-[10px] text-zinc-500 truncate">{info.label}</div>
-                      <div className="text-sm font-semibold tabular-nums">{v}<span className="text-[10px] text-zinc-500 ml-0.5">{info.unit}</span></div>
+                    <div key={k} className="rounded-md bg-[#111E33] px-2 py-1.5">
+                      <div className="text-[10px] text-[#8A9AB5] truncate">{info.label}</div>
+                      <div className="text-sm font-semibold tabular-nums">{v}<span className="text-[10px] text-[#8A9AB5] ml-0.5">{info.unit}</span></div>
                     </div>
                   );
                 })}
@@ -196,7 +196,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
             {!isAthlete && (
               <label className="flex flex-col gap-1">
                 <Label>Athlete</Label>
-                <select value={athleteId ?? ''} onChange={(e) => setAthleteId(e.target.value || null)} className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm">
+                <select value={athleteId ?? ''} onChange={(e) => setAthleteId(e.target.value || null)} className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm">
                   <option value="">No athlete (link later)</option>
                   {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
                 </select>
@@ -204,7 +204,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
             )}
             <label className="flex flex-col gap-1">
               <Label>Drill</Label>
-              <select value={drill} onChange={(e) => setDrill(e.target.value)} className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm">
+              <select value={drill} onChange={(e) => setDrill(e.target.value)} className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm">
                 {groups.map((g) => (
                   <optgroup key={g.name} label={g.name}>
                     {g.items.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
@@ -214,7 +214,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
             </label>
             <label className="flex flex-col gap-1">
               <Label>Note (optional)</Label>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Set 2, felt fast" className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Set 2, felt fast" className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
             </label>
             <div className="flex flex-col gap-1">
               <Label>Camera</Label>
@@ -223,7 +223,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
             <div className="flex flex-col gap-1">
               <Label>Save to</Label>
               <Segmented value={library} onChange={setLibrary} options={[{ id: 'private', label: isAthlete ? 'My private library' : 'My private library' }, { id: 'public', label: 'PROVEN Public' }]} />
-              <div className="text-[11px] text-zinc-500">
+              <div className="text-[11px] text-[#8A9AB5]">
                 {library === 'private'
                   ? isAthlete ? 'You, your parents and your coaches can see it.' : 'Only you can see it.'
                   : 'Everyone signed in to PROVEN can watch it.'}
@@ -235,9 +235,9 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
                   <input type="checkbox" checked={share} disabled={!me.coaches.length} onChange={(e) => setShare(e.target.checked)} className="w-5 h-5 accent-[#2D7BFF]" />
                   Send to my coach for feedback
                 </label>
-                {!me.coaches.length && <div className="text-[11px] text-zinc-500">No coach linked to your account yet.</div>}
+                {!me.coaches.length && <div className="text-[11px] text-[#8A9AB5]">No coach linked to your account yet.</div>}
                 {share && me.coaches.length > 1 && (
-                  <select value={shareWith ?? ''} onChange={(e) => setShareWith(e.target.value)} className="h-10 rounded-lg bg-zinc-900 border border-zinc-800 px-2 text-sm">
+                  <select value={shareWith ?? ''} onChange={(e) => setShareWith(e.target.value)} className="h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm">
                     {me.coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 )}

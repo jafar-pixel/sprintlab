@@ -96,7 +96,7 @@ export function Knowledge({ me }: { me: Me }) {
         <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
           {['all', ...Object.keys(FAULT_MUSCLES)].map((f) => (
             <button key={f} type="button" onClick={() => setFault(f)}
-              className={`shrink-0 h-8 px-3 rounded-full text-xs border ${fault === f ? 'border-proven text-white bg-proven/20' : 'border-zinc-800 text-zinc-400'}`}>
+              className={`shrink-0 h-8 px-3 rounded-full text-xs border ${fault === f ? 'border-proven text-white bg-proven/20' : 'border-[#1C2A42] text-zinc-400'}`}>
               {f === 'all' ? 'All' : FAULT_MUSCLES[f].name.split(',')[0]}
             </button>
           ))}
@@ -108,11 +108,11 @@ export function Knowledge({ me }: { me: Me }) {
           <Btn onClick={() => void scan()} disabled={!!busy}>{busy ? 'Scanning…' : 'Scan now'}</Btn>
         </Card>
       )}
-      {(busy || msg) && <div className="text-xs text-sky-300">{busy ?? msg}</div>}
+      {(busy || msg) && <div className="text-xs text-[#FF9A4A]">{busy ?? msg}</div>}
 
       {tab === 'add' && <AddLink onDone={(m) => setMsg(m)} />}
 
-      {(tab === 'review' || tab === 'approved') && items === null && <div className="text-sm text-zinc-500">Loading…</div>}
+      {(tab === 'review' || tab === 'approved') && items === null && <div className="text-sm text-[#8A9AB5]">Loading…</div>}
       {(tab === 'review' || tab === 'approved') && items && !shown.length && <Card className="text-sm text-zinc-400">{tab === 'review' ? 'Nothing to review. Run a scan.' : 'Nothing approved yet.'}</Card>}
       {(tab === 'review' || tab === 'approved') && shown.map((k) => (
         <Card key={k.id} className="flex flex-col gap-1.5">
@@ -120,18 +120,18 @@ export function Knowledge({ me }: { me: Me }) {
             <span className="text-base leading-none mt-0.5">{KIND_ICON[k.kind] ?? '•'}</span>
             <div className="flex-1 min-w-0">
               {k.url ? <a href={k.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-zinc-100 hover:underline">{k.title}</a> : <div className="text-sm font-semibold">{k.title}</div>}
-              <div className="text-[11px] text-zinc-500 truncate">{[k.source, k.published_at, k.metrics?.citations != null ? `${k.metrics.citations} citations` : null, k.metrics?.views ? `${Intl.NumberFormat('en', { notation: 'compact' }).format(k.metrics.views)} views` : null].filter(Boolean).join(' · ')}</div>
+              <div className="text-[11px] text-[#8A9AB5] truncate">{[k.source, k.published_at, k.metrics?.citations != null ? `${k.metrics.citations} citations` : null, k.metrics?.views ? `${Intl.NumberFormat('en', { notation: 'compact' }).format(k.metrics.views)} views` : null].filter(Boolean).join(' · ')}</div>
             </div>
             {k.evidence_level && LEVEL[k.evidence_level] && (
               <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0" style={{ color: LEVEL[k.evidence_level][1], background: `${LEVEL[k.evidence_level][1]}1f` }}>{LEVEL[k.evidence_level][0]}</span>
             )}
           </div>
           {k.summary && <p className="text-xs text-zinc-300">{k.summary}</p>}
-          {k.takeaway && <p className="text-xs text-sky-200"><span className="text-zinc-500">For PROVEN: </span>{k.takeaway}</p>}
-          {k.coach_note && <p className="text-xs text-orange-200"><span className="text-zinc-500">Your note: </span>{k.coach_note}</p>}
+          {k.takeaway && <p className="text-xs text-sky-200"><span className="text-[#8A9AB5]">For PROVEN: </span>{k.takeaway}</p>}
+          {k.coach_note && <p className="text-xs text-orange-200"><span className="text-[#8A9AB5]">Your note: </span>{k.coach_note}</p>}
           <div className="flex flex-wrap gap-1">
             {k.fault_keys.map((f) => <span key={f} className="text-[10px] px-1.5 py-0.5 rounded-full border border-orange-500/40 text-orange-300">{FAULT_MUSCLES[f]?.name.split(',')[0] ?? f}</span>)}
-            {k.method_tags.slice(0, 4).map((m) => <span key={m} className="text-[10px] px-1.5 py-0.5 rounded-full border border-zinc-700 text-zinc-400">{m}</span>)}
+            {k.method_tags.slice(0, 4).map((m) => <span key={m} className="text-[10px] px-1.5 py-0.5 rounded-full border border-[#2A3A56] text-zinc-400">{m}</span>)}
             {k.youth_safe === false && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300">Not for youth</span>}
           </div>
           <div className="flex gap-2 mt-1">
@@ -141,16 +141,16 @@ export function Knowledge({ me }: { me: Me }) {
         </Card>
       ))}
 
-      {tab === 'drills' && guides === null && <div className="text-sm text-zinc-500">Loading…</div>}
+      {tab === 'drills' && guides === null && <div className="text-sm text-[#8A9AB5]">Loading…</div>}
       {tab === 'drills' && guides && !shownG.length && <Card className="text-sm text-zinc-400">No drill guides yet. Run the drill-pack SQL.</Card>}
       {tab === 'drills' && shownG.map((g) => (
         <Card key={g.exercise_library_id} className="flex flex-col gap-1.5">
           <div className="flex items-start gap-2">
             <div className="flex-1">
               <div className="text-sm font-semibold">{g.exercise_library?.name}</div>
-              <div className="text-[11px] text-zinc-500">{g.exercise_library?.category?.replace(/_/g, ' ')} · {g.methods.join(', ')}</div>
+              <div className="text-[11px] text-[#8A9AB5]">{g.exercise_library?.category?.replace(/_/g, ' ')} · {g.methods.join(', ')}</div>
             </div>
-            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${g.status === 'coach_approved' ? 'text-sky-300 bg-proven/15' : 'text-zinc-400 bg-zinc-800'}`}>{g.status === 'coach_approved' ? 'Approved' : 'Draft'}</span>
+            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${g.status === 'coach_approved' ? 'text-[#FF9A4A] bg-proven/15' : 'text-zinc-400 bg-zinc-800'}`}>{g.status === 'coach_approved' ? 'Approved' : 'Draft'}</span>
           </div>
           {g.exercise_library?.cue && <div className="text-xs text-sky-200">“{g.exercise_library.cue}”</div>}
           {(() => { const mp = mapForFaults(g.fault_keys, g.exercise_library?.category ?? ''); return <DrillMap mapKey={mp.mapKey} phase={mp.phase} />; })()}
@@ -158,8 +158,8 @@ export function Knowledge({ me }: { me: Me }) {
           {g.doses && (
             <div className="grid grid-cols-2 gap-1">
               {(['S1', 'S2', 'S3', 'S4'] as const).map((s) => (
-                <div key={s} className="rounded bg-zinc-900 px-2 py-1">
-                  <div className="text-[9px] text-zinc-500">{({ S1: 'Youth / new', S2: 'Developing', S3: 'Trained', S4: 'Advanced' } as const)[s]}</div>
+                <div key={s} className="rounded bg-[#111E33] px-2 py-1">
+                  <div className="text-[9px] text-[#8A9AB5]">{({ S1: 'Youth / new', S2: 'Developing', S3: 'Trained', S4: 'Advanced' } as const)[s]}</div>
                   <div className="text-[11px] text-zinc-200">{g.doses?.[s] ?? '—'}</div>
                 </div>
               ))}
@@ -191,11 +191,11 @@ function AddLink({ onDone }: { onDone: (m: string) => void }) {
   return (
     <Card className="flex flex-col gap-2">
       <Label>Instagram, YouTube or article link</Label>
-      <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.instagram.com/reel/…" className="h-11 rounded-lg bg-zinc-900 border border-zinc-800 px-3 text-sm" />
+      <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.instagram.com/reel/…" className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
       <Label>What should the AI take from it?</Label>
       <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} placeholder="e.g. Great wicket spacing cue for youth: 'step over, not up'. Use for overstriders."
-        className="rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-2 text-sm" />
-      <div className="text-[11px] text-zinc-500">Instagram posts can't be read by the AI, so your note is what it learns. YouTube and articles are summarized automatically.</div>
+        className="rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 py-2 text-sm" />
+      <div className="text-[11px] text-[#8A9AB5]">Instagram posts can't be read by the AI, so your note is what it learns. YouTube and articles are summarized automatically.</div>
       <Btn onClick={() => void add()} disabled={busy || !/^https?:\/\//.test(url)}>{busy ? 'Adding…' : 'Add to PROVEN knowledge'}</Btn>
     </Card>
   );
