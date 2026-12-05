@@ -115,10 +115,9 @@ def summarize(frames: list[list[float]], fps: float, s2d: dict | None, jumps: di
 
 
 # ── pose run ───────────────────────────────────────────────────────────────
-def pose_frames(tracker, path: str):
+def persons_from_video(tracker, path: str):
+    """Everyone the pose model sees, every frame: ([[(kp2, scores), …] per frame], fps, w, h)."""
     import cv2
-    from proven_track import pick_athlete
-
     cap = cv2.VideoCapture(path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -131,6 +130,13 @@ def pose_frames(tracker, path: str):
         _k3, scores, _simcc, k2 = tracker(frame)
         persons_per_frame.append([(np.asarray(k2[i]), np.asarray(scores[i])) for i in range(min(len(k2), len(scores)))])
     cap.release()
+    return persons_per_frame, float(fps), w, h
+
+
+def pose_frames(tracker, path: str):
+    from proven_track import pick_athlete
+
+    persons_per_frame, fps, w, h = persons_from_video(tracker, path)
     n = 133
     choice = pick_athlete(persons_per_frame, w, fps)
     frames = []
@@ -169,6 +175,10 @@ class Supa:
 
     def insert(self, table: str, body: dict):
         r = requests.post(f'{self.url}/rest/v1/{table}', headers=self.h, json=body, timeout=30)
+        r.raise_for_status()
+
+    def delete(self, table: str, params: dict):
+        r = requests.delete(f'{self.url}/rest/v1/{table}', headers=self.h, params=params, timeout=30)
         r.raise_for_status()
 
     def download(self, path: str, dst: str):
@@ -233,6 +243,168 @@ def process_one(db: Supa, tracker) -> bool:
     return True
 
 
+# ── everyone in the clip (numbered, faces) ────────────────────────────────
+MAX_PEOPLE_S = float(os.environ.get('PROVEN_PEOPLE_MAX_S', '90'))  # short training clips only
+COLORS = ['#22D3EE', '#F97316', '#A3E635', '#F472B6', '#FACC15', '#818CF8', '#34D399', '#FB7185']
+_faces = {'engine': None, 'failed': False}
+
+
+def face_engine():
+    """Face models load once; if they can't (no internet on first start) people stay numbered."""
+    if _faces['engine'] is None and not _faces['failed']:
+        try:
+            from proven_people import Faces
+            _faces['engine'] = Faces()
+        except Exception as e:  # noqa: BLE001
+            _faces['failed'] = True
+            print(f'[worker] face matching off: {e}')
+    return _faces['engine']
+
+
+def consented_refs(db: Supa) -> dict:
+    """athlete_id → [face descriptors], only for athletes with Face ID consent."""
+    ok = [r['athlete_id'] for r in db.get('proven_face_consent', {'select': 'athlete_id', 'consent': 'eq.true'})]
+    if not ok:
+        return {}
+    rows = db.get('proven_face_refs', {'select': 'athlete_id,embedding', 'athlete_id': f'in.({",".join(ok)})', 'limit': '2000'})
+    refs: dict = {}
+    for r in rows:
+        e = np.asarray(r['embedding'], dtype=np.float64)
+        n = np.linalg.norm(e)
+        if n > 0:
+            refs.setdefault(r['athlete_id'], []).append(e / n)
+    return refs
+
+
+def people_one(db: Supa, tracker) -> bool:
+    """Number everyone in the next clip that hasn't been done (new uploads first, then older clips)."""
+    from proven_people import build_people, match_people, person_faces
+
+    rows = db.get('videos', {'select': 'id,storage_path,athlete_id', 'or': '(people_status.is.null,people_status.eq.queued)',
+                             'storage_path': 'not.is.null', 'order': 'created_at.desc', 'limit': '1'})
+    if not rows:
+        return False
+    v = rows[0]
+    if not db.patch('videos', {'id': f'eq.{v["id"]}', 'or': '(people_status.is.null,people_status.eq.queued)'}, {'people_status': 'processing'}):
+        return True
+    path = v['storage_path'] or ''
+    if path.startswith('http'):
+        db.patch('videos', {'id': f'eq.{v["id"]}'}, {'people_status': 'skipped', 'people_error': 'stored outside PROVEN'})
+        return True
+    ext = os.path.splitext(path)[1] or '.mp4'
+    fd, tmp = tempfile.mkstemp(suffix=ext)
+    os.close(fd)
+    try:
+        import cv2
+        db.download(path, tmp)
+        cap = cv2.VideoCapture(tmp)
+        fps0 = cap.get(cv2.CAP_PROP_FPS) or 30.0
+        n0 = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        cap.release()
+        if n0 and n0 / fps0 > MAX_PEOPLE_S:
+            db.patch('videos', {'id': f'eq.{v["id"]}'}, {'people_status': 'skipped', 'people_error': f'longer than {int(MAX_PEOPLE_S)} s'})
+            return True
+        per_frame, fps, w, h = persons_from_video(tracker, tmp)
+        people = build_people(per_frame, w, h, fps, 'rtmlib-wholebody→mp33')
+
+        # who is who: faces (consent only), then names the coach already gave on this clip
+        named = {}
+        refs = consented_refs(db)
+        fe = face_engine() if refs else None
+        if fe and people:
+            embs = {p['no']: person_faces(fe, tmp, per_frame, p['members']) for p in people}
+            named = match_people(embs, refs)
+        before = db.get('proven_clip_people', {'select': 'person_no,athlete_id,named_by,review,hidden,track', 'video_id': f'eq.{v["id"]}'})
+        db.delete('proven_clip_people', {'video_id': f'eq.{v["id"]}'})
+        for p in people:
+            row = {
+                'video_id': v['id'], 'person_no': p['no'], 'review': True, 'hidden': False,
+                'color': COLORS[(p['no'] - 1) % len(COLORS)], 'first_t': p['first_t'], 'last_t': p['last_t'],
+                'coverage': p['coverage'], 'engine': 'server', 'track': p['track'],
+            }
+            if p['no'] in named:
+                row['athlete_id'], row['face_score'] = named[p['no']]
+                row['named_by'] = 'face'
+            else:
+                # keep a name the coach gave before (same place in the frame)
+                for b in before:
+                    if b.get('named_by') == 'coach' and b.get('athlete_id') and _mean_x(b.get('track')) is not None \
+                            and abs(_mean_x(b['track']) - p['mean_x']) < 0.06:
+                        row['athlete_id'], row['named_by'], row['face_learned'] = b['athlete_id'], 'coach', False
+                        row['review'], row['hidden'] = b.get('review', True), b.get('hidden', False)
+                        break
+            db.insert('proven_clip_people', row)
+        db.patch('videos', {'id': f'eq.{v["id"]}'}, {'people_status': 'done', 'people_error': None})
+        print(f'[worker] people {v["id"]}: {len(people)} numbered, {len(named)} named by face')
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        try:
+            db.patch('videos', {'id': f'eq.{v["id"]}'}, {'people_status': 'failed', 'people_error': str(e)[:300]})
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+    finally:
+        os.path.exists(tmp) and os.unlink(tmp)
+    return True
+
+
+def _mean_x(track) -> float | None:
+    try:
+        xs = [(f['k'][69] + f['k'][72]) / 2 for f in track['frames'] if f.get('k')]
+        return sum(xs) / len(xs) if xs else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def learn_one(db: Supa, tracker) -> bool:
+    """When the coach names someone in a clip (athlete with consent), keep that face so they're recognised next time."""
+    from proven_people import FACE_MODEL, person_faces
+
+    ok = [r['athlete_id'] for r in db.get('proven_face_consent', {'select': 'athlete_id', 'consent': 'eq.true'})]
+    if not ok:
+        return False
+    rows = db.get('proven_clip_people', {'select': 'video_id,person_no,athlete_id', 'named_by': 'eq.coach', 'face_learned': 'eq.false',
+                                         'athlete_id': f'in.({",".join(ok)})', 'limit': '1'})
+    if not rows:
+        return False
+    r = rows[0]
+    key = {'video_id': f'eq.{r["video_id"]}', 'person_no': f'eq.{r["person_no"]}'}
+    db.patch('proven_clip_people', key, {'face_learned': True})
+    fe = face_engine()
+    if not fe:
+        return True
+    v = db.get('videos', {'select': 'storage_path', 'id': f'eq.{r["video_id"]}'})
+    path = v[0]['storage_path'] if v else None
+    if not path or path.startswith('http'):
+        return True
+    ext = os.path.splitext(path)[1] or '.mp4'
+    fd, tmp = tempfile.mkstemp(suffix=ext)
+    os.close(fd)
+    try:
+        from proven_people import track_everyone
+        db.download(path, tmp)
+        per_frame, fps, w, h = persons_from_video(tracker, tmp)
+        # find the same person again: the piece whose place matches the saved track
+        saved = db.get('proven_clip_people', {'select': 'track', **key})
+        sx = _mean_x(saved[0]['track']) if saved else None
+        pieces = track_everyone(per_frame, w, fps)
+        if sx is None or not pieces:
+            return True
+        best = min(pieces, key=lambda p: abs(float(np.mean([c[0] for c in p.centres.values()])) / w - sx))
+        if abs(float(np.mean([c[0] for c in best.centres.values()])) / w - sx) > 0.06:
+            return True
+        embs = person_faces(fe, tmp, per_frame, best.members, samples=6)
+        have = db.get('proven_face_refs', {'select': 'id', 'athlete_id': f'eq.{r["athlete_id"]}'})
+        for e in embs[: max(0, 30 - len(have))]:
+            db.insert('proven_face_refs', {'athlete_id': r['athlete_id'], 'embedding': [round(float(x), 6) for x in e],
+                                           'model': FACE_MODEL, 'source_video': r['video_id']})
+        print(f'[worker] learned {len(embs)} face samples for athlete {r["athlete_id"]}')
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    finally:
+        os.path.exists(tmp) and os.unlink(tmp)
+    return True
+
+
 def start(make_tracker) -> bool:
     """make_tracker() builds the worker's own pose tracker (not shared with live requests)."""
     url, key = os.environ.get('SUPABASE_URL'), os.environ.get('SUPABASE_SERVICE_KEY')
@@ -246,7 +418,7 @@ def start(make_tracker) -> bool:
         while True:
             try:
                 tracker = tracker or make_tracker()
-                busy = process_one(db, tracker)
+                busy = process_one(db, tracker) or people_one(db, tracker) or learn_one(db, tracker)
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
                 busy = False

@@ -133,3 +133,19 @@ export async function updatePerson(videoId: string, no: number, patch: Partial<P
   const { error } = await sb.from('proven_clip_people').update(row).eq('video_id', videoId).eq('person_no', no);
   if (error) throw new Error(error.message);
 }
+
+// ── Face ID consent (parents' signed media release + biometric line) ────────
+export async function getFaceConsent(athleteId: string): Promise<{ consent: boolean; faces: number }> {
+  if (!sb) return { consent: false, faces: 0 };
+  const [c, f] = await Promise.all([
+    sb.from('proven_face_consent').select('consent').eq('athlete_id', athleteId).maybeSingle(),
+    sb.from('proven_face_refs').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId),
+  ]);
+  return { consent: !!c.data?.consent, faces: f.count ?? 0 };
+}
+/** Turning consent off deletes the athlete's face data (database trigger). */
+export async function setFaceConsent(athleteId: string, consent: boolean): Promise<void> {
+  if (!sb) return;
+  const { error } = await sb.from('proven_face_consent').upsert({ athlete_id: athleteId, consent, source: consent ? 'Youth Sports Media Release (signed)' : null, recorded_at: new Date().toISOString() }, { onConflict: 'athlete_id' });
+  if (error) throw new Error(error.message);
+}

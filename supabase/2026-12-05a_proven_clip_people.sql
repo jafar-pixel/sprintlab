@@ -81,3 +81,10 @@ end $$;
 drop trigger if exists proven_face_consent_withdrawn on public.proven_face_consent;
 create trigger proven_face_consent_withdrawn after insert or update on public.proven_face_consent
   for each row execute function private.proven_face_consent_withdrawn();
+
+-- 2026-12-05b · server queue: every short clip gets the everyone pass automatically (old clips too).
+alter table public.videos add column if not exists people_status text
+  check (people_status in ('queued', 'processing', 'done', 'skipped', 'failed'));
+alter table public.videos add column if not exists people_error text;
+alter table public.proven_clip_people add column if not exists face_learned boolean not null default false;
+create index if not exists videos_people_queue on public.videos(created_at desc) where people_status is null or people_status = 'queued';

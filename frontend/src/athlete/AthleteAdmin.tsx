@@ -1,3 +1,4 @@
+import { getFaceConsent, setFaceConsent } from './people';
 // Coach clean-up UI: add/edit athlete profiles, archive, delete, merge duplicates.
 
 import { useEffect, useState } from 'react';
@@ -132,7 +133,31 @@ export function ProfileActions({ me, athlete, athletes, onChanged, onDeleted }: 
         if (typed !== 'DELETE') return;
         try { await deleteAthlete(athlete.id); onDeleted(); } catch (e) { setErr((e as Error).message); }
       }}>Delete</Btn>
+      {me.role !== 'athlete' && <FaceIdConsent athleteId={athlete.id} />}
       {err && <div className="w-full text-xs text-orange-400">{err}</div>}
+    </div>
+  );
+}
+
+/** Coach switch: the parents signed the media release, so faces can name this athlete in training clips. */
+function FaceIdConsent({ athleteId }: { athleteId: string }) {
+  const [st, setSt] = useState<{ consent: boolean; faces: number } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void getFaceConsent(athleteId).then(setSt); }, [athleteId]);
+  if (!st) return null;
+  const flip = async () => {
+    const next = !st.consent;
+    if (!next && st.faces && !confirm('Turn off Face ID? This deletes the face data kept for this athlete.')) return;
+    try { await setFaceConsent(athleteId, next); setSt({ consent: next, faces: next ? st.faces : 0 }); setErr(null); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="w-full flex items-center gap-2 mt-1 px-2 py-1.5 rounded-lg border border-zinc-800 text-xs">
+      <button type="button" onClick={() => void flip()} className={`w-9 h-5 rounded-full relative transition-colors ${st.consent ? 'bg-emerald-500' : 'bg-zinc-700'}`} aria-pressed={st.consent}>
+        <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${st.consent ? 'left-[18px]' : 'left-0.5'}`} />
+      </button>
+      <span className="font-bold">Face ID</span>
+      <span className="text-zinc-400">{st.consent ? `on · media release signed · ${st.faces ? `${st.faces} face samples` : 'learns their face when you name them in a clip'}` : 'off · they stay a number until you name them'}</span>
+      {err && <span className="text-orange-400">{err}</span>}
     </div>
   );
 }

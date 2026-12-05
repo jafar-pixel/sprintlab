@@ -156,7 +156,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
     let live2 = true;
     const p = video.storage_path;
     void (/^https?:/i.test(p) ? Promise.resolve(p) : videoUrl(p)).then((u) => { if (live2) setUrl(u); });
-    void loadPose(video.id).then((s) => { if (!live2) return; if (s) setTrack(s); else setNeedPose(true); });
+    void loadPose(video.id).then((s) => { if (!live2) return; if (s) setTrack((cur) => cur ?? s); else setNeedPose(true); });
     void loadSide();
     return () => { live2 = false; };
   }, [video.id, video.storage_path, loadSide]);
@@ -189,16 +189,28 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   /** Everyone in the clip, numbered; focusNo = the one being analysed. */
   const [people, setPeople] = useState<ClipPerson[]>([]);
   const [focusNo, setFocusNo] = useState<number | null>(null);
+  // Everyone is numbered on the PROVEN server right after upload. Opening a clip just loads them.
+  // If the server hasn't got to this clip yet, wait for it briefly; if it's off, number them here.
+  const [peopleWait, setPeopleWait] = useState(false);
+  const usePeople = (ps: ClipPerson[]) => {
+    setPeople(ps);
+    const mine = ps.find((p) => p.athleteId && p.athleteId === video.athlete_id) ?? ps.find((p) => p.review) ?? ps[0];
+    if (mine) { setFocusNo(mine.no); setTrack(mine.track); setPoseOn(true); }
+  };
   useEffect(() => {
     let live2 = true;
-    void loadPeople(video.id).then((ps) => {
-      if (!live2 || !ps.length) return;
-      setPeople(ps);
-      const mine = ps.find((p) => p.athleteId && p.athleteId === video.athlete_id) ?? ps.find((p) => p.review);
-      if (mine) { setFocusNo(mine.no); setTrack(mine.track); }
-    });
-    return () => { live2 = false; };
+    let tries = 0;
+    const check = async () => {
+      const ps = await loadPeople(video.id);
+      if (!live2) return;
+      if (ps.length) { setPeopleWait(false); usePeople(ps); return; }
+      if (tries++ < 9) { setPeopleWait(true); timer = window.setTimeout(() => void check(), 10_000); return; }
+      setPeopleWait(false); setPhoneFallback(true); // server is off or busy: do it on this device
+    };
+    let timer = window.setTimeout(() => void check(), 0);
+    return () => { live2 = false; window.clearTimeout(timer); };
   }, [video.id]);
+  const [phoneFallback, setPhoneFallback] = useState(false);
   const nameOf = (p: ClipPerson) => {
     const a = p.athleteId ? athletes.find((x) => x.id === p.athleteId) : null;
     return a ? `#${p.no} ${a.first_name}` : `#${p.no}`;
@@ -212,6 +224,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   /** Number everyone from a fresh pose pass and keep them with the clip. */
   const keepPeople = async (tr: PoseTrack) => {
     if (!tr.people?.length) return;
+    if (people.some((p) => p.engine === 'server')) return; // the server's numbering is better; keep it
     const ps = numberPeople(tr.people, tr.fps, tr.w, tr.h, tr.model);
     // keep names/choices the coach already made for the same numbers
     const prev = new Map(people.map((p) => [p.no, p]));
@@ -304,8 +317,9 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   // The AI measures on its own: no saved pose for this clip → track it as soon as the video is ready.
   useEffect(() => {
     if (needPose && url && !track) { setNeedPose(false); void runPose(); }
+    if (phoneFallback && url && !people.length) { setPhoneFallback(false); void runPose(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needPose, url, track]);
+  }, [needPose, url, track, phoneFallback, people.length]);
 
   // ── render loop: pose + drawings on top of the video ─────────────────────
   const fps = track?.fps ?? 30;
@@ -757,6 +771,9 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
               Athlete not tracked here
               <button type="button" className="text-orange-300 underline" onClick={() => { if (playing) pause(); setPicking(true); }}>🎯 Pick athlete</button>
             </div>
+          )}
+          {peopleWait && !people.length && (
+            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-zinc-600 text-[11px] font-bold text-zinc-200">⏳ PROVEN server is numbering everyone in this clip…</div>
           )}
           {picking && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
