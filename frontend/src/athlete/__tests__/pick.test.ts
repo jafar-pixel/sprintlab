@@ -35,3 +35,19 @@ describe('following the right athlete', () => {
     expect(repick({ ...tr, people: undefined }, { t: 1, x: 0.7, y: 0.4 })).toBeNull();
   });
 });
+
+describe('joining a broken track', () => {
+  it('keeps following the sprinter through a gap where she was not detected', () => {
+    const fps = 30;
+    const all: PeopleFrame[] = Array.from({ length: 90 }, (_, i) => {
+      const sprinter = person(0.1 + i * 0.008, 0.6, i > 20);
+      const hidden = i >= 40 && i < 52; // behind a team-mate for 12 frames
+      return { t: i / fps, people: [person(0.85, 0.4, true), ...(hidden ? [] : [sprinter])] };
+    });
+    const ks = pickAthlete(all, fps);
+    const hx = (k: number[] | null) => (k ? (k[69] + k[72]) / 2 : null);
+    expect(hx(ks[10])!).toBeLessThan(0.25);
+    expect(hx(ks[80])!).toBeGreaterThan(0.7);
+    expect(ks.filter(Boolean).length).toBe(78);
+  });
+});

@@ -691,6 +691,12 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           </div>
           {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
+          {track && poseOn && !picking && !poseAt(track, t) && (
+            <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-1 rounded-full bg-black/80 border border-orange-500/60 text-[11px] font-bold">
+              Athlete not tracked here
+              <button type="button" className="text-orange-300 underline" onClick={() => { if (playing) pause(); setPicking(true); }}>🎯 Pick athlete</button>
+            </div>
+          )}
           {picking && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
               🎯 Tap the athlete to follow{track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others

@@ -42,7 +42,7 @@ export function getLandmarker(): Promise<PL> {
     const model = new URL('../models/pose_landmarker_full.task', location.href).href;
     const make = (delegate: 'GPU' | 'CPU') => PoseLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses: 5,
-      minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
+      minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3, minTrackingConfidence: 0.4,
     });
     try { return await make('GPU'); } catch { return await make('CPU'); }
   })();
@@ -99,9 +99,9 @@ export function linkPeople(all: PeopleFrame[], fps: number): (number[] | null)[]
       const h = hipOf(k);
       tracks.forEach((tr, ti) => {
         const gap = i - tr.lastI;
-        if (gap > fps * 1.5) return;
+        if (gap > fps * 0.5) return; // longer gaps are joined by stitch(), which follows the run direction
         const d = Math.hypot(h.x - tr.last.x, h.y - tr.last.y);
-        if (d < 0.08 + 0.02 * gap) pairs.push({ p, t: ti, d });
+        if (d < 0.07 + 0.006 * gap) pairs.push({ p, t: ti, d });
       });
     });
     pairs.sort((a, b) => a.d - b.d);
@@ -127,6 +127,48 @@ export function linkPeople(all: PeopleFrame[], fps: number): (number[] | null)[]
  * Without one: the person who travels furthest across the frame (the one sprinting),
  * not the biggest or nearest bystander.
  */
+/**
+ * A crowded start breaks one athlete into pieces (lost behind a team-mate, missed while crouched).
+ * Join the piece that starts soonest after this one ends, near where the athlete was heading.
+ */
+export function stitch(tracks: (number[] | null)[][], base: number, fps: number): (number[] | null)[] {
+  const n = tracks[base].length;
+  const out = [...tracks[base]];
+  const used = new Set([base]);
+  const span = (ks: (number[] | null)[]) => { let a = -1, b = -1; ks.forEach((k, i) => { if (k) { if (a < 0) a = i; b = i; } }); return [a, b]; };
+  const vel = (i: number, dir: 1 | -1) => { // hip speed (per frame) near frame i, looking back/forward
+    const k0 = out[i]; if (!k0) return { x: 0, y: 0 };
+    for (let d = 3; d <= 8; d++) { const k1 = out[i - dir * d]; if (k1) { const a = hipOf(k0), b = hipOf(k1); return { x: (a.x - b.x) / d * dir, y: (a.y - b.y) / d * dir }; } }
+    return { x: 0, y: 0 };
+  };
+  for (const dir of [1, -1] as const) {
+    for (let guard = 0; guard < 40; guard++) {
+      const [a, b] = span(out);
+      const edge = dir === 1 ? b : a;
+      if (edge < 0) break;
+      const from = hipOf(out[edge]!), v = vel(edge, dir);
+      let best = -1, bd = Infinity;
+      tracks.forEach((ks, ti) => {
+        if (used.has(ti)) return;
+        const [s0, s1] = span(ks);
+        const start = dir === 1 ? s0 : s1;
+        const gap = (start - edge) * dir;
+        if (start < 0 || gap < 1 || gap > fps * 0.8) return;
+        // the piece must not overlap what we already have
+        for (let i = start; dir === 1 ? i <= s1 : i >= s0; i += dir) if (out[i] && ks[i]) return;
+        const h = hipOf(ks[start]!);
+        const px = from.x + v.x * gap, py = from.y + v.y * gap;
+        const d = Math.hypot(h.x - px, h.y - py);
+        if (d < 0.06 + 0.01 * gap && d < bd) { bd = d; best = ti; }
+      });
+      if (best < 0) break;
+      used.add(best);
+      tracks[best].forEach((k, i) => { if (k && !out[i]) out[i] = k; });
+    }
+  }
+  return out.length === n ? out : out.slice(0, n);
+}
+
 export function pickAthlete(all: PeopleFrame[], fps: number, seed?: Seed | null): (number[] | null)[] {
   const tracks = linkPeople(all, fps);
   if (!tracks.length) return all.map(() => null);
@@ -146,17 +188,20 @@ export function pickAthlete(all: PeopleFrame[], fps: number, seed?: Seed | null)
         }
       }
     });
-    if (best >= 0) return tracks[best];
+    if (best >= 0) return stitch(tracks, best, fps);
   }
-  let best = 0, bs = -Infinity;
+  // Score each person over the whole clip (pieces joined): the one who travels furthest is the athlete.
+  let best: (number[] | null)[] = tracks[0], bs = -Infinity;
   tracks.forEach((ks, ti) => {
-    const xs = ks.flatMap((k) => (k ? [hipOf(k).x] : [])).sort((a, b) => a - b);
+    if (ks.filter(Boolean).length < 4) return;
+    const chain = stitch(tracks.map((t) => t), ti, fps);
+    const xs = chain.flatMap((k) => (k ? [hipOf(k).x] : [])).sort((a, b) => a - b);
     if (xs.length < Math.max(5, all.length * 0.1)) return;
     const travel = xs[Math.floor(xs.length * 0.95)] - xs[Math.floor(xs.length * 0.05)];
     const score = travel + 0.15 * (xs.length / all.length);
-    if (score > bs) { bs = score; best = ti; }
+    if (score > bs) { bs = score; best = chain; }
   });
-  return tracks[best];
+  return best;
 }
 
 /** Re-pick the athlete from a track that still has everyone in memory (no re-tracking). Null if it doesn't. */
