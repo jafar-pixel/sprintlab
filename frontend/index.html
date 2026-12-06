@@ -4,10 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/proven-icon-32.png" />
     <link rel="apple-touch-icon" href="/brand/proven-icon-180.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PROVEN · Assessment</title>
+    <link rel="manifest" href="/athlete/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>PROVEN</title>
   </head>
-  <body id="root" class="dark h-screen w-screen">
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="dark bg-black">
+    <div id="root"></div>
+    <script type="module" src="/src/athlete/main.tsx"></script>
   </body>
 </html>

@@ -54,6 +54,9 @@ interface ControlPanelProps {
   /** Auto-detected proposed sprint start frame (green dashed marker on scrubber). */
   proposedStartFrame?: number | null;
   disabled?: boolean;
+  /** PROVEN layout: 'timeline' = the fold-out timeline drawer; 'tools' = the buttons, inline in the
+   *  bottom bar; 'readout' = frame · time · fps as one short line; 'all' = the original stacked panel. */
+  section?: 'all' | 'timeline' | 'tools' | 'readout';
 }
 
 export function ControlPanel({
@@ -97,6 +100,7 @@ export function ControlPanel({
   onClearCoMEvents,
   proposedStartFrame = null,
   disabled = false,
+  section = 'all',
 }: ControlPanelProps) {
   const effectiveFps = (fps || 30) * (playbackRate || 1);
   const frameDuration = 1 / (fps || 30);
@@ -120,6 +124,120 @@ export function ControlPanel({
   // Stage-aware opacity: controls outside the active stage are dimmed.
   const dim = (stages: Stage[]) =>
     stages.includes(stage) ? '' : 'opacity-40';
+
+  if (section === 'timeline') {
+    return (
+      <TooltipProvider delayDuration={400}>
+        <div className={`TimelineDrawer w-full flex flex-col border-t border-zinc-800 bg-zinc-950 ${disabled ? 'opacity-40 pointer-events-none' : ''}`}>
+          {/* Multi-lane timeline */}
+          <Timeline
+            currentFrame={currentFrame}
+            totalFrames={totalFrames}
+            startFrame={startFrame}
+            proposedStartFrame={proposedStartFrame}
+            onSeekToFrame={onSeekToFrame}
+            disabled={disabled}
+          />
+
+          {/* Sprint start / first-movement proposal (AI confirms it in PROVEN mode) */}
+          {!PROVEN_AI_CONTROLS && <div className={dim(['calibrate', 'measure'])}>
+            <SprintStartRow
+              startFrame={startFrame}
+              proposedStartFrame={proposedStartFrame}
+              onSetStartFrame={onSetStartFrame}
+              onClearStartFrame={onClearStartFrame}
+            />
+          </div>}
+
+        </div>
+      </TooltipProvider>
+    );
+  }
+
+  if (section === 'readout') {
+    const frameNow = relativeFrame !== null ? relativeFrame : currentFrame;
+    const timeNow = `${timePrefix}${frameToTimecode(absRelFrame !== null ? absRelFrame : currentFrame)}`;
+    return (
+      <div className="flex items-center gap-3 px-1 font-metric text-[12px] tabular-nums text-zinc-400 whitespace-nowrap" title={startFrame !== null ? 'Frame and time from the sprint start' : 'Frame and time'}>
+        <span><span className="text-zinc-500">{startFrame !== null ? 'REL ' : ''}F </span><span className="text-proven-cyan">{disabled ? '—' : frameNow}</span><span className="text-zinc-600"> / {totalFrames > 0 ? totalFrames - 1 : 0}</span></span>
+        <span className="text-proven-cyan">{disabled ? '—' : timeNow}</span>
+        <span>{fpsDisplay}<span className="text-zinc-600"> fps</span></span>
+      </div>
+    );
+  }
+
+  if (section === 'tools') {
+    if (PROVEN_AI_CONTROLS) return null;
+    return (
+      <TooltipProvider delayDuration={400}>
+        <div className={`flex items-center gap-2 ${disabled ? 'opacity-40 pointer-events-none' : ''}`}>
+            <PlaybackControls
+              currentFrame={currentFrame}
+              totalFrames={totalFrames}
+              fps={fps}
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              videoEnded={videoEnded}
+              playbackRate={playbackRate}
+              setPlaybackRate={setPlaybackRate}
+              onSeekToFrame={onSeekToFrame}
+              disabled={disabled}
+            />
+
+            {!PROVEN_AI_CONTROLS && (<>
+            <Separator />
+
+            {/* Calibrate group */}
+            <div className={`flex items-center gap-2 transition-opacity ${dim(['calibrate', 'measure'])}`}>
+              <CalibrationControls
+                calibration={calibration}
+                onStartCalibration={onStartCalibration}
+                measuringDistance={measuringDistance}
+                measuringAngle={measuringAngle}
+                onToggleMeasuringDistance={onToggleMeasuringDistance}
+                onToggleMeasuringAngle={onToggleMeasuringAngle}
+                measurementCount={measurementCount}
+                showMeasurementPanel={showMeasurementPanel}
+                onToggleMeasurementPanel={onToggleMeasurementPanel}
+              />
+            </div>
+
+            <Separator />
+
+            {/* Analyse group */}
+            <div className={`flex items-center gap-2 transition-opacity ${dim(['analyse', 'measure', 'report'])}`}>
+              <PoseControls
+                poseEnabled={poseEnabled}
+                onTogglePose={onTogglePose}
+                poseStatus={poseStatus}
+                backendReachable={backendReachable}
+                showPosePanel={showPosePanel}
+                onTogglePosePanel={onTogglePosePanel}
+              />
+            </div>
+
+            <Separator />
+
+{/* Trim & crop is the labelled button at the left of the bar */}
+
+            {/* Measure group */}
+            <div className={`flex items-center gap-2 transition-opacity ${dim(['measure'])}`}>
+              <CoMControls
+                poseReady={poseReady}
+                showCoM={showCoM}
+                onToggleCoM={onToggleCoM}
+                comEventCount={comEventCount}
+                showCoMEvents={showCoMEvents}
+                onToggleCoMEvents={onToggleCoMEvents}
+                onRecordCoMEvent={onRecordCoMEvent}
+                onClearCoMEvents={onClearCoMEvents}
+              />
+            </div>
+            </>)}
+        </div>
+      </TooltipProvider>
+    );
+  }
 
   return (
     <TooltipProvider delayDuration={400}>

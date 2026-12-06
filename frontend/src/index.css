@@ -212,3 +212,12 @@
 @keyframes proven-draw { from { stroke-dasharray: 0 400; } to { stroke-dasharray: 400 0; } }
 .proven-draw { animation: proven-draw 1.4s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .proven-draw { animation: none; } }
+
+/* PROVEN: thin dark scroll bars everywhere (no grey system bars). They sit on a transparent
+   track and only the thumb shows, brighter while you hover. */
+* { scrollbar-width: thin; scrollbar-color: #2A3A56 transparent; }
+*:hover { scrollbar-color: #3B5378 transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2A3A56; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #3B5378; background-clip: padding-box; }

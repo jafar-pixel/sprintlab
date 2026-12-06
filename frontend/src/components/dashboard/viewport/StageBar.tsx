@@ -25,7 +25,7 @@ export function StageBar() {
   const { stage, setStage, completion, hasVideo, flowInfo, skipCalRef, startCalRef } = useUI();
 
   return (
-    <div className="StageBar h-7 shrink-0 border border-b-0 border-zinc-400 dark:border-zinc-600 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm flex items-stretch">
+    <div className="StageBar h-9 shrink-0 border-b border-zinc-800 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm flex items-stretch">
       {STAGES.map((s, i) => {
         const meta = STAGE_META[s];
         const accent = STAGE_ACCENT[s];
@@ -42,7 +42,7 @@ export function StageBar() {
             title={s === 'calibrate' ? 'Draw a ruler: click two points a known distance apart, then type the distance' : undefined}
             disabled={!reachable}
             className={`
-              group relative flex items-center gap-1.5 px-3 text-[10px] uppercase tracking-[0.15em] font-sans
+              group relative flex items-center gap-2 px-4 text-[11px] uppercase tracking-[0.14em] font-sans
               transition-all duration-150 cursor-pointer active:scale-95
               border-r border-zinc-300 dark:border-zinc-700 last:border-r-0
               ${active
@@ -56,7 +56,7 @@ export function StageBar() {
             {/* Step number / completion indicator */}
             <span
               className={`
-                flex items-center justify-center w-4 h-4 rounded-full text-[8px] font-mono leading-none shrink-0 transition-colors
+                flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-mono leading-none shrink-0 transition-colors
                 ${done
                   ? 'bg-emerald-500/20 text-emerald-500 dark:bg-emerald-500/20 dark:text-emerald-400'
                   : active

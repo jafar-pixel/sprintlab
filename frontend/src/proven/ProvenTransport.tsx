@@ -17,6 +17,10 @@ interface Props {
   hasVideo: boolean;
   onTrimCrop: () => void;
   trimCropOpen: boolean;
+  /** Play / Stop buttons (off when the frame controls next to it already play the clip). */
+  showPlayback?: boolean;
+  /** Before a clip is loaded: offer Upload next to Camera. */
+  onUpload?: () => void;
 }
 
 type CamState = 'off' | 'opening' | 'live' | 'recording' | 'processing';
@@ -50,10 +54,10 @@ function cameraError(e: unknown): string {
 }
 
 const btn =
-  'flex items-center gap-1.5 h-8 px-3 rounded-sm border text-xs uppercase tracking-widest transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+  'flex items-center gap-1.5 h-9 px-3.5 rounded-md border text-[13px] font-semibold tracking-wide transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 const SELECT = 'h-8 px-2 rounded-sm bg-zinc-950 border border-zinc-700 text-xs text-zinc-200';
 
-export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, hasVideo, onTrimCrop, trimCropOpen }: Props) {
+export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, hasVideo, onTrimCrop, trimCropOpen, showPlayback = true, onUpload }: Props) {
   const [cam, setCam] = useState<CamState>('off');
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState(() => localStorage.getItem('proven.camera') ?? '');
@@ -217,7 +221,7 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
   const camOpen = cam === 'live' || cam === 'recording';
 
   return (
-    <div className="relative flex items-center gap-2 px-4 py-1.5 flex-wrap">
+    <div className="flex items-center gap-2 flex-nowrap shrink-0">
       {/* Large live view over the video, for framing the shot */}
       {camOpen && (
         <div className="absolute left-4 right-4 bottom-full mb-2 z-30 flex justify-center pointer-events-none">
@@ -248,6 +252,7 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
       )}
 
       {/* Playback */}
+      {showPlayback && hasVideo && <>
       <button
         className={`${btn} border-zinc-600 hover:border-proven`}
         disabled={!hasVideo || cam !== 'off'}
@@ -259,16 +264,20 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
       <button className={`${btn} border-zinc-600 hover:border-proven`} disabled={!hasVideo || cam !== 'off'} onClick={onStop}>
         <Square className="w-3.5 h-3.5" /> Stop
       </button>
-      <button
+      </>}
+      {hasVideo && <button
         className={`${btn} ${trimCropOpen ? 'border-proven text-proven' : 'border-zinc-600 hover:border-proven'}`}
         disabled={!hasVideo || cam !== 'off'}
         onClick={onTrimCrop}
         title="Cut the clip to the run before analysis"
       >
         <Scissors className="w-3.5 h-3.5" /> Trim &amp; crop
-      </button>
-
-      <div className="h-6 w-px bg-zinc-700 mx-1" />
+      </button>}
+      {!hasVideo && onUpload && cam === 'off' && (
+        <button className={`${btn} border-proven bg-proven text-white hover:bg-proven/90`} onClick={onUpload}>
+          Upload video
+        </button>
+      )}
 
       {/* Camera */}
       {cam === 'off' && (

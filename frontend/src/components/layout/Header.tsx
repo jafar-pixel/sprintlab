@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { HelpCircle, Search } from 'lucide-react';
+import { ChevronLeft, HelpCircle, Search } from 'lucide-react';
 import { ThemeToggle } from './primitives/themeToggle';
 import { AppLogo } from './primitives/appLogo';
 import { HelpModal } from './HelpModal';
@@ -7,6 +7,10 @@ import { isHelpDismissed, dismissHelp, undismissHelp } from './helpModalStore';
 import { useSession } from '../../proven/session';
 
 const STAGE_NAME = { checkin: 'Check-in', testing: 'Testing', review: 'Review', report: 'Report' } as const;
+
+// Opened on its own address (/assessment/), the Assessment gets a way back to the Coaches App.
+// Inside the Coaches App it already has its own ‹ Back bar, so the link is not shown twice.
+const STANDALONE = typeof window !== 'undefined' && window.location.pathname.startsWith('/assessment');
 
 const Header = () => {
   const sess = useSession();
@@ -36,6 +40,15 @@ const Header = () => {
   return (
     <header className="relative h-11 w-full flex justify-items-start items-center px-3 border border-zinc-400 dark:border-zinc-800 bg-white dark:bg-[linear-gradient(90deg,#071733_0%,#000_45%,#000_100%)]">
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-proven via-proven-cyan to-proven-orange" />
+      {STANDALONE && (
+        <a
+          href="/"
+          className="mr-3 flex items-center gap-1 h-8 pl-1.5 pr-3 rounded-md border border-zinc-700 text-[13px] font-semibold text-zinc-200 hover:border-proven hover:text-white transition-colors"
+          title="Back to the Coaches App"
+        >
+          <ChevronLeft size={16} /> Coaches App
+        </a>
+      )}
       <AppLogo />
       {sess.athlete.trim() && sess.stage !== 'checkin' && (
         <div className="ml-6 flex items-center gap-2 text-xs">

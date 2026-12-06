@@ -78,7 +78,7 @@ export function useTestMap(testId: string | null | undefined): TestMap | null {
   return (maps ?? BUILT_IN_MAPS)[testId] ?? null;
 }
 
-/** Image address from any page of the app (Assessment at /, athlete app at /athlete/). */
+/** Image address from any page of the app (any page: /, /assessment/, /athlete/). */
 export const mapUrl = (path: string) => new URL(`/${path.replace(/^\/+/, '')}`, window.location.origin).href;
 
 /** Muscle-group tile cropped from the artwork (falls back to the 40-yard map, which has all six). */

@@ -544,6 +544,10 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
 
   // ── Render ──────────────────────────────────────────────────────────────
 
+  const hasClip = !!video.videoMeta;
+  const [showTimeline, setShowTimeline] = useState<boolean>(() => { try { return localStorage.getItem('proven.timeline') === 'open'; } catch { return false; } });
+  const toggleTimeline = () => setShowTimeline((v) => { const n = !v; try { localStorage.setItem('proven.timeline', n ? 'open' : 'closed'); } catch { /* private mode */ } return n; });
+
   return (
     <div className="viewport-container flex flex-col h-full">
       <header className="shrink-0 border border-t-0 border-zinc-400 dark:border-zinc-600 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm">
@@ -1074,51 +1078,56 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
 
       <input ref={video.fileInputRef} type="file" accept="video/*" className="hidden" onChange={video.handleFileChange} />
 
-      <div className="shrink-0 shadow-[0_-2px_8px_rgba(0,0,0,0.08)] dark:shadow-[0_-2px_8px_rgba(0,0,0,0.3)]">
-        {!PROVEN_AI_CONTROLS && <StageBar />}
-        <ControlPanel
-          stage={stage}
-          currentFrame={video.currentFrame}
-          totalFrames={totalFrames}
-          fps={fps}
-          isPlaying={video.isPlaying}
-          setIsPlaying={video.setPlaying}
-          videoEnded={video.videoEnded}
-          playbackRate={video.playbackRate}
-          setPlaybackRate={video.setPlaybackRate}
-          onSeekToFrame={handleSeekToFrame}
-          startFrame={startFrame}
-          onSetStartFrame={() => { setStartFrame(video.currentFrame); ctxSetConfirmedSprintStart(video.currentFrame); }}
-          onClearStartFrame={() => { setStartFrame(null); ctxSetConfirmedSprintStart(null); }}
-          proposedStartFrame={proposedSprintStartFrame}
-          calibration={cal.calibration}
-          onStartCalibration={() => { video.setPlaying(false); cal.startCalibration(); }}
-          measuringDistance={meas.measuringDistance}
-          measuringAngle={meas.measuringAngle}
-          onToggleMeasuringDistance={() => { video.setPlaying(false); meas.toggleMeasuringDistance(); }}
-          onToggleMeasuringAngle={() => { video.setPlaying(false); meas.toggleMeasuringAngle(); }}
-          measurementCount={meas.measurements.length}
-          showMeasurementPanel={meas.showMeasurementPanel}
-          onToggleMeasurementPanel={meas.toggleMeasurementPanel}
-          poseEnabled={poseEnabled}
-          onTogglePose={() => setPoseEnabled((v) => !v)}
-          poseStatus={poseStatus}
-          backendReachable={backendReachable}
-          showPosePanel={showPosePanel}
-          onTogglePosePanel={() => setShowPosePanel((v) => !v)}
-          showTrimCropPanel={trimCrop.showTrimCropPanel}
-          onToggleTrimCropPanel={() => { trimCrop.togglePanel(); zoom.resetTransform(); }}
-          poseReady={poseEnabled && poseStatus === 'ready'}
-          showCoM={com.showCoM}
-          onToggleCoM={com.toggleCoM}
-          comEventCount={com.comEvents.length}
-          showCoMEvents={com.showCoMEvents}
-          onToggleCoMEvents={com.toggleCoMEvents}
-          onRecordCoMEvent={com.recordEvent}
-          onClearCoMEvents={com.clearEvents}
-          disabled={!video.videoMeta}
-        />
-        {(
+      {/* PROVEN bottom bar: the video keeps the height. Stage tabs, then the fold-out timeline,
+          then ONE bar: transport · tools · frame/time · Timeline toggle. */}
+      <div className="shrink-0 relative border-t border-zinc-800 bg-zinc-950">
+        {!PROVEN_AI_CONTROLS && hasClip && <StageBar />}
+        {hasClip && showTimeline && (
+          <ControlPanel section="timeline"
+            stage={stage}
+            currentFrame={video.currentFrame}
+            totalFrames={totalFrames}
+            fps={fps}
+            isPlaying={video.isPlaying}
+            setIsPlaying={video.setPlaying}
+            videoEnded={video.videoEnded}
+            playbackRate={video.playbackRate}
+            setPlaybackRate={video.setPlaybackRate}
+            onSeekToFrame={handleSeekToFrame}
+            startFrame={startFrame}
+            onSetStartFrame={() => { setStartFrame(video.currentFrame); ctxSetConfirmedSprintStart(video.currentFrame); }}
+            onClearStartFrame={() => { setStartFrame(null); ctxSetConfirmedSprintStart(null); }}
+            proposedStartFrame={proposedSprintStartFrame}
+            calibration={cal.calibration}
+            onStartCalibration={() => { video.setPlaying(false); cal.startCalibration(); }}
+            measuringDistance={meas.measuringDistance}
+            measuringAngle={meas.measuringAngle}
+            onToggleMeasuringDistance={() => { video.setPlaying(false); meas.toggleMeasuringDistance(); }}
+            onToggleMeasuringAngle={() => { video.setPlaying(false); meas.toggleMeasuringAngle(); }}
+            measurementCount={meas.measurements.length}
+            showMeasurementPanel={meas.showMeasurementPanel}
+            onToggleMeasurementPanel={meas.toggleMeasurementPanel}
+            poseEnabled={poseEnabled}
+            onTogglePose={() => setPoseEnabled((v) => !v)}
+            poseStatus={poseStatus}
+            backendReachable={backendReachable}
+            showPosePanel={showPosePanel}
+            onTogglePosePanel={() => setShowPosePanel((v) => !v)}
+            showTrimCropPanel={trimCrop.showTrimCropPanel}
+            onToggleTrimCropPanel={() => { trimCrop.togglePanel(); zoom.resetTransform(); }}
+            poseReady={poseEnabled && poseStatus === 'ready'}
+            showCoM={com.showCoM}
+            onToggleCoM={com.toggleCoM}
+            comEventCount={com.comEvents.length}
+            showCoMEvents={com.showCoMEvents}
+            onToggleCoMEvents={com.toggleCoMEvents}
+            onRecordCoMEvent={com.recordEvent}
+            onClearCoMEvents={com.clearEvents}
+            disabled={!video.videoMeta}
+          />
+        )}
+        <div className="flex items-center gap-3 px-3 py-2 min-h-[52px]">
+          <div className="flex-1 min-w-0 flex items-center gap-3 overflow-x-auto no-scrollbars">
           <ProvenTransport
             isPlaying={video.isPlaying}
             setIsPlaying={(v) => video.setPlaying(v)}
@@ -1126,11 +1135,69 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
             onRecorded={(file) =>
               video.handleFileChange({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>)
             }
-            hasVideo={!!video.videoMeta}
+            hasVideo={hasClip}
             onTrimCrop={() => { trimCrop.togglePanel(); zoom.resetTransform(); }}
             trimCropOpen={trimCrop.showTrimCropPanel}
+            showPlayback={PROVEN_AI_CONTROLS}
+            onUpload={video.handleUploadClick}
           />
-        )}
+          {hasClip && !PROVEN_AI_CONTROLS && <div className="h-7 w-px shrink-0 bg-zinc-800" />}
+          {hasClip && (<>
+            <ControlPanel section="tools"
+              stage={stage}
+              currentFrame={video.currentFrame}
+              totalFrames={totalFrames}
+              fps={fps}
+              isPlaying={video.isPlaying}
+              setIsPlaying={video.setPlaying}
+              videoEnded={video.videoEnded}
+              playbackRate={video.playbackRate}
+              setPlaybackRate={video.setPlaybackRate}
+              onSeekToFrame={handleSeekToFrame}
+              startFrame={startFrame}
+              onSetStartFrame={() => { setStartFrame(video.currentFrame); ctxSetConfirmedSprintStart(video.currentFrame); }}
+              onClearStartFrame={() => { setStartFrame(null); ctxSetConfirmedSprintStart(null); }}
+              proposedStartFrame={proposedSprintStartFrame}
+              calibration={cal.calibration}
+              onStartCalibration={() => { video.setPlaying(false); cal.startCalibration(); }}
+              measuringDistance={meas.measuringDistance}
+              measuringAngle={meas.measuringAngle}
+              onToggleMeasuringDistance={() => { video.setPlaying(false); meas.toggleMeasuringDistance(); }}
+              onToggleMeasuringAngle={() => { video.setPlaying(false); meas.toggleMeasuringAngle(); }}
+              measurementCount={meas.measurements.length}
+              showMeasurementPanel={meas.showMeasurementPanel}
+              onToggleMeasurementPanel={meas.toggleMeasurementPanel}
+              poseEnabled={poseEnabled}
+              onTogglePose={() => setPoseEnabled((v) => !v)}
+              poseStatus={poseStatus}
+              backendReachable={backendReachable}
+              showPosePanel={showPosePanel}
+              onTogglePosePanel={() => setShowPosePanel((v) => !v)}
+              showTrimCropPanel={trimCrop.showTrimCropPanel}
+              onToggleTrimCropPanel={() => { trimCrop.togglePanel(); zoom.resetTransform(); }}
+              poseReady={poseEnabled && poseStatus === 'ready'}
+              showCoM={com.showCoM}
+              onToggleCoM={com.toggleCoM}
+              comEventCount={com.comEvents.length}
+              showCoMEvents={com.showCoMEvents}
+              onToggleCoMEvents={com.toggleCoMEvents}
+              onRecordCoMEvent={com.recordEvent}
+              onClearCoMEvents={com.clearEvents}
+              disabled={!video.videoMeta}
+            />
+          </>)}
+          </div>
+          {hasClip && (
+              <button
+                type="button"
+                onClick={toggleTimeline}
+                className={`shrink-0 flex items-center gap-1.5 h-9 px-3 rounded-md border text-[13px] font-semibold transition-colors ${showTimeline ? 'border-proven text-white bg-proven/15' : 'border-zinc-700 text-zinc-300 hover:border-zinc-500'}`}
+                title={showTimeline ? 'Hide the timeline' : 'Show the timeline: contacts, speed and the sprint start'}
+              >
+                Timeline <span className="text-[10px]">{showTimeline ? '▾' : '▴'}</span>
+              </button>
+          )}
+        </div>
       </div>
 
       {/* Sprint direction confirmation dialog */}
