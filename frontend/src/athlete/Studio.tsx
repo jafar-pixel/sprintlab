@@ -4,6 +4,7 @@
 // findings with the times to look at, drawing tools, voice-over telestration,
 // notes, and an AI analysis that watches the clip and reads its numbers.
 
+import { createPortal } from 'react-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
@@ -24,7 +25,7 @@ import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, stand
 import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
 import type { Seed } from './pose';
-import { drawBones, drawTag, loadPeople, numberPeople, personAt, savePeople, updatePerson } from './people';
+import { addLock, drawBones, drawTag, isLock, loadPeople, numberPeople, personAt, removeLock, savePeople, updatePerson } from './people';
 import type { ClipPerson } from './people';
 import type { PoseTrack } from './pose';
 import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
@@ -98,7 +99,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [heightText, setHeightText] = useState('');
   const [aiPrev, setAiPrev] = useState<typeof calib>(null);
   const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
-  const follows = useMemo(() => (track ? cameraFollows(track, steps) : false), [track, steps]);
+  // a panning / following camera: footprints only at their moment, and no step lengths (the ground moves in the picture)
+  const follows = useMemo(() => (track ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
   const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
   const stride = useMemo(() => (track ? strideOf(track, steps, follows ? null : scale) : null), [track, steps, scale, follows]);
   const allNumbers = useMemo(() => {
@@ -196,7 +198,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [peopleWait, setPeopleWait] = useState(false);
   const usePeople = (ps: ClipPerson[]) => {
     setPeople(ps);
-    const mine = ps.find((p) => p.athleteId && p.athleteId === video.athlete_id) ?? ps.find((p) => p.review) ?? ps[0];
+    const locked = ps.filter((p) => isLock(p) && p.lockState === 'done' && p.track.frames.length);
+    const auto = ps.filter((p) => !isLock(p));
+    const mine = locked.find((p) => p.athleteId === (athleteId ?? video.athlete_id)) ?? locked[0]
+      ?? auto.find((p) => p.athleteId && p.athleteId === video.athlete_id) ?? auto.find((p) => p.review) ?? auto[0];
     if (mine) { setFocusNo(mine.no); setTrack(mine.track); setPoseOn(true); }
   };
   useEffect(() => {
@@ -213,8 +218,53 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     return () => { live2 = false; window.clearTimeout(timer); };
   }, [video.id]);
   const [phoneFallback, setPhoneFallback] = useState(false);
+  // ── pick & lock: the coach taps the athletes to follow; the server follows only them ──
+  const [lockAsk, setLockAsk] = useState<{ seed: Seed; athleteId: string; newAth: { first: string; last: string; ft: string; inch: string } | null } | null>(null);
+  const [lockBusy, setLockBusy] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [extraAthletes, setExtraAthletes] = useState<AthleteRow[]>([]);
+  const roster = useMemo(() => [...athletes, ...extraAthletes.filter((x) => !athletes.some((a) => a.id === x.id))], [athletes, extraAthletes]);
+  const locks = people.filter(isLock);
+  const lockPending = locks.some((p) => p.lockState === 'pending');
+  const autoPeople = people.filter((p) => !isLock(p));
+  const shownPeople = locks.length && !showAll ? locks.filter((p) => p.lockState === 'done') : people.filter((p) => !isLock(p) || p.lockState === 'done');
+  const confirmLock = async () => {
+    if (!lockAsk) return;
+    setLockBusy(true);
+    try {
+      let id = lockAsk.athleteId;
+      if (lockAsk.newAth) {
+        const n = lockAsk.newAth;
+        const inches = (parseInt(n.ft || '0', 10) || 0) * 12 + (parseInt(n.inch || '0', 10) || 0);
+        const a = await createAthlete(me, { first_name: n.first, last_name: n.last } as Parameters<typeof createAthlete>[1], inches > 36 ? inches : null);
+        setExtraAthletes((xs) => [...xs, a]); onAthleteCreated?.();
+        id = a.id;
+      }
+      if (!id) return;
+      await addLock(video.id, id, lockAsk.seed, people);
+      if (!video.athlete_id && !athleteId) { try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch { /* the lock still runs */ } }
+      setLockAsk(null); setShowAll(false);
+      setPeople(await loadPeople(video.id));
+    } catch (e) { setErr((e as Error).message); } finally { setLockBusy(false); }
+  };
+  const unlock = async (no: number) => {
+    try { await removeLock(video.id, no); const ps = await loadPeople(video.id); setPeople(ps); if (focusNo === no) usePeople(ps); } catch (e) { setErr((e as Error).message); }
+  };
+  // while the server is locking on, check every few seconds and show the result as soon as it lands
+  useEffect(() => {
+    if (!lockPending) return;
+    let on = true;
+    const id = window.setInterval(async () => {
+      const ps = await loadPeople(video.id);
+      if (!on) return;
+      if (!ps.some((p) => isLock(p) && p.lockState === 'pending')) { usePeople(ps); setShowAll(false); } else setPeople(ps);
+    }, 5000);
+    return () => { on = false; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockPending, video.id]);
   const nameOf = (p: ClipPerson) => {
-    const a = p.athleteId ? athletes.find((x) => x.id === p.athleteId) : null;
+    const a = p.athleteId ? roster.find((x) => x.id === p.athleteId) : null;
+    if (isLock(p)) return a ? `🔒 ${a.first_name}` : '🔒';
     return a ? `#${p.no} ${a.first_name}` : `#${p.no}`;
   };
   const usePoseTrack = async (tr: PoseTrack) => {
@@ -253,6 +303,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   };
   const pickAt = async (seed: Seed) => {
     setPicking(false);
+    if (isCoach && canEditClip) { if (playing) pause(); setLockAsk({ seed, athleteId: (athleteId ?? '') as string, newAth: null }); return; }
     if (people.length) {
       const p = personAt(people, seed.t, seed.x, seed.y);
       if (p) { await focusPerson(p); return; }
@@ -345,7 +396,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
   }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
   const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
+  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -802,9 +853,51 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           )}
           {picking && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
-              🎯 Tap the athlete to analyse{people.length || track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
+              🎯 {isCoach && canEditClip ? 'Tap the athlete to lock on to' : 'Tap the athlete to analyse'}{isCoach && canEditClip || people.length || track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
               <button type="button" className="text-zinc-400" onClick={() => setPicking(false)}>Cancel</button>
             </div>
+          )}
+          {lockAsk && (
+            <>
+            <span className="absolute z-[6] w-6 h-6 -ml-3 -mt-3 rounded-full border-2 border-emerald-400 bg-emerald-400/30 pointer-events-none animate-pulse" style={{ left: `${lockAsk.seed.x * 100}%`, top: `${lockAsk.seed.y * 100}%` }} />
+            {createPortal(
+            <div className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-24 z-50 flex justify-center p-3 pointer-events-none" onPointerDown={(e) => e.stopPropagation()}>
+              <div className="pointer-events-auto w-[min(100%,380px)] rounded-xl bg-[#0D1728] border border-emerald-400/70 p-3 flex flex-col gap-2 shadow-2xl">
+                <div className="text-[13px] font-bold text-white">🔒 Lock on to this athlete</div>
+                {!lockAsk.newAth ? (
+                  <select autoFocus value={lockAsk.athleteId} onChange={(e) => e.target.value === '__new' ? setLockAsk({ ...lockAsk, athleteId: '', newAth: { first: '', last: '', ft: '', inch: '' } }) : setLockAsk({ ...lockAsk, athleteId: e.target.value })}
+                    className="h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm">
+                    <option value="">Who is this?</option>
+                    {roster.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}{locks.some((l) => l.athleteId === a.id) ? ' (re-lock)' : ''}</option>)}
+                    <option value="__new">+ New athlete…</option>
+                  </select>
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex gap-1.5">
+                      <input autoFocus value={lockAsk.newAth.first} onChange={(e) => setLockAsk({ ...lockAsk, newAth: { ...lockAsk.newAth!, first: e.target.value } })} placeholder="First name" className="h-9 min-w-0 flex-1 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm" />
+                      <input value={lockAsk.newAth.last} onChange={(e) => setLockAsk({ ...lockAsk, newAth: { ...lockAsk.newAth!, last: e.target.value } })} placeholder="Last name" className="h-9 min-w-0 flex-1 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm" />
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[12px] text-[#8A9AB5]">
+                      Height (optional)
+                      <input inputMode="numeric" value={lockAsk.newAth.ft} onChange={(e) => setLockAsk({ ...lockAsk, newAth: { ...lockAsk.newAth!, ft: e.target.value.replace(/\D/g, '') } })} placeholder="ft" className="h-8 w-12 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm text-white" />
+                      <input inputMode="numeric" value={lockAsk.newAth.inch} onChange={(e) => setLockAsk({ ...lockAsk, newAth: { ...lockAsk.newAth!, inch: e.target.value.replace(/\D/g, '') } })} placeholder="in" className="h-8 w-12 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm text-white" />
+                      <button type="button" className="ml-auto text-[11px] text-[#8A9AB5] underline" onClick={() => setLockAsk({ ...lockAsk, newAth: null })}>Pick from roster</button>
+                    </div>
+                    <span className="text-[10px] text-[#8A9AB5]">Makes a new athlete profile. Height lets PROVEN measure speed; fill in the rest from their profile later.</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <button type="button" disabled={lockBusy || (lockAsk.newAth ? !lockAsk.newAth.first.trim() || !lockAsk.newAth.last.trim() : !lockAsk.athleteId)}
+                    onClick={() => void confirmLock()} className="h-9 px-4 rounded-md bg-emerald-400 text-black text-sm font-bold disabled:opacity-40">{lockBusy ? 'Saving…' : lockAsk.newAth ? 'Create & lock on' : 'Lock on'}</button>
+                  <button type="button" onClick={() => setLockAsk(null)} className="h-9 px-3 text-sm text-[#8A9AB5]">Cancel</button>
+                  <button type="button" onClick={() => { setLockAsk(null); setPicking(true); }} className="ml-auto text-[11px] text-[#8A9AB5] underline">Tap again</button>
+                </div>
+              </div>
+            </div>, document.body)}
+            </>
+          )}
+          {lockPending && !lockAsk && (
+            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-emerald-400/70 text-[11px] font-bold text-emerald-200">🔒 PROVEN server is locking on… the skeleton appears when it’s done</div>
           )}
           {calibrating && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center max-w-[95%]">
@@ -986,14 +1079,49 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         </div>
         <div className="flex flex-col gap-2 lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
 
-        {people.length > 0 && (
+        {locks.length > 0 && (
           <Card>
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">People in this clip · {people.length}</div>
+              <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-300">🔒 Locked athletes · {locks.length}</div>
+              {isCoach && canEditClip && <button type="button" onClick={() => { if (playing) pause(); setPicking(true); }} className="text-[11px] text-emerald-300 underline">+ Lock another</button>}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {locks.map((p) => {
+                const a = roster.find((x) => x.id === p.athleteId);
+                return (
+                  <div key={p.no} className={`flex flex-col gap-1 px-2 py-1.5 rounded-lg border ${p.no === focusNo ? 'border-emerald-300/70 bg-emerald-400/5' : 'border-[#1C2A42]'}`}>
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ background: p.color }} />
+                      <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-white">{a ? `${a.first_name} ${a.last_name}` : 'Athlete'}</span>
+                      {p.lockState === 'pending' && <span className="text-[11px] text-emerald-200">locking on…</span>}
+                      {p.lockState === 'done' && <span className="text-[10px] text-[#8A9AB5]" title="Share of the clip this athlete is followed">{Math.round(p.coverage * 100)}%</span>}
+                      {p.lockState === 'done' && <button type="button" onClick={() => void focusPerson(p)} className={`text-[11px] px-2 py-0.5 rounded font-bold ${p.no === focusNo ? 'bg-white text-black' : 'bg-zinc-700'}`}>{p.no === focusNo ? 'Analysing' : 'Analyse'}</button>}
+                      {isCoach && canEditClip && <button type="button" title="Stop following this athlete" onClick={() => void unlock(p.no)} className="text-[12px] text-[#8A9AB5] px-1">✕</button>}
+                    </div>
+                    {p.lockState === 'failed' && <span className="text-[11px] text-orange-300">{p.lockError ?? 'Could not lock on.'} Tap them again on a clear frame.</span>}
+                    {p.lockState === 'done' && p.coverage < 0.6 && <span className="text-[10px] text-[#8A9AB5]">Lost them for part of the clip — pause where they're visible and tap them again to re-lock.</span>}
+                  </div>
+                );
+              })}
+            </div>
+            {autoPeople.length > 0 && (
+              <button type="button" onClick={() => setShowAll((x) => !x)} className="mt-2 text-[11px] text-[#8A9AB5] underline">{showAll ? 'Hide everyone else' : `Show everyone (${autoPeople.length} numbered by the server)`}</button>
+            )}
+          </Card>
+        )}
+        {locks.length === 0 && isCoach && canEditClip && (
+          <button type="button" onClick={() => { if (playing) pause(); setPicking(true); }} className="rounded-lg border border-emerald-400/50 bg-emerald-400/5 px-3 py-2 text-left text-[12px] text-emerald-200">
+            🔒 <b>Lock on to an athlete</b> — pause where they're clear, tap them and pick their name (or make a new athlete). PROVEN follows only them.
+          </button>
+        )}
+        {autoPeople.length > 0 && (!locks.length || showAll) && (
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <div className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">People in this clip · {autoPeople.length}</div>
               <div className="text-[10px] text-[#8A9AB5]">tap a number on the video, or Analyse</div>
             </div>
             <div className="flex flex-col gap-1.5">
-              {people.map((p) => (
+              {autoPeople.map((p) => (
                 <div key={p.no} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border ${p.no === focusNo ? 'border-white/60 bg-white/5' : 'border-[#1C2A42]'}`}>
                   <span className="w-9 h-7 shrink-0 rounded-md grid place-items-center text-[12px] font-black text-black" style={{ background: p.color }}>#{p.no}</span>
                   {isCoach ? (

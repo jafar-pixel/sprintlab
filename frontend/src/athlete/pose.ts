@@ -17,7 +17,7 @@ export const BONES: [number, number, 'l' | 'r' | 'c'][] = [
 export interface PoseFrame { t: number; k: number[] | null }
 /** Everyone the camera saw in one frame (flat keypoints per person). Kept in memory only, never saved. */
 export interface PeopleFrame { t: number; people: number[][] }
-export interface PoseTrack { fps: number; w: number; h: number; frames: PoseFrame[]; model: string; people?: PeopleFrame[] }
+export interface PoseTrack { fps: number; w: number; h: number; frames: PoseFrame[]; model: string; people?: PeopleFrame[]; seeds?: Seed[]; camera?: { moving: boolean }; error?: string | null }
 /** Where the coach tapped the athlete: time in the clip and a point on them (0-1). */
 export interface Seed { t: number; x: number; y: number }
 

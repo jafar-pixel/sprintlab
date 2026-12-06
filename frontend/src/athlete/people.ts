@@ -17,9 +17,14 @@ export interface ClipPerson {
   firstT: number;
   lastT: number;
   coverage: number;
-  engine: 'phone' | 'server';
+  engine: 'phone' | 'server' | 'lock';
+  /** lock: waiting for the server, or it could not find them */
+  lockState?: 'pending' | 'done' | 'failed';
+  lockError?: string;
   track: PoseTrack;
 }
+
+export const isLock = (p: ClipPerson) => p.engine === 'lock';
 
 const hipX = (k: number[]) => (k[69] + k[72]) / 2;
 const round = (k: number[]) => k.map((v) => Math.round(v * 1000) / 1000);
@@ -100,8 +105,38 @@ const fromRow = (r: Row): ClipPerson => ({
   faceScore: r.face_score == null ? null : Number(r.face_score), review: !!r.review, hidden: !!r.hidden,
   color: String(r.color ?? PERSON_COLORS[(Number(r.person_no) - 1) % PERSON_COLORS.length]),
   firstT: Number(r.first_t ?? 0), lastT: Number(r.last_t ?? 0), coverage: Number(r.coverage ?? 0),
-  engine: String(r.engine ?? 'phone').startsWith('server') ? 'server' : 'phone', track: r.track as PoseTrack,
+  engine: String(r.engine ?? 'phone').startsWith('server') ? 'server' : String(r.engine ?? '').startsWith('lock') ? 'lock' : 'phone',
+  lockState: r.engine === 'lock-pending' ? 'pending' : r.engine === 'lock-failed' ? 'failed' : r.engine === 'lock' ? 'done' : undefined,
+  lockError: ((r.track as { error?: string } | null)?.error) ?? undefined,
+  track: (r.track as PoseTrack) ?? { fps: 30, w: 0, h: 0, model: 'lock', frames: [] },
 });
+
+/** The coach tapped an athlete on a paused frame: the server locks on to them (a second tap on the same athlete re-anchors). */
+export async function addLock(videoId: string, athleteId: string, seed: { t: number; x: number; y: number }, people: ClipPerson[]): Promise<void> {
+  if (!sb) throw new Error('PROVEN database is not configured.');
+  const mine = people.find((p) => isLock(p) && p.athleteId === athleteId);
+  if (mine) {
+    const seeds = [...((mine.track as PoseTrack & { seeds?: unknown[] }).seeds ?? []), seed];
+    const { error } = await sb.from('proven_clip_people').update({ engine: 'lock-pending', track: { ...mine.track, seeds, error: null }, updated_at: new Date().toISOString() })
+      .eq('video_id', videoId).eq('person_no', mine.no);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  const used = new Set(people.map((p) => p.no));
+  let no = 101; while (used.has(no)) no++;
+  const { error } = await sb.from('proven_clip_people').insert({
+    video_id: videoId, person_no: no, athlete_id: athleteId, named_by: 'coach', review: true, hidden: false,
+    color: PERSON_COLORS[(no - 101) % PERSON_COLORS.length], coverage: 0, first_t: seed.t, last_t: seed.t,
+    engine: 'lock-pending', track: { fps: 30, w: 0, h: 0, model: 'lock', frames: [], seeds: [seed] },
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function removeLock(videoId: string, no: number): Promise<void> {
+  if (!sb) return;
+  const { error } = await sb.from('proven_clip_people').delete().eq('video_id', videoId).eq('person_no', no).like('engine', 'lock%');
+  if (error) throw new Error(error.message);
+}
 
 export async function loadPeople(videoId: string): Promise<ClipPerson[]> {
   if (!sb) return [];
@@ -113,8 +148,10 @@ export async function loadPeople(videoId: string): Promise<ClipPerson[]> {
 /** Replace everyone saved for this clip (after a new pose pass). */
 export async function savePeople(videoId: string, people: ClipPerson[]): Promise<void> {
   if (!sb) return;
-  const del = await sb.from('proven_clip_people').delete().eq('video_id', videoId);
+  // never the athletes the coach locked on to
+  const del = await sb.from('proven_clip_people').delete().eq('video_id', videoId).or('engine.is.null,engine.not.like.lock*');
   if (del.error) throw new Error(del.error.message);
+  people = people.filter((p) => !isLock(p));
   if (!people.length) return;
   const { error } = await sb.from('proven_clip_people').insert(people.map((p) => ({
     video_id: videoId, person_no: p.no, athlete_id: p.athleteId, named_by: p.namedBy, face_score: p.faceScore,

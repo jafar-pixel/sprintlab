@@ -283,11 +283,59 @@ def requeue_old_people(db: Supa) -> int:
     """Clips numbered by an older tracker go back in the queue once (coach names are kept by position)."""
     # a clip that was mid-way when the server restarted would otherwise stay "processing" for ever (one worker per server)
     db.patch('videos', {'people_status': 'eq.processing'}, {'people_status': 'queued'})
-    rows = db.get('proven_clip_people', {'select': 'video_id', 'engine': f'neq.{PEOPLE_ENGINE}'})
+    rows = db.get('proven_clip_people', {'select': 'video_id', 'and': f'(engine.neq.{PEOPLE_ENGINE},engine.not.like.lock*)'})
     ids = sorted({r['video_id'] for r in rows})
     for vid in ids:
         db.patch('videos', {'id': f'eq.{vid}', 'people_status': 'eq.done'}, {'people_status': 'queued'})
     return len(ids)
+
+
+def lock_one(db: Supa, tracker) -> bool:
+    """The coach tapped athletes to lock on to: follow only them through the clip (first in line — the coach is waiting)."""
+    from proven_lock import lock_rows, scan_video
+
+    pend = db.get('proven_clip_people', {'select': 'video_id', 'engine': 'eq.lock-pending', 'limit': '1'})
+    if not pend:
+        return False
+    vid = pend[0]['video_id']
+    locks = db.get('proven_clip_people', {'select': 'person_no,track,engine', 'video_id': f'eq.{vid}', 'engine': 'like.lock*', 'order': 'person_no'})
+    vs = db.get('videos', {'select': 'id,storage_path', 'id': f'eq.{vid}'})
+    path = (vs[0]['storage_path'] if vs else '') or ''
+
+    def fail(msg: str):
+        for r in locks:
+            if r['engine'] == 'lock-pending':
+                tr = dict(r.get('track') or {})
+                tr['error'] = msg
+                db.patch('proven_clip_people', {'video_id': f'eq.{vid}', 'person_no': f'eq.{r["person_no"]}'}, {'engine': 'lock-failed', 'track': tr})
+
+    if not path or path.startswith('http'):
+        fail('This clip is stored outside PROVEN, so the server cannot read it.')
+        return True
+    ext = os.path.splitext(path)[1] or '.mp4'
+    fd, tmp = tempfile.mkstemp(suffix=ext)
+    os.close(fd)
+    try:
+        db.download(path, tmp)
+        per_frame, looks, shifts, fps, w, h = scan_video(tracker, tmp)
+        spec = [{'no': r['person_no'], 'seeds': (r.get('track') or {}).get('seeds') or []} for r in locks]
+        rows = lock_rows(per_frame, looks, shifts, spec, fps, w, h, 'rtmlib-wholebody→mp33·lock')
+        for r in rows:
+            body = {'engine': 'lock' if r['found'] else 'lock-failed', 'track': r['track'], 'coverage': r['coverage'],
+                    'first_t': r['first_t'], 'last_t': r['last_t']}
+            if not r['found']:
+                body['track'] = {**r['track'], 'error': 'No athlete under that tap. Pause where they are clear of others and tap their body.'}
+            db.patch('proven_clip_people', {'video_id': f'eq.{vid}', 'person_no': f'eq.{r["no"]}'}, body)
+        print(f'[worker] locked {len(rows)} athlete(s) in {vid}')
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        try:
+            fail(str(e)[:300])
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+    finally:
+        os.path.exists(tmp) and os.unlink(tmp)
+    return True
 
 
 def people_one(db: Supa, tracker) -> bool:
@@ -328,8 +376,9 @@ def people_one(db: Supa, tracker) -> bool:
         if fe and people:
             embs = {p['no']: person_faces(fe, tmp, per_frame, p['members']) for p in people}
             named = match_people(embs, refs)
-        before = db.get('proven_clip_people', {'select': 'person_no,athlete_id,named_by,review,hidden,track', 'video_id': f'eq.{v["id"]}'})
-        db.delete('proven_clip_people', {'video_id': f'eq.{v["id"]}'})
+        before = db.get('proven_clip_people', {'select': 'person_no,athlete_id,named_by,review,hidden,track', 'video_id': f'eq.{v["id"]}',
+                                               'or': '(engine.is.null,engine.not.like.lock*)'})
+        db.delete('proven_clip_people', {'video_id': f'eq.{v["id"]}', 'or': '(engine.is.null,engine.not.like.lock*)'})
         for p in people:
             row = {
                 'video_id': v['id'], 'person_no': p['no'], 'review': True, 'hidden': False,
@@ -437,7 +486,7 @@ def start(make_tracker) -> bool:
         while True:
             try:
                 tracker = tracker or make_tracker()
-                busy = process_one(db, tracker) or people_one(db, tracker) or learn_one(db, tracker)
+                busy = lock_one(db, tracker) or process_one(db, tracker) or people_one(db, tracker) or learn_one(db, tracker)
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
                 busy = False
