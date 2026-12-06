@@ -100,7 +100,7 @@ const fromRow = (r: Row): ClipPerson => ({
   faceScore: r.face_score == null ? null : Number(r.face_score), review: !!r.review, hidden: !!r.hidden,
   color: String(r.color ?? PERSON_COLORS[(Number(r.person_no) - 1) % PERSON_COLORS.length]),
   firstT: Number(r.first_t ?? 0), lastT: Number(r.last_t ?? 0), coverage: Number(r.coverage ?? 0),
-  engine: (r.engine as 'phone' | 'server') ?? 'phone', track: r.track as PoseTrack,
+  engine: String(r.engine ?? 'phone').startsWith('server') ? 'server' : 'phone', track: r.track as PoseTrack,
 });
 
 export async function loadPeople(videoId: string): Promise<ClipPerson[]> {

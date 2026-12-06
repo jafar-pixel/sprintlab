@@ -60,3 +60,63 @@ def test_faces_name_one_athlete_each_and_only_when_sure():
     out = match_people(people, {'mark': [a], 'liz': [b]})
     assert out[1][0] == 'mark' and out[2][0] == 'liz'
     assert 3 not in out
+
+
+def test_two_skeletons_on_one_body_are_one_person():
+    frames = []
+    for f in range(60):
+        a = person(800, 540)
+        dup = (a[0] + np.array([6.0, -4.0]), a[1] * 0.8)            # the model's second, slightly-off skeleton
+        frames.append([a, dup, person(1400, 540)] if f % 3 else [a, person(1400, 540)])
+    rows = build_people(frames, W, H, 30.0, 'test')
+    assert len(rows) == 2
+
+
+def test_sprinter_out_of_the_blocks_keeps_one_number_past_people_standing_by():
+    fps, frames = 30.0, []
+    for f in range(120):
+        ps = [person(700, 520, 0.9), person(1000, 500, 0.9), person(1300, 520, 0.9)]   # athletes waiting behind
+        x = 300 + 0.6 * f * f if f < 40 else 300 + 960 + 48 * (f - 40)                 # accelerates, then holds speed
+        if x < 1900:
+            ps.append(person(x, 640, 0.7 + min(f, 30) / 100))                           # rises from the crouch
+        frames.append(ps)
+    rows = build_people(frames, W, H, fps, 'test')
+    assert len(rows) == 4
+    runner = max(rows, key=lambda r: np.ptp([fr['k'][69] for fr in r['track']['frames'] if fr['k']]))   # the one who travelled
+    seen = sum(1 for fr in runner['track']['frames'] if fr['k'])
+    assert seen >= 0.9 * sum(1 for f in range(120) if (300 + 0.6 * f * f if f < 40 else 1260 + 48 * (f - 40)) < 1900)
+
+
+def test_hidden_for_over_a_second_comes_back_with_the_same_number():
+    fps, frames = 30.0, []
+    for f in range(150):
+        ps = [person(1600, 520)]
+        if not (50 <= f < 90):                     # 1.3 s behind a group
+            ps.append(person(300 + f * 6, 540))
+        frames.append(ps)
+    rows = build_people(frames, W, H, fps, 'test')
+    assert len(rows) == 2
+
+
+def test_two_athletes_standing_shoulder_to_shoulder_stay_two():
+    frames = [[person(900, 540), person(1040, 540)] for _ in range(60)]
+    rows = build_people(frames, W, H, 30.0, 'test')
+    assert len(rows) == 2
+
+
+def test_numbers_are_locked_where_athletes_stand_still_at_the_start():
+    fps, frames = 30.0, []
+    for f in range(120):
+        ps = [person(1000, 520), person(1500, 520)]
+        ps.append(person(300 + max(0, f - 20) * 14, 560))          # far left, waits 20 frames, then runs past both
+        if f >= 60:
+            ps.append(person(100, 500))                             # walks in later, at the far left
+        frames.append(ps)
+    rows = build_people(frames, W, H, fps, 'test')
+    starts = {r['no']: next(fr['k'][69] for fr in r['track']['frames'] if fr['k']) for r in rows}
+    assert abs(starts[1] - (300 - 25) / W) < 0.02                  # the runner was leftmost when still → #1, kept to the end
+    assert abs(starts[2] - (1000 - 25) / W) < 0.02
+    assert abs(starts[3] - (1500 - 25) / W) < 0.02
+    assert abs(starts[4] - (100 - 25) / W) < 0.02                  # the late arrival comes after everyone who started
+    runner = next(r for r in rows if r['no'] == 1)
+    assert sum(1 for fr in runner['track']['frames'] if fr['k']) >= 110

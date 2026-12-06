@@ -276,6 +276,18 @@ def consented_refs(db: Supa) -> dict:
     return refs
 
 
+PEOPLE_ENGINE = 'server-v2'   # numbers locked at the start, duplicate skeletons removed, longer re-joins
+
+
+def requeue_old_people(db: Supa) -> int:
+    """Clips numbered by an older tracker go back in the queue once (coach names are kept by position)."""
+    rows = db.get('proven_clip_people', {'select': 'video_id', 'engine': f'neq.{PEOPLE_ENGINE}'})
+    ids = sorted({r['video_id'] for r in rows})
+    for vid in ids:
+        db.patch('videos', {'id': f'eq.{vid}', 'people_status': 'eq.done'}, {'people_status': 'queued'})
+    return len(ids)
+
+
 def people_one(db: Supa, tracker) -> bool:
     """Number everyone in the next clip that hasn't been done (new uploads first, then older clips)."""
     from proven_people import build_people, match_people, person_faces
@@ -320,7 +332,7 @@ def people_one(db: Supa, tracker) -> bool:
             row = {
                 'video_id': v['id'], 'person_no': p['no'], 'review': True, 'hidden': False,
                 'color': COLORS[(p['no'] - 1) % len(COLORS)], 'first_t': p['first_t'], 'last_t': p['last_t'],
-                'coverage': p['coverage'], 'engine': 'server', 'track': p['track'],
+                'coverage': p['coverage'], 'engine': PEOPLE_ENGINE, 'track': p['track'],
             }
             if p['no'] in named:
                 row['athlete_id'], row['face_score'] = named[p['no']]
@@ -415,6 +427,11 @@ def start(make_tracker) -> bool:
 
     def loop():
         tracker = None
+        try:
+            n = requeue_old_people(db)
+            n and print(f'[worker] re-numbering {n} clip(s) with the new tracker')
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
         while True:
             try:
                 tracker = tracker or make_tracker()
