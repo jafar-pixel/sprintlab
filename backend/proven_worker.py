@@ -281,6 +281,8 @@ PEOPLE_ENGINE = 'server-v2'   # numbers locked at the start, duplicate skeletons
 
 def requeue_old_people(db: Supa) -> int:
     """Clips numbered by an older tracker go back in the queue once (coach names are kept by position)."""
+    # a clip that was mid-way when the server restarted would otherwise stay "processing" for ever (one worker per server)
+    db.patch('videos', {'people_status': 'eq.processing'}, {'people_status': 'queued'})
     rows = db.get('proven_clip_people', {'select': 'video_id', 'engine': f'neq.{PEOPLE_ENGINE}'})
     ids = sorted({r['video_id'] for r in rows})
     for vid in ids:
