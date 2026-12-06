@@ -135,6 +135,12 @@ export function buildBodyReport(inp: BodyInput): FlowReport & { parts: { part: P
   }
   const pct = (px: number) => (100 * px) / body;
   let signature: Signature | null = null;
+  // Front or side, judged on the frames of each movement (a clip can change camera between parts).
+  const viewOf = (fs: number[]): 'front' | 'side' | null => {
+    const w = fs.filter((f) => ok(get(f), LSH, RSH)).map((f) => Math.abs(get(f)[LSH].x - get(f)[RSH].x));
+    return w.length < 3 ? null : median(w) > 0.15 * body ? 'front' : 'side';
+  };
+  const clipS = n / fps;
 
   // ── standing tall: height + proportions + posture ─────────────────────
   const st = longest(labels, 'stand');
@@ -187,13 +193,14 @@ export function buildBodyReport(inp: BodyInput): FlowReport & { parts: { part: P
     if (trunk > 8) flags.push({ level: 'check', message: `Leans ${trunk.toFixed(0)}° standing tall — check posture.`, frame: st[0] });
     metrics.push({ label: 'Camera view', value: view === 'front' ? 'Front' : 'Side', note: view === 'side' ? 'knee cave-in and hip level need a front view' : 'trunk lean and shin angle need a side view' });
   } else {
-    flags.push({ level: 'check', message: 'No still standing found. Start with 3 s standing tall, whole body in frame.' });
+    flags.push({ level: 'check', message: 'No still standing found (needs 3 s). Start with the athlete standing tall and still, whole body in frame.' });
   }
 
   // ── overhead squat ───────────────────────────────────────────────────
   const sq = runs(labels, 'squat');
   if (sq.length) {
     const fs = sq.flatMap(([a, b]) => range(a, b)).filter((f) => ok(get(f), LHIP, RHIP, LKNEE, RKNEE, LANK, RANK));
+    const sqView = viewOf(fs) ?? view;
     const hy = fs.map((f) => mid(get(f)[LHIP], get(f)[RHIP]).y);
     const bottoms: number[] = [];
     for (let i = 1; i < fs.length - 1; i++) {
@@ -215,10 +222,17 @@ export function buildBodyReport(inp: BodyInput): FlowReport & { parts: { part: P
     });
     if (reps.length) {
       const depth = median(reps.map((r) => r.knee));
-      metrics.push({ label: 'Squat reps', value: `${reps.length}` }, { label: 'Squat depth (knee angle)', value: `${depth.toFixed(0)}°`, note: `${reps.filter((r) => r.belowKnee).length}/${reps.length} with hips below knees` });
-      Object.assign(data, { squatReps: reps.length, squatKneeDeg: +depth.toFixed(1) });
-      if (depth > 110) flags.push({ level: 'check', message: `Shallow squat (knee ${depth.toFixed(0)}°). Often ankle or hip mobility.`, frame: reps[0].f });
-      if (view === 'side') {
+      metrics.push({ label: 'Squat reps', value: `${reps.length}`, note: `${sqView === 'front' ? 'front' : 'side'} view` });
+      if (sqView === 'side') {
+        // knee angle is only true in a side view (from the front it is foreshortened)
+        metrics.push({ label: 'Squat depth (knee angle)', value: `${depth.toFixed(0)}°`, note: `${reps.filter((r) => r.belowKnee).length}/${reps.length} with hips below knees` });
+        Object.assign(data, { squatKneeDeg: +depth.toFixed(1) });
+        if (depth > 110) flags.push({ level: 'check', message: `Shallow squat (knee ${depth.toFixed(0)}°). Often ankle or hip mobility.`, frame: reps[0].f });
+      } else {
+        metrics.push({ label: 'Squat depth', value: `${reps.filter((r) => r.belowKnee).length}/${reps.length} reps hips below knees`, note: 'knee angle needs a side view' });
+      }
+      Object.assign(data, { squatReps: reps.length });
+      if (sqView === 'side') {
         const tr = median(reps.map((r) => r.trunk)), sh = median(reps.map((r) => r.shin));
         metrics.push({ label: 'Trunk lean at the bottom', value: `${tr.toFixed(0)}°` }, { label: 'Shin angle (ankle mobility)', value: `${sh.toFixed(0)}°`, note: 'forward from vertical; more = more ankle bend' });
         Object.assign(data, { squatTrunkDeg: +tr.toFixed(1), squatShinDeg: +sh.toFixed(1) });
@@ -243,12 +257,16 @@ export function buildBodyReport(inp: BodyInput): FlowReport & { parts: { part: P
     if (!r) { flags.push({ level: 'check', message: `No single-leg balance on the ${side} leg found.` }); continue; }
     const fs = range(r[0], r[1]).filter((f) => ok(get(f), LHIP, RHIP));
     const xs = fs.map((f) => mid(get(f)[LHIP], get(f)[RHIP]).x);
-    const drops = view === 'front' ? fs.map((f) => Math.abs(tilt(get(f)[LHIP], get(f)[RHIP]))) : [];
-    legs[side] = { hold: (r[1] - r[0] + 1) / fps, sway: pct(sd(xs)), drop: drops.length ? median(drops) : null, f: r[0] };
+    // Hip drop (Trendelenburg) = the FREE-leg side of the pelvis going DOWN. tilt(l, r) is + when the
+    // left hip is lower, so standing on the left (free right) a drop is a negative tilt. A hip that rises
+    // (knee lifted high) is not a drop.
+    const drops = (viewOf(fs) ?? view) === 'front' ? fs.map((f) => { const t = tilt(get(f)[LHIP], get(f)[RHIP]); return side === 'left' ? -t : t; }) : [];
+    legs[side] = { hold: (r[1] - r[0] + 1) / fps, sway: pct(sd(xs)), drop: drops.length ? Math.max(0, median(drops)) : null, f: r[0] };
   }
   for (const side of ['left', 'right'] as const) {
     const s = legs[side]; if (!s) continue;
-    metrics.push({ label: `Balance · ${side} leg`, value: `${s.hold.toFixed(1)} s`, note: `sway ${s.sway.toFixed(1)} % of height${s.drop != null ? ` · hip drop ${s.drop.toFixed(1)}°` : ''}` });
+    const short = s.hold < 3;
+    metrics.push({ label: `Balance · ${side} leg`, value: `${s.hold.toFixed(1)} s`, note: `${short ? 'under 3 s on video: not judged (the Body Check holds 10 s) · ' : ''}sway ${s.sway.toFixed(1)} % of height${s.drop != null ? ` · hip drop ${s.drop.toFixed(1)}°` : ''}` });
     data[`balance${side === 'left' ? 'L' : 'R'}S`] = +s.hold.toFixed(2);
     data[`sway${side === 'left' ? 'L' : 'R'}Pct`] = +s.sway.toFixed(2);
     if (s.drop != null && s.drop > 5) flags.push({ level: 'check', message: `Hip drops ${s.drop.toFixed(0)}° standing on the ${side} leg — glute med (side glute) control.`, frame: s.f });
@@ -295,7 +313,7 @@ export function buildBodyReport(inp: BodyInput): FlowReport & { parts: { part: P
       }
     } else flags.push({ level: 'check', message: 'Walk/jog too short to measure — 10 m across the frame, side-on.' });
   } else {
-    flags.push({ level: 'check', message: 'No walk / jog found. Finish with an easy 10 m walk or jog across the frame.' });
+    flags.push({ level: 'check', message: 'No walk / jog found. The camera must stay still while the athlete walks or jogs 10 m across the frame.' });
   }
 
   // ── identity: body-proportion signature vs past checks (Face ID consent only) ──

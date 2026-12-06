@@ -6,6 +6,7 @@ import { ProvenSection } from '../../proven/ProvenSection';
 import { StatusProvider } from '../dashboard/viewport/StatusBar/StatusContext';
 import { VideoProvider, useVideoContext } from '../dashboard/VideoContext';
 import { PoseProvider, usePose } from '../dashboard/PoseContext';
+import { useSession } from '../../proven/session';
 import { UIProvider } from '../dashboard/UIContext';
 import { CommandProvider, useCommands } from '../dashboard/CommandContext';
 import { CommandPalette } from '../dashboard/CommandPalette';
@@ -50,7 +51,9 @@ const DashboardInner = ({ initialClip, hideAssessment }: { initialClip?: Initial
   // Until there are sprint metrics, the Assessment gets the whole column (no empty telemetry box).
   const { status: poseStatus } = usePose();
   const { metrics } = useVideoContext();
-  const hasTelemetry = poseStatus === 'ready' && !!metrics;
+  const sess = useSession();
+  const bodyTest = sess.stage === 'testing' && sess.plan[sess.current] === 'body';
+  const hasTelemetry = poseStatus === 'ready' && !!metrics && !bodyTest; // sprint telemetry means nothing on a Body Check
   const [telemetryWidth, setTelemetryWidth] = useState(TELEMETRY_DEFAULT);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);

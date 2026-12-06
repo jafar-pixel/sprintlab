@@ -406,7 +406,7 @@ export function useProvenFlow(a: FlowArgs) {
   }, [isCod, phase, poseReady, codReport, failure, a.calibration, calSkipped]);
 
   useEffect(() => {
-    if (isJump || isCod || phase !== 'analyzing' || !poseReady || placed || failure) return;
+    if (isJump || isCod || isBody || phase !== 'analyzing' || !poseReady || placed || failure) return;
     const W = a.poseFrameW;
     const H = a.poseFrameH;
     const com = hipTrack(a.getKeypoints, a.totalFrames);

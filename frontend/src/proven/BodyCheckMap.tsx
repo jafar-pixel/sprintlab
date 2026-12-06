@@ -39,7 +39,8 @@ export function bodyZones(metrics: Metric[]): Record<string, { tone: Tone; lines
   for (const [id, side] of [['balL', 'left'], ['balR', 'right']] as const) {
     const b = find(metrics, new RegExp(`Balance · ${side}`));
     const hold = num(b[0]?.value);
-    set(id, [...b, ...find(metrics, /Balance L vs R/)], worst(Number.isFinite(hold) ? (hold >= 10 ? 'good' : hold >= 5 ? 'watch' : 'flag') : 'none', b.length ? by(num(find(metrics, /Balance L vs R/)[0]?.value), 15, 30) : 'none'));
+    const judged = Number.isFinite(hold) && hold >= 3; // under 3 s on video = cut short (edit / next movement), not judged
+    set(id, [...b, ...find(metrics, /Balance L vs R/)], judged ? worst(hold >= 10 ? 'good' : hold >= 5 ? 'watch' : 'flag', by(num(find(metrics, /Balance L vs R/)[0]?.value), 15, 30)) : 'none');
   }
   const g = find(metrics, /Cadence|Step timing|Step length|Speed/);
   set('gait', g, worst(g.length ? 'good' : 'none', by(num(find(metrics, /Step timing/)[0]?.value), 5, 10)));
