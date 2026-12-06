@@ -9,9 +9,20 @@ import type { ReviewFinding } from '../proven/decisions';
 import { QUALITIES } from './Overview';
 import type { Quality } from './Overview';
 import { Panel, Tag } from './ui';
+import { loadMdc, refreshReliability } from '../proven/reliability';
+import { BATTERY } from '../proven/battery';
+
+export type Verdict = 'one test' | 'improving' | 'stalling' | 'regressing';
+/** Real change only when it beats the smallest real change (MDC95); without one, the 2% rule. */
+export function verdictOf(t: Trend, mdc: number | undefined): { v: Verdict; real: boolean } {
+  if (t.points.length < 2) return { v: 'one test', real: false };
+  const diff = Math.abs(t.now - t.base);
+  if (mdc != null) return diff < mdc ? { v: 'stalling', real: true } : { v: t.better ? 'improving' : 'regressing', real: true };
+  return { v: Math.abs(t.changePct) < 2 ? 'stalling' : t.better ? 'improving' : 'regressing', real: false };
+}
 
 type Row = { exercise_key: string; metric: string; value: number; measured_at: string };
-export interface Trend { q: Quality; points: { at: string; value: number }[]; base: number; now: number; changePct: number; better: boolean; validated: boolean }
+export interface Trend { key: string; q: Quality; points: { at: string; value: number }[]; base: number; now: number; changePct: number; better: boolean; validated: boolean }
 
 /** One point per day for a quality (first source with data), oldest first. */
 export function trendOf(q: Quality, rows: Row[]): Trend | null {
@@ -25,14 +36,20 @@ export function trendOf(q: Quality, rows: Row[]): Trend | null {
     const base = points[0].value, now = points[points.length - 1].value;
     const changePct = base ? (100 * (now - base)) / base : 0;
     const better = q.lowerIsBetter ? now < base : now > base;
-    return { q, points, base, now, changePct, better, validated: points.length > 1 && better && Math.abs(changePct) >= 2 };
+    return { key: `${s.test}.${s.metric}`, q, points, base, now, changePct, better, validated: points.length > 1 && better && Math.abs(changePct) >= 2 };
   }
   return null;
 }
 /** Which quality a fault is measured by. */
 const FAULT_QUALITY: Record<string, string> = { popping_up: 'accel', long_contact: 'rsi', overstride: 'top', low_knee_drive: 'top', trunk_control: 'top', backside_recovery: 'top', left_right: 'cod', arm_swing: 'top', rhythm_break: 'accel' };
 
-export function Reassess({ athleteId, onUpdatePlan }: { athleteId: string; onUpdatePlan?: () => void }) {
+export function Reassess({ athleteId, onUpdatePlan, onRetest }: { athleteId: string; onUpdatePlan?: () => void; onRetest?: (plan: string[]) => void }) {
+  const [mdc, setMdc] = useState<Record<string, number>>({});
+  useEffect(() => {
+    // Coaches recompute measurement error from every saved attempt; everyone reads the stored values.
+    const go = onUpdatePlan ? refreshReliability().catch(() => []) : Promise.resolve([]);
+    void go.then(() => loadMdc()).then(setMdc);
+  }, [athleteId, onUpdatePlan]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [finds, setFinds] = useState<ReviewFinding[]>([]);
   useEffect(() => {
@@ -48,7 +65,10 @@ export function Reassess({ athleteId, onUpdatePlan }: { athleteId: string; onUpd
   const limiterQualities = new Set(finds.filter((f) => f.decision === 'confirmed').map((f) => FAULT_QUALITY[f.fault]).filter(Boolean));
   const stillHit = new Set(finds.filter((f) => f.sessionDate === latestSession).map((f) => FAULT_QUALITY[f.fault]));
   const focus = trends.find((t) => t.q.key === sel) ?? trends.find((t) => limiterQualities.has(t.q.key)) ?? trends[0];
-  const okFocus = focus.validated && !stillHit.has(focus.q.key);
+  const vf = verdictOf(focus, mdc[focus.key]);
+  const okFocus = (vf.real ? vf.v === 'improving' : focus.validated) && !stillHit.has(focus.q.key);
+  // Retest = the same stations the athlete was assessed on.
+  const stations = BATTERY.filter((b) => b.kind !== 'body' && rows.some((r) => r.exercise_key === b.id)).map((b) => b.id);
   const pts = focus.points, lo = Math.min(...pts.map((p) => p.value)), hi = Math.max(...pts.map((p) => p.value));
   const y = (v: number) => (hi === lo ? 50 : 10 + 80 * (focus.q.lowerIsBetter ? (v - lo) / (hi - lo) : (hi - v) / (hi - lo)));
   const x = (i: number) => (pts.length === 1 ? 50 : 6 + (88 * i) / (pts.length - 1));
@@ -63,7 +83,10 @@ export function Reassess({ athleteId, onUpdatePlan }: { athleteId: string; onUpd
               <span className={`flex items-center gap-1.5 ${t.q.key === focus.q.key ? 'text-[#FF9A4A]' : 'text-white'}`}>{t.q.name}{limiterQualities.has(t.q.key) && <Tag tone="red">limiter</Tag>}</span>
               <span className="text-right text-[#B8C4D8]">{t.q.fmt(t.base)}</span>
               <span className="text-right text-white">{t.q.fmt(t.now)}</span>
-              <span className={`text-right font-bold ${t.points.length < 2 ? 'text-[#4A5A76]' : t.better ? 'text-[#22C55E]' : 'text-[#EF4444]'}`}>{t.points.length < 2 ? 'one test' : `${t.changePct > 0 ? '+' : ''}${t.changePct.toFixed(1)}%`}</span>
+              {(() => { const vd = verdictOf(t, mdc[t.key]); return (
+                <span title={mdc[t.key] != null ? `Smallest real change ±${t.q.fmt(mdc[t.key]).replace(/^[^\d.-]*/, '')}` : 'No measurement error yet: 2% rule'} className={`text-right font-bold ${vd.v === 'one test' ? 'text-[#4A5A76]' : vd.v === 'improving' ? 'text-[#22C55E]' : vd.v === 'stalling' ? 'text-[#F5B83D]' : 'text-[#EF4444]'}`}>
+                  {vd.v === 'one test' ? 'one test' : `${t.changePct > 0 ? '+' : ''}${t.changePct.toFixed(1)}%`}<span className="block text-[9px] font-normal opacity-80">{vd.v === 'one test' ? '' : vd.v}{vd.v !== 'one test' && !vd.real ? '*' : ''}</span>
+                </span>); })()}
             </button>
           ))}
         </div>
@@ -79,12 +102,14 @@ export function Reassess({ athleteId, onUpdatePlan }: { athleteId: string; onUpd
         <div className={`mt-3 rounded-xl px-3 py-2.5 flex items-center gap-3 ${okFocus ? 'bg-[#22C55E]/15 border border-[#22C55E]' : 'bg-[#111E33] border border-[#1C2A42]'}`}>
           <span className={`w-8 h-8 rounded-full grid place-items-center text-[16px] font-black ${okFocus ? 'bg-[#22C55E] text-black' : 'bg-[#1C2A42] text-[#8A9AB5]'}`}>{okFocus ? '✓' : '…'}</span>
           <div className="flex-1">
-            <div className={`text-[14px] font-black ${okFocus ? 'text-[#4ADE80]' : 'text-white'}`}>{okFocus ? 'Improvement Validated' : pts.length < 2 ? 'Retest to validate' : focus.better ? 'Improving — not validated yet' : 'Not improved yet'}</div>
+            <div className={`text-[14px] font-black ${okFocus ? 'text-[#4ADE80]' : 'text-white'}`}>{okFocus ? 'Improvement Validated' : pts.length < 2 ? 'Retest to validate' : vf.v === 'stalling' ? (vf.real ? 'Stalling — change is within measurement error' : 'Stalling') : vf.v === 'improving' ? 'Improving — not validated yet' : 'Regressing'}</div>
             <div className="text-[11px] text-[#B8C4D8]">{focus.q.fmt(focus.base)} → {focus.q.fmt(focus.now)}{pts.length > 1 ? ` (${focus.changePct > 0 ? '+' : ''}${focus.changePct.toFixed(1)}%)` : ''}{stillHit.has(focus.q.key) ? ' · limiter still found in the latest test' : ''}</div>
           </div>
+          {onRetest && stations.length > 0 && <button type="button" onClick={() => onRetest(stations)} className="h-10 px-4 rounded-lg border border-[#FF7A1A] text-[#FF9A4A] text-[13px] font-bold">Start retest</button>}
           {onUpdatePlan && <button type="button" onClick={onUpdatePlan} className="h-10 px-4 rounded-lg bg-[#FF7A1A] text-black text-[13px] font-bold">Update Plan →</button>}
         </div>
       </Panel>
+      <div className="lg:col-span-2 text-[10px] text-[#8A9AB5]">Improving / stalling / regressing use each test's smallest real change (MDC95), worked out from the repeated attempts at every station. * = not enough repeated attempts yet; the 2% rule is used.</div>
     </div>
   );
 }

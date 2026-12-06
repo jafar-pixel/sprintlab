@@ -117,7 +117,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
       </div>
       {sub === 'overview' && <Overview athlete={athlete} isCoach={me.role !== 'athlete'} onAssess={onAssess} onPrescribe={() => setSub('prescribe')} />}
       {sub === 'live' && <LiveCoaching me={me} athleteId={athlete.id} athleteName={`${athlete.first_name} ${athlete.last_name}`} />}
-      {sub === 'reassess' && <Reassess athleteId={athlete.id} onUpdatePlan={me.role !== 'athlete' ? () => setSub('prescribe') : undefined} />}
+      {sub === 'reassess' && <Reassess athleteId={athlete.id} onUpdatePlan={me.role !== 'athlete' ? () => setSub('prescribe') : undefined} onRetest={me.role !== 'athlete' && onAssess ? (plan) => onAssess(plan) : undefined} />}
       {sub === 'prescribe' && <div className="md:max-w-5xl"><Prescribe athleteId={athlete.id} onPlan={() => setSub('plan')} /></div>}
       {sub === 'videos' && <Videos me={me} athlete={athlete} athletes={athletes} onAnalyze={onAnalyze} refreshKey={refreshKey} />}
       {sub === 'today' && view && <div className="md:max-w-3xl"><Today key={athlete.id} me={view} onRecord={() => setSub('videos')} /></div>}

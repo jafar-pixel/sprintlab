@@ -48,6 +48,8 @@ export function buildPlan(fix: Rx[], exploit: Rx[]): PlanWeek[] {
         ...fixHere.slice(0, 3).map((r) => ({ name: r.name, dose: progress(r.dose, week), note: `Fix: ${r.why}` })),
         ...(exploit[di % Math.max(1, exploit.length)] ? [{ name: exploit[di % exploit.length].name, dose: progress(exploit[di % exploit.length].dose, week), note: `Exploit: ${exploit[di % exploit.length].why}` }] : []),
       ];
+      // Week-3 checkpoint (METHODOLOGY): film one rep of each fix drill at the end of the week's last session; adjust week 4.
+      if (week === 3 && di === days.length - 1 && fix.length) blocks.push({ name: 'Week-3 checkpoint · film one rep of each fix drill', dose: '1 clip each', note: 'Compare with the assessment clip; keep, progress or change the drill for week 4' });
       return { key: `w${week}s${di + 1}`, day, kind: 'training', title: `${theme} · ${['Acceleration', 'Speed', 'Power'][di]}`, blocks };
     });
     return { week, theme: `${theme}${week === 4 ? ' (lighter week + retest)' : ''}`, sessions };
