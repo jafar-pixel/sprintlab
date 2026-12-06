@@ -99,7 +99,7 @@ export function CalibrateAssist(p: Props) {
   };
 
   return (
-    <div className="absolute top-2 left-2 z-30 max-w-[min(560px,92%)] flex flex-col gap-1.5 px-2.5 py-2 bg-zinc-950/90 border border-amber-500/50 rounded-sm backdrop-blur-sm font-sans text-zinc-200 pointer-events-auto">
+    <div className="absolute top-2 left-2 z-30 max-w-[min(560px,92%)] max-md:top-auto max-md:bottom-1 max-md:left-1 max-md:right-1 max-md:max-w-none max-md:max-h-[45%] max-md:overflow-y-auto flex flex-col gap-1.5 px-2.5 py-2 bg-zinc-950/90 border border-amber-500/50 rounded-sm backdrop-blur-sm font-sans text-zinc-200 pointer-events-auto">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] uppercase tracking-[0.2em] text-amber-400 mr-1">Calibrate</span>
         <button className={`${B} border-cyan-500/60 text-cyan-300 hover:bg-cyan-500/10`} disabled={busy} onClick={() => void runAi()}>{busy ? '✨ Looking…' : '✨ AI find'}</button>

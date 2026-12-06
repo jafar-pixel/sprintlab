@@ -12,6 +12,7 @@ import { CommandProvider, useCommands } from '../dashboard/CommandContext';
 import { CommandPalette } from '../dashboard/CommandPalette';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { StatusBar } from '../dashboard/viewport/StatusBar/StatusBar';
+import { useNarrow } from '../../hooks/useNarrow';
 import {
   Tooltip,
   TooltipContent,
@@ -109,6 +110,49 @@ const DashboardInner = ({ initialClip, hideAssessment }: { initialClip?: Initial
   }, [onDragMove, onDragEnd]);
 
   const currentWidth = telemetryOpen ? telemetryWidth : COLLAPSED_WIDTH;
+
+  // Phone: no side column — the video gets the whole screen, and the Assessment / Data panels are full-screen tabs.
+  // All three stay mounted, so switching tabs never resets the clip or the assessment.
+  const narrow = useNarrow('(max-width: 899px), (max-height: 500px)'); // phones (either way up) and an upright iPad
+  const [pane, setPane] = useState<'video' | 'assess' | 'data'>(initialClip ? 'video' : hideAssessment ? 'video' : 'assess');
+  if (narrow) {
+    const tabs = [
+      { id: 'video' as const, label: 'Video', show: true },
+      { id: 'assess' as const, label: 'Assessment', show: !hideAssessment },
+      { id: 'data' as const, label: 'Data', show: hasTelemetry },
+    ].filter((t) => t.show);
+    const cur = tabs.some((t) => t.id === pane) ? pane : 'video';
+    return (
+      <>
+        <div className="flex flex-col h-full w-full overflow-hidden">
+          {tabs.length > 1 && (
+            <div className="shrink-0 flex gap-1 p-1 border-b border-zinc-800 bg-black">
+              {tabs.map((t) => (
+                <button key={t.id} type="button" onClick={() => setPane(t.id)}
+                  className={`flex-1 h-9 rounded-md text-[13px] font-semibold transition-colors ${cur === t.id ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={`flex-1 min-h-0 ${cur === 'video' ? 'flex flex-col' : 'hidden'}`}>
+            <Viewport initialClip={initialClip} />
+          </div>
+          {!hideAssessment && (
+            <div className={`flex-1 min-h-0 overflow-y-auto ${cur === 'assess' ? 'flex flex-col' : 'hidden'}`}>
+              <ProvenSection full />
+            </div>
+          )}
+          {hasTelemetry && (
+            <div className={`flex-1 min-h-0 overflow-hidden ${cur === 'data' ? 'flex flex-col' : 'hidden'}`}>
+              <Telemetry />
+            </div>
+          )}
+        </div>
+        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      </>
+    );
+  }
 
   return (
     <>

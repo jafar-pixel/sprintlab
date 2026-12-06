@@ -552,15 +552,15 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
     <div className="viewport-container flex flex-col h-full">
       <header className="shrink-0 border border-t-0 border-zinc-400 dark:border-zinc-600 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm">
         {/* Row 1 — video metadata */}
-        <div className="flex items-center px-3 h-5 gap-3 border-b border-zinc-200 dark:border-zinc-800/60">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center px-3 min-h-5 gap-3 border-b border-zinc-200 dark:border-zinc-800/60 whitespace-nowrap">
+          <div className="flex items-center gap-2 max-md:hidden">
             <div className="w-1.5 h-1.5 rounded-full bg-sky-500" />
             <span className="text-[11px] uppercase tracking-[0.2em] text-zinc-700 dark:text-zinc-300 font-sans">
               Viewport
             </span>
           </div>
-          <div className="h-3 w-px bg-zinc-300 dark:bg-zinc-700" />
-          <div className="flex items-center gap-3 text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+          <div className="h-3 w-px bg-zinc-300 dark:bg-zinc-700 max-md:hidden" />
+          <div className="flex items-center gap-3 text-[10px] font-mono text-zinc-500 dark:text-zinc-400 min-w-0 overflow-hidden max-md:[&>span:not(:first-child)]:hidden">
             <span className="flex items-center gap-1">
               <FilePlayIcon className="h-2.5 w-2.5" />
               {video.videoMeta ? video.videoMeta.title : 'No Video'}
@@ -610,7 +610,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
 
         {/* Row 2 — pose controls (only when pose is active) */}
         {video.videoMeta && poseEnabled && poseStatus === 'ready' && (
-          <div className="flex items-center px-3 h-5 gap-2">
+          <div className="flex items-center px-3 min-h-5 gap-2 overflow-x-auto no-scrollbars whitespace-nowrap [&>*]:shrink-0 max-md:min-h-9 max-md:px-2">
             {/* View mode */}
             <div className="flex items-center border border-zinc-300 dark:border-zinc-700 rounded-sm overflow-hidden">
               {(['video', 'skeleton', 'body', 'neon', 'grad', 'analytics', 'bio'] as const).map((mode) => (
