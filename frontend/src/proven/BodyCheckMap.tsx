@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { sb, useCloud } from './cloud';
 import { useSession } from './session';
 import { MapAthlete, mapUrl } from './testMaps';
@@ -47,7 +47,7 @@ export function bodyZones(metrics: Metric[]): Record<string, { tone: Tone; lines
 }
 
 const COLOR: Record<Tone, string> = { none: '#3F4A5C', good: '#22C55E', watch: '#FFB020', flag: '#EF4444' };
-const WORD: Record<Tone, string> = { none: 'Not tested yet', good: 'Looks good', watch: 'Watch', flag: 'Flag for the coach' };
+const WORD: Record<Tone, string> = { none: 'Not tested yet', good: 'Strength', watch: 'Watch', flag: 'Limiter' };
 
 // ── Coach Jafar's athlete artwork (table proven_body_maps; images in public/bodymaps) ──
 type J = [number, number, number];
@@ -75,31 +75,73 @@ const SPOTS: Record<string, Partial<Record<View['view'], string[][]>>> = {
 const at = (v: View, names: string[]) => { const p = names.map((n) => v.joints[n]).filter(Boolean); return p.length ? [p.reduce((a, b) => a + b[0], 0) / p.length, p.reduce((a, b) => a + b[1], 0) / p.length] as const : null; };
 const VIEW_NAME = { front: 'Front', back: 'Back', right: 'Side R', left: 'Side L' };
 
-function Figure({ v, zones, sel, onSel, done, delay }: { v: View; zones: Record<string, { tone: Tone }>; sel: string | null; onSel: (id: string) => void; done: boolean; delay: number }) {
-  const lvl = (a: string, b: string) => { const p = v.joints[a], q = v.joints[b]; return p && q ? <line x1={p[0] * v.w} y1={p[1] * v.h} x2={q[0] * v.w} y2={q[1] * v.h} stroke="#22D3EE" strokeWidth={3} strokeDasharray="8 6" opacity={0.8} /> : null; };
+/** Short reading for a tag: the first number of the zone's first metric. */
+const shortVal = (lines: Metric[]) => { const v = lines[0]?.value ?? ''; return v.length > 14 ? v.slice(0, 14) + '…' : v; };
+
+/** One view of the athlete, with a tag per check: dot on the joint → leader line → label in the margin.
+ *  Before the Bio Scan the tags name what is checked; after it they read Strength / Watch / Limiter + the number. */
+function Figure({ v, zones, sel, onSel, done, delay }: { v: View; zones: Record<string, { tone: Tone; lines: Metric[] }>; sel: string | null; onSel: (id: string) => void; done: boolean; delay: number }) {
+  const W = v.w, H = v.h, gut = W * 0.78, fs = W * 0.068, pad = fs * 0.5;
+  const lvl = (a: string, b: string) => { const p = v.joints[a], q = v.joints[b]; return p && q ? <line x1={p[0] * W} y1={p[1] * H} x2={q[0] * W} y2={q[1] * H} stroke="#22D3EE" strokeWidth={3} strokeDasharray="8 6" opacity={0.8} /> : null; };
+  // spots on this view
+  type Spot = { id: string; name: string; pts: (readonly [number, number])[]; tone: Tone; lines: Metric[] };
+  const spots: Spot[] = [];
+  for (const zn of ZONES) {
+    const pts = (SPOTS[zn.id]?.[v.view] ?? []).map((names) => at(v, names)).filter(Boolean) as (readonly [number, number])[];
+    if (!pts.length) continue;
+    const z = zones[zn.id] ?? { tone: 'none' as Tone, lines: [] };
+    spots.push({ id: zn.id, name: zn.name, pts: zn.id === 'height' ? [[pts[0][0], Math.max(0.025, pts[0][1] - 0.115)]] : pts, tone: z.tone, lines: z.lines });
+  }
+  // labels: left margin for points on the left half, right margin otherwise; spread so they never overlap
+  const rowH = fs * (done ? 2.55 : 1.7) + pad;
+  let alt = 0;
+  const sided = spots.map((sp) => {
+    const cx = sp.pts.reduce((m, q) => m + q[0], 0) / sp.pts.length;
+    const side: 'L' | 'R' = sp.pts.length > 1 ? (alt++ % 2 === 0 ? 'L' : 'R') : cx < 0.47 ? 'L' : cx > 0.53 ? 'R' : (alt++ % 2 === 0 ? 'L' : 'R');
+    const p = side === 'L' ? sp.pts.reduce((m, q) => (q[0] < m[0] ? q : m)) : sp.pts.reduce((m, q) => (q[0] > m[0] ? q : m));
+    return { sp, p, y: p[1] * H, side };
+  });
+  const place = (side: 'L' | 'R') => {
+    const list = sided.filter((x) => x.side === side).sort((a, b) => a.y - b.y);
+    let last = -Infinity;
+    for (const x of list) { x.y = Math.max(x.y, last + rowH, fs * 1.1); last = x.y; }
+    const over = last + rowH * 0.6 - H; if (over > 0) for (const x of list) x.y -= over;
+    return list;
+  };
+  const labels = [...place('L'), ...place('R')];
   return (
-    <div className="relative flex flex-col items-center min-w-0">
-      <div className="relative w-full" style={{ aspectRatio: `${v.w} / ${v.h}` }}>
-        <img src={mapUrl(v.image)} alt={`${VIEW_NAME[v.view]} view`} className="absolute inset-0 w-full h-full object-contain transition-[filter] duration-[1600ms]" style={{ filter: done ? 'none' : 'grayscale(1) brightness(0.78)' }} loading="lazy" />
-        <svg viewBox={`0 0 ${v.w} ${v.h}`} className="absolute inset-0 w-full h-full">
-          {done && v.view === 'front' && <>{lvl('l_shoulder', 'r_shoulder')}{lvl('l_hip', 'r_hip')}</>}
-          {ZONES.map((zn, i) => (SPOTS[zn.id]?.[v.view] ?? []).map((names, k) => {
-            const q = at(v, names); if (!q) return null;
-            const p = zn.id === 'height' ? [q[0], Math.max(0.025, q[1] - 0.115)] as const : q; // just above the head, not on the face
-            const t = zones[zn.id]?.tone ?? 'none'; const c = COLOR[t]; const r = v.w * 0.035;
-            return (
-              <g key={zn.id + k} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onSel(zn.id)}>
-                <title>{zn.name} · {WORD[t]}</title>
-                {t !== 'none' && <circle cx={p[0] * v.w} cy={p[1] * v.h} r={r * 2.4} fill={c} opacity={0.35} className={t === 'flag' ? 'proven-art-limiter' : 'proven-muscle-glow'} style={{ animationDelay: `${delay + i * 0.15}s` }} />}
-                <circle cx={p[0] * v.w} cy={p[1] * v.h} r={sel === zn.id ? r * 1.35 : r} fill={t === 'none' ? 'rgba(20,28,42,0.55)' : c} stroke={sel === zn.id ? '#fff' : t === 'none' ? '#8A9AB5' : '#fff'} strokeWidth={sel === zn.id ? 4 : 2}
-                  style={{ transition: 'fill 1.2s, r .2s', transitionDelay: `${0.3 + i * 0.12}s` }} />
-              </g>
-            );
-          }))}
-        </svg>
-      </div>
-      <span className="text-[9px] uppercase tracking-wider text-[#8A9AB5] mt-0.5">{VIEW_NAME[v.view]}</span>
-    </div>
+    <svg viewBox={`${-gut} 0 ${W + gut * 2} ${H}`} className="w-full h-full block" role="img" aria-label={`${VIEW_NAME[v.view]} view`}>
+      <image href={mapUrl(v.image)} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid meet"
+        style={{ filter: done ? 'none' : 'grayscale(1) brightness(0.82)', transition: 'filter 1.6s' }} />
+      {done && v.view === 'front' && <>{lvl('l_shoulder', 'r_shoulder')}{lvl('l_hip', 'r_hip')}</>}
+      {labels.map(({ sp, p, y, side }, i) => {
+        const c = COLOR[sp.tone]; const on = sel === sp.id;
+        const lx = side === 'L' ? -gut * 0.08 : W + gut * 0.08;
+        const anchor = side === 'L' ? 'end' : 'start';
+        const word = done ? WORD[sp.tone] : 'Checks';
+        return (
+          <g key={sp.id + side} role="button" tabIndex={0} className="cursor-pointer" onClick={() => onSel(sp.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSel(sp.id)}>
+            <title>{sp.name} · {WORD[sp.tone]}</title>
+            <polyline points={`${p[0] * W},${p[1] * H} ${side === 'L' ? -gut * 0.02 : W + gut * 0.02},${y} ${lx},${y}`} fill="none" stroke={sp.tone === 'none' ? '#5B6678' : c} strokeWidth={on ? 4 : 2.4} opacity={on ? 1 : 0.85} />
+            <text x={lx} y={y - (done ? fs * 0.35 : -fs * 0.35)} textAnchor={anchor} fontSize={fs} fontWeight={800} fill={on ? '#000' : '#0B1220'} fontFamily="Inter, system-ui, sans-serif">{sp.name}</text>
+            {done && (
+              <text x={lx} y={y + fs * 0.95} textAnchor={anchor} fontSize={fs * 0.86} fontWeight={800} fill={sp.tone === 'none' ? '#5B6678' : sp.tone === 'watch' ? '#C27C00' : c} fontFamily="Inter, system-ui, sans-serif">
+                {word}{sp.lines.length ? ` · ${shortVal(sp.lines)}` : ''}
+              </text>
+            )}
+            {sp.pts.map((q, k) => {
+              const r = W * 0.032;
+              return (
+                <g key={k}>
+                  {sp.tone !== 'none' && <circle cx={q[0] * W} cy={q[1] * H} r={r * 2.3} fill={c} opacity={0.33} className={sp.tone === 'flag' ? 'proven-art-limiter' : 'proven-muscle-glow'} style={{ animationDelay: `${delay + i * 0.12}s` }} />}
+                  <circle cx={q[0] * W} cy={q[1] * H} r={on ? r * 1.35 : r} fill={sp.tone === 'none' ? 'rgba(20,28,42,0.6)' : c} stroke="#fff" strokeWidth={on ? 4 : 2} />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -122,7 +164,13 @@ export function BodyCheckMap({ metrics, compact = false }: { metrics: Metric[] |
   const gray = sets.find((x) => x.sex === sex && x.style === 'gray' && x.is_default) ?? sets.find((x) => x.sex === sex && x.style === 'gray');
   const color = gray?.done_key ? sets.find((x) => x.map_key === gray.done_key) : sets.find((x) => x.sex === sex && x.style === 'color');
   const set = done ? color ?? gray : gray;
-  const views = (set?.views ?? []).filter((v) => !compact || v.view === 'front' || v.view === 'right');
+  const ORDER = ['front', 'right', 'back', 'left'] as const;
+  const views = [...(set?.views ?? [])].sort((a, b) => ORDER.indexOf(a.view) - ORDER.indexOf(b.view));
+  // One big view at a time: swipe, the arrows, the tabs or the ← → keys.
+  const track = useRef<HTMLDivElement>(null);
+  const [vi, setVi] = useState(0);
+  const go = (i: number) => { const n = views.length; if (!n) return; const k = (i + n) % n; setVi(k); track.current?.children[k]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); };
+  const onScroll = () => { const el = track.current; if (!el) return; const k = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (k !== vi) setVi(k); };
   const cur = sel ? ZONES.find((x) => x.id === sel) : null;
   const zs = sel ? zones[sel] : null;
   return (
@@ -138,13 +186,37 @@ export function BodyCheckMap({ metrics, compact = false }: { metrics: Metric[] |
         )}
       </div>
       {!set ? <span className="text-[11px] text-zinc-500">Loading the body map…</span> : (
-        <div className="rounded bg-white/[0.97] px-1 pt-1" style={{ background: done ? '#ffffff' : '#E7EAEF' }}>
-          <div className="grid gap-1" style={{ gridTemplateColumns: views.map((v) => `${v.w}fr`).join(' ') }}>
-            {views.map((v, i) => <Figure key={v.view} v={v} zones={zones} sel={sel} onSel={(id) => setSel(sel === id ? null : id)} done={done} delay={i * 0.2} />)}
+        <div className="flex flex-col gap-1.5" onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(vi - 1); if (e.key === 'ArrowRight') go(vi + 1); }}>
+          <div className="flex items-center gap-1">
+            {views.map((v, i) => (
+              <button key={v.view} type="button" onClick={() => go(i)}
+                className={`flex-1 h-8 rounded-md text-[12px] font-semibold transition-colors ${i === vi ? 'bg-[#FF7A1A] text-black' : 'bg-[#0D1728] text-[#8A9AB5] hover:text-white'}`}>
+                {VIEW_NAME[v.view]}
+              </button>
+            ))}
+          </div>
+          <div className="relative rounded-md overflow-hidden" style={{ background: done ? '#F4F6F9' : '#E3E7ED' }}>
+            <div ref={track} onScroll={onScroll} tabIndex={0} aria-label="Body views: swipe or use the arrow keys"
+              className="flex overflow-x-auto snap-x snap-mandatory no-scrollbars outline-none" style={{ scrollBehavior: 'smooth' }}>
+              {views.map((v, i) => (
+                <div key={v.view} className="min-w-full snap-center flex justify-center" style={{ height: compact ? 300 : 420 }}>
+                  <Figure v={v} zones={zones} sel={sel} onSel={(id) => setSel(sel === id ? null : id)} done={done} delay={i * 0.2} />
+                </div>
+              ))}
+            </div>
+            <button type="button" onClick={() => go(vi - 1)} aria-label="Previous view"
+              className="absolute left-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white text-lg leading-none hover:bg-black/75">‹</button>
+            <button type="button" onClick={() => go(vi + 1)} aria-label="Next view"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white text-lg leading-none hover:bg-black/75">›</button>
+          </div>
+          <div className="flex items-center justify-center gap-3 text-[11px]">
+            {(['good', 'watch', 'flag'] as const).map((t) => (
+              <span key={t} className="flex items-center gap-1.5 text-zinc-300"><span className="w-2.5 h-2.5 rounded-full" style={{ background: COLOR[t] }} />{WORD[t]}</span>
+            ))}
           </div>
         </div>
       )}
-      {!done && <span className="text-[11px] text-zinc-400">Not tested yet. The athlete turns to colour and each joint lights up green / amber / red once the Body Check video is analysed.</span>}
+      {!done && <span className="text-[12px] text-zinc-400">Not tested yet. Each tag shows what the Bio Scan checks. After the Body Check, the athlete turns to colour and every tag reads Strength, Watch or Limiter with its number. Tap a tag for detail.</span>}
       {cur && zs ? (
         <div className="rounded border border-[#22D3EE]/40 bg-black/40 px-2 py-1.5 flex flex-col gap-0.5">
           <span className="text-[12px] font-bold text-white flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: COLOR[zs.tone] }} />{cur.name} · <span style={{ color: zs.tone === 'none' ? '#8A9AB5' : COLOR[zs.tone] }}>{WORD[zs.tone]}</span></span>
