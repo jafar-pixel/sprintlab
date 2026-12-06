@@ -345,3 +345,9 @@ export async function loadSession(id: string): Promise<Partial<Session> | null> 
     attempts, results,
   };
 }
+
+/** Link a saved video to its attempt (proven_attempt_recordings). */
+export async function linkRecording(sessionId: string, attemptId: string, videoId: string, fileName: string) {
+  if (!sb || !state.coach) return;
+  await sb.from('proven_attempt_recordings').insert({ attempt_id: attemptId, session_id: sessionId, video_id: videoId, device_key: 'guided-recorder', role: 'primary', camera_angle: 'side', storage_path: fileName });
+}

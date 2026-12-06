@@ -8,6 +8,7 @@ import { Dashboard } from '../components/layout/Dashboard';
 import { hasOpenSession, session } from '../proven/session';
 import { ModeSwitch } from './ModeSwitch';
 import { heightFor } from './studio';
+import { GuidedRun } from '../proven/run/GuidedRun';
 
 export interface AssessStart { athleteId: string | null; athlete: string; plan?: string[] }
 const ftIn = (m: number) => { const i = Math.round(m / 0.0254); return `${Math.floor(i / 12)}'${i % 12}"`; };
@@ -47,6 +48,7 @@ export default function LabView({ videoId, title, heightM, onClose, onStudio, st
     window.addEventListener('proven:review-findings', go);
     return () => window.removeEventListener('proven:review-findings', go);
   }, [onClose]);
+  const [guided, setGuided] = useState(true);
   const cur = session.get();
   const done = Object.keys(cur.results).length;
 
@@ -61,6 +63,11 @@ export default function LabView({ videoId, title, heightM, onClose, onStudio, st
         <TooltipProvider>
           <Dashboard initialClip={videoId ? { videoId, title, heightM } : undefined} />
         </TooltipProvider>
+        {/* The assessment is administered step by step; the workspace is the engine behind it. */}
+        {!videoId && !ask && guided && <GuidedRun onWorkspace={() => setGuided(false)} onExit={onClose} />}
+        {!videoId && !ask && !guided && (
+          <button type="button" onClick={() => setGuided(true)} className="absolute right-3 bottom-24 z-50 h-12 px-5 rounded-full bg-[#FF7A1A] text-black text-[15px] font-black shadow-lg">Back to the guided assessment</button>
+        )}
         {ask && (
           <div className="absolute inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-sm p-4">
             <div className="w-full max-w-md rounded-xl border border-[#1C2A42] bg-[#0D1728] p-5 flex flex-col gap-3">

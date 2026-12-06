@@ -276,6 +276,12 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
   });
   // Hand the flow to its panel in the Telemetry sidebar.
   useEffect(() => { flowStore.set(provenFlow); });
+  // The guided runner records a clip and hands it straight to the analysis.
+  useEffect(() => {
+    const on = (e: Event) => { const file = (e as CustomEvent<File>).detail; if (file) video.handleFileChange({ target: { files: [file] } } as unknown as React.ChangeEvent<HTMLInputElement>); };
+    window.addEventListener('proven:load-file', on);
+    return () => window.removeEventListener('proven:load-file', on);
+  }, [video]);
 
   // ── Publish to UIContext ──────────────────────────────────────────────
   const { setCompletion, setHasVideo, setStage, stage, setFlowInfo, skipCalRef, startCalRef } = useUI();
