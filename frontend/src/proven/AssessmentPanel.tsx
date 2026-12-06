@@ -162,7 +162,7 @@ function BodyCheckSetup() {
         <li>Camera side-on to the lane, about 7 m away, waist high, landscape.</li>
         <li>Two cones 10 m apart in the lane. They give the Bio Scan its scale, so it measures height.</li>
         <li>Athlete in fitted clothes, shoes on, standing between the cones. Whole body and both cones in view.</li>
-        <li>Press <b className="text-white">Camera</b>, then <b className="text-white">Record Body Check</b>. PROVEN calls each movement with a countdown and stops by itself.</li>
+        <li>Press <b className="text-white">Camera</b>, then <b className="text-white">Record Body Check</b>. PROVEN shows each movement with a countdown and beeps, and stops by itself.</li>
       </ol>
       <span className="text-[13px] font-semibold text-zinc-100 pt-1">The 6 movements · one clip</span>
       <ol className="flex flex-col gap-1">

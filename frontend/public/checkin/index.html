@@ -51,7 +51,7 @@ input.name{width:100%;height:50px;border-radius:12px;border:1px solid var(--line
     <div class="lbl">BIO CHECK-IN</div>
     <h1>Record your Body Check</h1>
   </div>
-  <p>One video, six movements. Your phone tells you what to do and counts you down before each one. When you're done, send the video to your coach.</p>
+  <p>One video, six movements. Your phone shows what to do and counts you down before each one, with a beep. When you're done, send the video to your coach.</p>
   <ol class="moves" id="moveList"></ol>
   <label class="lbl" for="athName">ATHLETE</label>
   <input class="name" id="athName" placeholder="First and last name" autocomplete="name">
@@ -190,8 +190,8 @@ document.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () 
 // ── sound: voice + beeps (unlocked on the first tap) ──
 let ac = null;
 const beep = (f = 880, ms = 140) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.35, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + ms / 1000); o.start(); o.stop(ac.currentTime + ms / 1000); } catch {} };
-const say = (t) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1; speechSynthesis.speak(u); } catch {} };
-const unlock = () => { beep(1, 1); try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} };
+const say = () => {}; // no voice: beeps and the on-screen countdown only
+const unlock = () => { beep(1, 1); };
 
 // ── camera ──
 async function openCam() {
@@ -290,7 +290,7 @@ function finish(type, secs) {
 }
 
 $('startRec').addEventListener('click', () => { unlock(); run(); });
-$('stopRec').addEventListener('click', () => { aborted = true; speechSynthesis?.cancel(); clearInterval(tick); hud({ phase: 'STOPPED', title: 'Recording stopped', desc: 'Nothing was saved.' }); });
+$('stopRec').addEventListener('click', () => { aborted = true; clearInterval(tick); hud({ phase: 'STOPPED', title: 'Recording stopped', desc: 'Nothing was saved.' }); });
 
 $('send').addEventListener('click', async () => {
   if (!file) return;

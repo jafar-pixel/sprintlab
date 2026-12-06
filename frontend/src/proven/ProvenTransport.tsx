@@ -39,7 +39,7 @@ const MODES: Record<Mode, { label: string; video: MediaTrackConstraints }> = {
 const MAX_SECONDS = 60;
 const GUIDED_MAX_SECONDS = 180;
 
-// Guided Body Check: voice + beeps (the coach and athlete hear the calls; the clip stays raw).
+// Guided Body Check: beeps on the countdown (no voice); the clip stays raw.
 let audio: AudioContext | null = null;
 const beep = (f = 880, ms = 140) => {
   try {
@@ -50,7 +50,6 @@ const beep = (f = 880, ms = 140) => {
     o.start(); o.stop(audio.currentTime + ms / 1000);
   } catch { /* no audio */ }
 };
-const say = (t: string) => { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } catch { /* no voice */ } };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 interface Cue { step: number; title: string; how: string; count: number; go: boolean; rep?: string }
 const BACKEND = (import.meta as unknown as { env: { VITE_POSE_BACKEND_URL?: string } }).env?.VITE_POSE_BACKEND_URL ?? 'http://localhost:8000';
@@ -232,7 +231,7 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
   }, [finish, live, stopStream]);
 
   const stopRecording = useCallback(() => {
-    guideRun.current = 0; setCue(null); try { speechSynthesis.cancel(); } catch { /* */ }
+    guideRun.current = 0; setCue(null);
     if (recRef.current?.state === 'recording') recRef.current.stop();
     recRef.current = null;
   }, []);
@@ -240,7 +239,7 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
   /** Record the whole Body Check as one clip: a call and countdown before each movement,
    *  the timed movement, then stop by itself. */
   const recordGuided = useCallback(async () => {
-    beep(1, 1); say('');
+    beep(1, 1);
     const run = Date.now(); guideRun.current = run;
     startRecording();
     const live = () => guideRun.current === run;
@@ -254,25 +253,21 @@ export function ProvenTransport({ isPlaying, setIsPlaying, onStop, onRecorded, h
       return live();
     };
     setCue({ step: 0, title: 'Get in place', how: 'Between the cones, side-on to the camera.', count: 5, go: false });
-    say('Recording. Athlete, get in place between the cones.');
     if (!(await count(5, { step: 0, title: 'Get in place', how: 'Between the cones, side-on to the camera.' }, false))) return;
     for (let i = 0; i < BODY_STEPS.length; i++) {
       const m = BODY_STEPS[i];
       const base = { step: i + 1, title: m.name, how: m.how };
-      say(m.say);
       if (!(await count(m.prep, base, false))) return;
-      beep(1320, 300); say('Go');
+      beep(1320, 300);
       const per = m.reps ? m.secs / m.reps : 0;
       const ok = await count(m.secs, base, true, m.reps ? (t) => {
         const r = Math.min(m.reps!, Math.floor(t / per) + 1);
-        if (t % per === 0) say(r === 1 ? 'Down' : `Rep ${r}. Down`);
         return `Rep ${r} of ${m.reps}`;
       } : undefined);
       if (!ok) return;
       beep(440, 400);
     }
     if (!live()) return;
-    say('Done. Great work.');
     setCue({ step: 7, title: 'Body Check recorded', how: 'Preparing the clip for the Bio Scan…', count: 0, go: true });
     await wait(1200);
     if (live()) stopRecording();
