@@ -23,7 +23,7 @@ const KEY = env.VITE_SUPABASE_KEY;
 export const sb: SupabaseClient | null = URL_ && KEY ? createClient(URL_, KEY, { auth: { persistSession: true, storageKey: 'proven.auth' } }) : null;
 
 export interface Coach { userId: string; profileId: string; role: string; name: string }
-export interface Athlete { id: string; first_name: string; last_name: string; sport: string | null; position: string | null; height_m: number | null }
+export interface Athlete { id: string; first_name: string; last_name: string; sport: string | null; position: string | null; date_of_birth: string | null; sex: 'male' | 'female' | null; height_m: number | null }
 
 interface CloudState { ready: boolean; coach: Coach | null; error: string | null; athletes: Athlete[] }
 let state: CloudState = { ready: !sb, coach: null, error: null, athletes: [] };
@@ -59,7 +59,7 @@ export async function signOut() { await sb?.auth.signOut(); }
 
 export async function refreshAthletes() {
   if (!sb || !state.coach) return;
-  const { data, error } = await sb.from('athletes').select('id, first_name, last_name, sport, position').order('last_name');
+  const { data, error } = await sb.from('athletes').select('id, first_name, last_name, sport, position, date_of_birth, sex').order('last_name');
   if (error) { emit({ error: error.message }); return; }
   const ids = (data ?? []).map((a) => a.id);
   const heights: Record<string, number | null> = {};
@@ -72,10 +72,25 @@ export async function refreshAthletes() {
 
 export async function createAthlete(first: string, last: string): Promise<Athlete | null> {
   if (!sb || !state.coach) return null;
-  const { data, error } = await sb.from('athletes').insert({ first_name: first, last_name: last, coach_id: state.coach.profileId, status: 'active' }).select('id, first_name, last_name, sport, position').single();
+  const { data, error } = await sb.from('athletes').insert({ first_name: first, last_name: last, coach_id: state.coach.profileId, status: 'active' }).select('id, first_name, last_name, sport, position, date_of_birth, sex').single();
   if (error) { emit({ error: error.message }); return null; }
   await refreshAthletes();
   return { ...(data as Omit<Athlete, 'height_m'>), height_m: null };
+}
+
+/** Check-in: the coach confirms or fills in the athlete's basics; saved to the profile. */
+export async function updateAthleteBasics(id: string, p: { date_of_birth?: string | null; sex?: 'male' | 'female' | null; sport?: string | null; position?: string | null }) {
+  if (!sb || !state.coach) throw new Error('Sign in as a coach to save the profile.');
+  const { error } = await sb.from('athletes').update(p).eq('id', id);
+  if (error) throw new Error(error.message);
+  await refreshAthletes();
+}
+
+/** Height measured by the Bio Scan goes to the profile. */
+export async function saveMeasuredHeight(athleteId: string, heightM: number) {
+  if (!sb || !state.coach) return;
+  await sb.from('proven_athlete_body').upsert({ athlete_id: athleteId, height_in: +(heightM / 0.0254).toFixed(1), updated_at: new Date().toISOString() });
+  await refreshAthletes();
 }
 
 const unitOf = (k: string) =>

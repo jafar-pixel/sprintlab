@@ -5,11 +5,11 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AssessmentPanel } from './AssessmentPanel';
 import { useFlowFromStore } from './flowStore';
 
-export function ProvenSection() {
+export function ProvenSection({ full = false }: { full?: boolean }) {
   const flow = useFlowFromStore();
   const [open, setOpen] = useState(true);
   return (
-    <div className={`flex flex-col shrink-0 ${open ? 'max-h-[78%]' : ''} border-x border-b border-zinc-400 dark:border-zinc-800 bg-zinc-950`}>
+    <div className={`flex flex-col ${open ? (full ? 'flex-1 min-h-0' : 'shrink-0 max-h-[78%]') : 'shrink-0'} border-x border-b border-zinc-400 dark:border-zinc-800 bg-zinc-950`}>
       <button
         onClick={() => setOpen((v) => !v)}
         className="h-7 shrink-0 flex items-center px-3 gap-2 border-b border-zinc-800 cursor-pointer"

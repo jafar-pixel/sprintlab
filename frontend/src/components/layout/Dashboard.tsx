@@ -4,8 +4,8 @@ import { Viewport } from '../dashboard/viewport/Viewport';
 import { Telemetry } from '../dashboard/telemetry/Telemetry';
 import { ProvenSection } from '../../proven/ProvenSection';
 import { StatusProvider } from '../dashboard/viewport/StatusBar/StatusContext';
-import { VideoProvider } from '../dashboard/VideoContext';
-import { PoseProvider } from '../dashboard/PoseContext';
+import { VideoProvider, useVideoContext } from '../dashboard/VideoContext';
+import { PoseProvider, usePose } from '../dashboard/PoseContext';
 import { UIProvider } from '../dashboard/UIContext';
 import { CommandProvider, useCommands } from '../dashboard/CommandContext';
 import { CommandPalette } from '../dashboard/CommandPalette';
@@ -47,6 +47,10 @@ export const Dashboard = ({ initialClip, hideAssessment = false }: { initialClip
 // Inner component — needs to be inside all providers so hooks work
 const DashboardInner = ({ initialClip, hideAssessment }: { initialClip?: InitialClip; hideAssessment?: boolean }) => {
   const [telemetryOpen, setTelemetryOpen] = useState(true); // PROVEN: open by default (holds the Flow)
+  // Until there are sprint metrics, the Assessment gets the whole column (no empty telemetry box).
+  const { status: poseStatus } = usePose();
+  const { metrics } = useVideoContext();
+  const hasTelemetry = poseStatus === 'ready' && !!metrics;
   const [telemetryWidth, setTelemetryWidth] = useState(TELEMETRY_DEFAULT);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -147,11 +151,13 @@ const DashboardInner = ({ initialClip, hideAssessment }: { initialClip?: Initial
                   </div>
                 </div>
                 {/* PROVEN Assessment Flow: its own panel, above telemetry */}
-                {!hideAssessment && <ProvenSection />}
+                {!hideAssessment && <ProvenSection full={!hasTelemetry} />}
                 {/* Content */}
-                <div className="flex-1 min-h-0 overflow-hidden">
-                  <Telemetry />
-                </div>
+                {(hasTelemetry || hideAssessment) && (
+                  <div className="flex-1 min-h-0 overflow-hidden">
+                    <Telemetry />
+                  </div>
+                )}
               </>
             ) : (
               /* Collapsed strip */

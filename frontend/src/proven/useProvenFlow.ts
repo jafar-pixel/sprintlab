@@ -12,6 +12,7 @@ import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/P
 import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
 import { session, useSession } from './session';
+import { saveMeasuredHeight } from './cloud';
 import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
@@ -319,6 +320,14 @@ export function useProvenFlow(a: FlowArgs) {
     if (prevSig) log('Identity check', 'body proportions vs the last Body Check (Face ID consent on)');
     log('Measurements computed');
     r.data.heightM = heightM;
+    // Height measured from the calibrated video → this assessment (sizes the next tests) and the profile.
+    const vh = typeof r.data.videoHeightM === 'number' ? r.data.videoHeightM : null;
+    if (vh && vh > 0.9 && vh < 2.3 && !fromHeight) {
+      const inch = Math.round(vh / 0.0254);
+      if (!heightM) session.setHeight(`${Math.floor(inch / 12)}'${inch % 12}`);
+      const sid = session.get().athleteId;
+      if (sid) void saveMeasuredHeight(sid, vh).then(() => log('Height saved to the profile', `${(vh * 100).toFixed(1)} cm`)).catch(() => {});
+    }
     setBodyReport(r);
     setPhase('report');
     a.seek(r.parts[0]?.from ?? 0);

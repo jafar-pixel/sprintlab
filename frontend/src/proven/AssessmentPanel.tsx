@@ -16,11 +16,12 @@ import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
 import { TestMapView } from './testMaps';
 import { BodyCheckMap } from './BodyCheckMap';
+import { BODY_STEPS } from './bodySteps';
 import { findingsOf } from './faults';
 import { useState } from 'react';
-import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, useCloud } from './cloud';
+import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, updateAthleteBasics, useCloud } from './cloud';
 import type { Previous } from './cloud';
-import { COHORTS, benchFor, betterOf, cohortFor, useBenchmarks } from './benchmarks';
+import { benchFor, betterOf, cohortFor, cohortName, useBenchmarks } from './benchmarks';
 import { BenchBar } from './graphics';
 import { useEffect } from 'react';
 import { assessmentRecord, session, useSession } from './session';
@@ -151,42 +152,142 @@ function RosterPick({ s }: { s: Session }) {
   );
 }
 
-// ── Check-in ──────────────────────────────────────────────────────────────
-function CheckIn({ s }: { s: Session }) {
-  const h = parseHeight(s.heightText);
-  const ready = !!s.athlete.trim() && !!h && s.plan.length > 0;
-  return (
-    <div className="px-3 py-3 flex flex-col gap-3">
-      <CoachSignIn />
-      <div className="grid grid-cols-[1fr_6.5rem] gap-2">
-        <label className="flex flex-col gap-1">
-          <Label>Athlete</Label>
-          <input value={s.athlete} onChange={(e) => session.setAthlete(e.target.value)} placeholder="Name" className={INPUT} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <Label>Height</Label>
-          <input
-            value={s.heightText}
-            onChange={(e) => session.setHeight(e.target.value)}
-            placeholder="ft'in"
-            className={`${INPUT} ${s.heightText && !h ? 'border-red-500' : ''}`}
-          />
-        </label>
-      </div>
-      <RosterPick s={s} />
-      <label className="flex items-center gap-2 -mt-1">
-        <Label>Benchmark</Label>
-        <select value={s.cohort} onChange={(e) => session.setCohort(e.target.value)} className="flex-1 h-8 px-1.5 rounded-sm bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300">
-          {COHORTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-      <span className="text-[11px] text-zinc-500 -mt-1">
-        {s.heightText && !h
-          ? "Height not recognized. Type it like 5'10, 70 (inches) or 178cm."
-          : 'Height lets the AI measure distances from the body when no poles are marked.'}
-      </span>
+// ── Body Check: guided setup (the camera's Record then calls each movement) ──
 
-      <div className="flex flex-col gap-1">
+function BodyCheckSetup() {
+  return (
+    <div className="flex flex-col gap-2.5 rounded-md border border-zinc-800 bg-zinc-950 p-3">
+      <span className="text-[13px] font-semibold text-zinc-100">Set up</span>
+      <ol className="flex flex-col gap-1.5 text-[12px] text-zinc-300 list-decimal pl-4">
+        <li>Camera side-on to the lane, about 7 m away, waist high, landscape.</li>
+        <li>Two cones 10 m apart in the lane. They give the Bio Scan its scale, so it measures height.</li>
+        <li>Athlete in fitted clothes, shoes on, standing between the cones. Whole body and both cones in view.</li>
+        <li>Press <b className="text-white">Camera</b>, then <b className="text-white">Record Body Check</b>. PROVEN calls each movement with a countdown and stops by itself.</li>
+      </ol>
+      <span className="text-[13px] font-semibold text-zinc-100 pt-1">The 6 movements · one clip</span>
+      <ol className="flex flex-col gap-1">
+        {BODY_STEPS.map((m, i) => (
+          <li key={m.name} className="flex items-center gap-2.5 text-[12px]">
+            <span className="w-5 h-5 shrink-0 rounded grid place-items-center bg-proven-orange/15 text-proven-orange font-metric text-[10px]">{i + 1}</span>
+            <span className="text-zinc-200">{m.name}</span>
+            <span className="ml-auto text-zinc-500">{m.reps ? `${m.reps} reps` : i < 4 ? `hold ${m.secs} s` : '10 m'}</span>
+          </li>
+        ))}
+      </ol>
+      <span className="text-[11px] text-zinc-500">Have a clip from the athlete's phone Check-in? Use Load clip below instead.</span>
+    </div>
+  );
+}
+
+// ── Check-in ──────────────────────────────────────────────────────────────
+// 1. Coach signs in. 2. Pick or add the athlete. 3. Confirm the profile basics (age, sex,
+// sport, event): benchmarks and the body figure come from them. Height is optional: the
+// Body Check's Bio Scan measures it from the video. 4. Today's battery → Begin.
+const ageOf = (dob: string | null | undefined) => {
+  if (!dob) return null;
+  const d = new Date(dob + 'T12:00:00'); if (isNaN(+d)) return null;
+  const n = new Date(); let a = n.getFullYear() - d.getFullYear();
+  if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--;
+  return a;
+};
+
+function AthleteBasics({ s }: { s: Session }) {
+  const c = useCloud();
+  const a = c.athletes.find((x) => x.id === s.athleteId);
+  const [edit, setEdit] = useState(false);
+  const [f, setF] = useState({ dob: '', sex: '' as '' | 'male' | 'female', sport: '', event: '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { if (a) setF({ dob: a.date_of_birth ?? '', sex: a.sex ?? '', sport: a.sport ?? '', event: a.position ?? '' }); }, [a?.id, a?.date_of_birth, a?.sex, a?.sport, a?.position]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!a) return null;
+  const complete = !!(a.date_of_birth && a.sex && a.sport);
+  const age = ageOf(a.date_of_birth);
+  if (complete && !edit) {
+    return (
+      <div className="flex items-center gap-3 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2.5">
+        <div className="flex-1 min-w-0 text-[13px] text-zinc-200 leading-snug">
+          {age !== null ? `${age} yrs` : '—'} · {a.sex === 'female' ? 'Female' : 'Male'} · {a.sport}{a.position ? ` · ${a.position}` : ''}
+          <span className="block text-[11px] text-zinc-500">Benchmarks: {cohortName(s.cohort)}</span>
+        </div>
+        <button onClick={() => setEdit(true)} className="text-[12px] text-proven hover:text-sky-300 cursor-pointer">Edit</button>
+      </div>
+    );
+  }
+  const save = async () => {
+    setBusy(true); setErr(null);
+    try {
+      await updateAthleteBasics(a.id, { date_of_birth: f.dob || null, sex: f.sex || null, sport: f.sport.trim() || null, position: f.event.trim() || null });
+      session.setCohort(cohortFor(f.sport, f.event));
+      setEdit(false);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="flex flex-col gap-2.5 rounded-md border border-proven/50 bg-proven/5 p-3">
+      <span className="text-[13px] font-semibold text-zinc-100">Athlete profile</span>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1"><Label>Date of birth</Label>
+          <input type="date" value={f.dob} onChange={(e) => setF({ ...f, dob: e.target.value })} className={INPUT} /></label>
+        <div className="flex flex-col gap-1"><Label>Sex</Label>
+          <div className="grid grid-cols-2 gap-1 h-10">
+            {(['male', 'female'] as const).map((x) => (
+              <button key={x} type="button" onClick={() => setF({ ...f, sex: x })}
+                className={`rounded-sm border text-[13px] cursor-pointer ${f.sex === x ? 'border-proven bg-proven/20 text-white font-semibold' : 'border-zinc-800 text-zinc-400'}`}>
+                {x === 'male' ? 'Male' : 'Female'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="flex flex-col gap-1"><Label>Sport</Label>
+          <input value={f.sport} onChange={(e) => setF({ ...f, sport: e.target.value })} placeholder="Track, football…" className={INPUT} /></label>
+        <label className="flex flex-col gap-1"><Label>Event / position</Label>
+          <input value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })} placeholder="400 m, WR…" className={INPUT} /></label>
+      </div>
+      {err && <span className="text-[12px] text-red-400">{err}</span>}
+      <button onClick={() => void save()} disabled={busy || !f.dob || !f.sex || !f.sport.trim()} className={BTN_PRIMARY}>
+        {busy ? 'Saving…' : 'Save profile'}
+      </button>
+    </div>
+  );
+}
+
+function CheckIn({ s }: { s: Session }) {
+  const c = useCloud();
+  const h = parseHeight(s.heightText);
+  const picked = c.athletes.find((x) => x.id === s.athleteId);
+  const profileOk = !c.coach || !picked || !!(picked.date_of_birth && picked.sex && picked.sport);
+  const heightOk = !s.heightText.trim() || !!h;
+  const ready = !!s.athlete.trim() && heightOk && profileOk && s.plan.length > 0;
+  return (
+    <div className="px-3 py-3 flex flex-col gap-3.5">
+      <CoachSignIn />
+      <label className="flex flex-col gap-1.5">
+        <Label>Athlete</Label>
+        <input value={s.athlete} onChange={(e) => session.setAthlete(e.target.value)} placeholder="First and last name" className={INPUT} />
+      </label>
+      <RosterPick s={s} />
+      <AthleteBasics s={s} />
+      {!picked && (
+        <span className="text-[12px] text-zinc-500 -mt-1">
+          Benchmarks: {cohortName(s.cohort)}
+        </span>
+      )}
+
+      <label className="flex flex-col gap-1.5">
+        <Label>Height · optional</Label>
+        <input
+          value={s.heightText}
+          onChange={(e) => session.setHeight(e.target.value)}
+          placeholder="Measured by the Body Check"
+          className={`${INPUT} ${s.heightText && !h ? 'border-red-500' : ''}`}
+        />
+        <span className="text-[12px] text-zinc-500">
+          {s.heightText && !h
+            ? "Not recognized. Type it like 5'10, 5,10, 70 (inches) or 178cm."
+            : 'Leave it empty: the Body Check measures height from the video (two cones 10 m apart give the scale).'}
+        </span>
+      </label>
+
+      <div className="flex flex-col gap-1.5">
         <Label>Today's battery</Label>
         {BATTERY.map((t, i) => {
           const on = s.plan.includes(t.id);
@@ -195,7 +296,7 @@ function CheckIn({ s }: { s: Session }) {
               key={t.id}
               disabled={!t.available}
               onClick={() => session.togglePlan(t.id)}
-              className={`flex items-center gap-2 text-left px-2 py-1.5 rounded-sm border ${
+              className={`flex items-center gap-2.5 text-left px-2.5 py-2 rounded-md border text-[13px] ${
                 !t.available
                   ? 'border-zinc-900 text-zinc-600 cursor-not-allowed'
                   : on
@@ -205,11 +306,11 @@ function CheckIn({ s }: { s: Session }) {
             >
               <span className="w-0.5 self-stretch rounded-full" style={{ background: t.available ? FAMILY[familyOf(t)].color : '#27272a' }} />
               <span className="font-metric text-[10px] w-4 text-zinc-500">{t.optional ? '+' : i}</span>
-              <FamilyIcon family={familyOf(t)} className="w-3.5 h-3.5 shrink-0" />
-              <span className="flex-1">{t.name}</span>
+              <FamilyIcon family={familyOf(t)} className="w-4 h-4 shrink-0" />
+              <span className="flex-1">{t.kind === 'body' ? 'Body Check · Bio Scan' : t.name}</span>
               <span className="font-label text-[8px] tracking-widest text-zinc-500">{CAMERAS[t.camera].label}</span>
               {t.available ? (
-                <span className={`w-3.5 h-3.5 rounded-sm border flex items-center justify-center ${on ? 'bg-proven border-proven' : 'border-zinc-600'}`}>
+                <span className={`w-4 h-4 rounded-sm border flex items-center justify-center ${on ? 'bg-proven border-proven' : 'border-zinc-600'}`}>
                   {on && <Check className="w-3 h-3 text-white" />}
                 </span>
               ) : (
@@ -220,6 +321,7 @@ function CheckIn({ s }: { s: Session }) {
         })}
       </div>
 
+      {!profileOk && <span className="text-[12px] text-amber-400">Save {s.athlete.trim() || 'the athlete'}'s profile above to begin.</span>}
       <button disabled={!ready} onClick={session.begin} className={BTN_PRIMARY}>
         Begin assessment <ArrowRight className="w-4 h-4" />
       </button>
@@ -443,6 +545,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="text-[11px] text-zinc-500">{cam.where}</span>
         </div>
 
+        {f.phase === 'setup' && t.kind === 'body' && <BodyCheckSetup />}
         {t.kind === 'body' && <BodyCheckMap compact metrics={f.phase === 'report' && f.report ? f.report.metrics : null} />}
         <TestMapView testId={t.id} compact data={f.phase === 'report' && f.report ? f.report.data : null} faults={f.phase === 'report' && f.report ? findingsOf(t.id, t.name, f.report).filter((x) => x.hit).map((x) => x.fault) : []} />
 
@@ -463,11 +566,11 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
 
         {f.phase === 'setup' && (
           <>
-            <ul className="flex flex-col gap-1 text-[11px] text-zinc-400">
+            {t.kind !== 'body' && <ul className="flex flex-col gap-1 text-[11px] text-zinc-400">
               {t.measures.map((m) => (
                 <li key={m} className="flex gap-1.5"><ChevronRight className="w-3 h-3 mt-0.5 text-proven shrink-0" />{m}</li>
               ))}
-            </ul>
+            </ul>}
             <button onClick={f.loadClip} className={BTN_PRIMARY}>
               <Upload className="w-4 h-4" /> Load clip
             </button>
@@ -485,7 +588,9 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <div className="flex flex-col gap-2 border border-amber-500/40 bg-amber-500/5 p-2">
             <span className="flex gap-1.5 text-amber-400">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              Calibrate this clip: the athlete's height didn't size them. Draw a ruler on something of known length, mark the poles, or skip.
+              {t.kind === 'body'
+                ? 'Give the Bio Scan its scale: press Draw ruler, click the first cone, then the second cone, and enter 10 m. Height is then measured from the video.'
+                : "Calibrate this clip: the athlete's height didn't size them. Draw a ruler on something of known length, mark the poles, or skip."}
             </span>
             <div className="flex gap-2">
               <button onClick={f.startCalibration} className={`${BTN} h-7 flex-1`}>Draw ruler</button>
@@ -493,7 +598,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
             </div>
           </div>
         )}
-        {f.phase === 'setup' && f.missing.includes('athlete height') && !f.isJump && (
+        {f.phase === 'setup' && f.missing.includes('athlete height') && !f.isJump && t.kind !== 'body' && (
           <button onClick={f.skipCalibration} className={`${BTN} h-7`}>No height? Skip calibration</button>
         )}
 

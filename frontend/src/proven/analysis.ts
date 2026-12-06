@@ -135,7 +135,7 @@ export function firstMovementFrame(track: P[], frameW: number): number | null {
 export function parseHeight(s: string): number | null {
   const t = s.trim().toLowerCase();
   if (!t) return null;
-  let m = t.match(/^(\d)\s*['’\- ]\s*(\d{1,2}(?:\.\d+)?)\s*(?:"|”|in)?$/);
+  let m = t.match(/^(\d)\s*['’\-, ]\s*(\d{1,2}(?:\.\d+)?)\s*(?:"|”|in)?$/);
   if (m) return (+m[1] * 12 + +m[2]) * 0.0254;
   m = t.match(/^(\d+(?:\.\d+)?)\s*cm$/);
   if (m) return +m[1] / 100;

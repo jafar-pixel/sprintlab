@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
-import { sb } from './cloud';
+import { sb, useCloud } from './cloud';
+import { useSession } from './session';
 import { MapAthlete, mapUrl } from './testMaps';
 
 
@@ -111,8 +112,12 @@ export function BodyCheckMap({ metrics, compact = false }: { metrics: Metric[] |
   const [sel, setSel] = useState<string | null>(null);
   const [sets, setSets] = useState<BodySet[]>([]);
   const skey = `proven.bodymap.sex.${athlete ?? 'any'}`;
-  const [sex, setSexState] = useState<'male' | 'female'>(() => { try { return (localStorage.getItem(skey) as 'male' | 'female') || 'male'; } catch { return 'male'; } });
+  const [sexPick, setSexState] = useState<'male' | 'female'>(() => { try { return (localStorage.getItem(skey) as 'male' | 'female') || 'male'; } catch { return 'male'; } });
   const setSex = (x: 'male' | 'female') => { setSexState(x); try { localStorage.setItem(skey, x); } catch { /* private mode */ } };
+  // The athlete's profile decides the figure (Coaches App: the opened athlete; Assessment: the checked-in one).
+  const cloud = useCloud(); const sess = useSession();
+  const profileSex = cloud.athletes.find((a) => a.id === (athlete ?? sess.athleteId))?.sex ?? null;
+  const sex = profileSex ?? sexPick;
   useEffect(() => { let on = true; loadSets().then((x) => on && setSets(x)); return () => { on = false; }; }, []);
   const gray = sets.find((x) => x.sex === sex && x.style === 'gray' && x.is_default) ?? sets.find((x) => x.sex === sex && x.style === 'gray');
   const color = gray?.done_key ? sets.find((x) => x.map_key === gray.done_key) : sets.find((x) => x.sex === sex && x.style === 'color');
@@ -124,9 +129,13 @@ export function BodyCheckMap({ metrics, compact = false }: { metrics: Metric[] |
     <div className="rounded-md border border-[#1C2A42] bg-[#070E1A] p-2 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <span className="text-[10px] uppercase tracking-wider text-[#8A9AB5] font-bold">Bio Check-in · body map</span>
-        <span className="ml-auto flex rounded border border-[#1C2A42] overflow-hidden text-[10px]">
-          {(['male', 'female'] as const).map((x) => <button key={x} type="button" onClick={() => setSex(x)} className={`px-2 py-0.5 ${sex === x ? 'bg-[#FF7A1A] text-black font-bold' : 'text-[#8A9AB5]'}`}>{x === 'male' ? 'Boy' : 'Girl'}</button>)}
-        </span>
+        {profileSex ? (
+          <span className="ml-auto text-[10px] text-[#8A9AB5]">{profileSex === 'female' ? 'Female' : 'Male'} · from profile</span>
+        ) : (
+          <span className="ml-auto flex rounded border border-[#1C2A42] overflow-hidden text-[10px]" title="Set the athlete's sex in their profile to choose this automatically">
+            {(['male', 'female'] as const).map((x) => <button key={x} type="button" onClick={() => setSex(x)} className={`px-2 py-0.5 ${sex === x ? 'bg-[#FF7A1A] text-black font-bold' : 'text-[#8A9AB5]'}`}>{x === 'male' ? 'Male' : 'Female'}</button>)}
+          </span>
+        )}
       </div>
       {!set ? <span className="text-[11px] text-zinc-500">Loading the body map…</span> : (
         <div className="rounded bg-white/[0.97] px-1 pt-1" style={{ background: done ? '#ffffff' : '#E7EAEF' }}>
