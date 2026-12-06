@@ -21,12 +21,15 @@ export function BulkUpload({ me, athletes, onDone, onClose }: { me: Me; athletes
   const [view, setView] = useState<'side' | 'front' | 'behind'>('side');
   const [running, setRunning] = useState(false);
   const [over, setOver] = useState(false);
+  const [skipped, setSkipped] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const drills = useMemo(() => [{ key: 'training_clip', name: 'Training clip', group: 'General' }, ...BASE_DRILLS], []);
 
   const add = (files: FileList | File[] | null) => {
     if (!files) return;
-    const fresh = [...files].filter(isVideo).map((f) => ({ id: `${f.name}-${f.size}-${f.lastModified}`, file: f, title: titleOf(f.name), state: 'waiting' as const }));
+    const all = [...files];
+    setSkipped(all.filter((f) => !isVideo(f)).length);
+    const fresh = all.filter(isVideo).map((f) => ({ id: `${f.name}-${f.size}-${f.lastModified}`, file: f, title: titleOf(f.name), state: 'waiting' as const }));
     setItems((xs) => [...xs, ...fresh.filter((f) => !xs.some((x) => x.id === f.id))]);
   };
   const set = (id: string, patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -74,6 +77,9 @@ export function BulkUpload({ me, athletes, onDone, onClose }: { me: Me; athletes
         <input ref={input} type="file" accept="video/*" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
       </div>
 
+      {skipped > 0 && (
+        <div className="text-[11px] text-orange-300">{skipped} photo{skipped === 1 ? '' : 's'} skipped: only videos can be uploaded here. On iPhone, Live Photos count as photos; film in Video or Slo-mo mode.</div>
+      )}
       <div className="grid grid-cols-2 gap-2 text-xs">
         <label className="flex flex-col gap-1">For all clips · drill
           <select value={drill} onChange={(e) => setDrill(e.target.value)} disabled={running} className="h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2">
