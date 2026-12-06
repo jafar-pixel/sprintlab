@@ -7,6 +7,7 @@ import type { PoseTrack } from './pose';
 import type { Analysis, AthleteRow, Me, Scope, Video } from './api';
 import { deleteVideos, moveVideos } from './admin';
 import { Btn, Card, Clip, LibraryChip, Segmented, StatusChip, fmtDate } from './ui';
+import { BulkUpload } from './BulkUpload';
 
 export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes = [] }: { me: Me; onCompare: (v: Video) => void; onAnalyze?: (v: Video) => void; onAdd?: () => void; refreshKey: number; athletes?: AthleteRow[] }) {
   const isAthlete = me.role === 'athlete';
@@ -16,6 +17,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
   const [scope, setScope] = useState<Scope>(isAthlete ? 'mine' : 'all');
   const [who, setWho] = useState<string>('any');
   const [sel, setSel] = useState<Set<string> | null>(null);
+  const [bulkUp, setBulkUp] = useState(false);
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
   const [target, setTarget] = useState<string>('');
   const [view, setView] = useState<'grid' | 'cards'>(() => { try { return (localStorage.getItem('proven.libview') as 'grid' | 'cards') || 'grid'; } catch { return 'grid'; } });
@@ -55,6 +57,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
       <Segmented value={scope} onChange={(s) => { setScope(s); setDrill('all'); setSel(sel ? new Set() : null); }} options={scopes} />
       <div className="flex gap-2 items-center">
         {onAdd && <Btn className="h-10 text-sm" onClick={onAdd}>+ Add video</Btn>}
+        {!isAthlete && <Btn kind={bulkUp ? 'primary' : 'ghost'} className="h-10 text-sm" onClick={() => setBulkUp((x) => !x)}>⇪ Bulk upload</Btn>}
         {!isAthlete && (
           <select value={who} onChange={(e) => setWho(e.target.value)} className="flex-1 min-w-0 h-10 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs">
             <option value="any">Every athlete</option>
@@ -70,6 +73,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
         </div>
         <Btn kind={sel ? 'primary' : 'ghost'} className="h-10 text-sm" onClick={() => { setSel(sel ? null : new Set()); setBulkMsg(null); }}>{sel ? 'Done' : '☑ Manage videos'}</Btn>
       </div>
+      {bulkUp && <BulkUpload me={me} athletes={athletes} onDone={() => void load()} onClose={() => setBulkUp(false)} />}
       {sel && (
         <Card className="sticky top-14 md:top-[72px] z-[5] flex flex-col gap-2 border-proven/40">
           <div className="flex items-center gap-2 text-xs">
