@@ -227,6 +227,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const keepPeople = async (tr: PoseTrack) => {
     if (!tr.people?.length) return;
     if (people.some((p) => p.engine === 'server')) return; // the server's numbering is better; keep it
+    // Look again right now: the server's numbers may have loaded while this device was analysing.
+    // Never replace the server's numbering with this device's rougher one.
+    const fresh = await loadPeople(video.id);
+    if (fresh.some((p) => p.engine === 'server')) { usePeople(fresh); return; }
     const ps = numberPeople(tr.people, tr.fps, tr.w, tr.h, tr.model);
     // keep names/choices the coach already made for the same numbers
     const prev = new Map(people.map((p) => [p.no, p]));
@@ -1326,8 +1330,9 @@ function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: S
     ctx.beginPath(); ctx.moveTo(a[0] * W, a[1] * H); ctx.lineTo(b[0] * W, b[1] * H); ctx.stroke(); ctx.setLineDash([]);
     tag(ctx, ((a[0] + b[0]) / 2) * W, ((a[1] + b[1]) / 2) * H - fs * 1.3, `${calib.meters} m`, '#00E5FF', fs);
   }
-  // With a following camera a footprint is only where it was for a moment — show the ones near now.
-  const pts = steps.filter((s) => s.x != null && s.y != null && (!follows || Math.abs(s.t - now) < 0.35));
+  // A footprint is where the foot landed in the picture at that moment. With a following camera that holds for an instant;
+  // in any clip, once the camera pans or the athlete has run on, an old footprint marks the wrong spot — so only nearby steps show.
+  const pts = steps.filter((s) => s.x != null && s.y != null && Math.abs(s.t - now) < (follows ? 0.35 : 2));
   pts.forEach((s, i) => {
     const x = s.x! * W, y = s.y! * H, col = s.side === 'L' ? '#FF7A00' : '#2D9BFF';
     const past = s.t <= now + 0.02, near = Math.abs(s.t - now) < 0.12;
