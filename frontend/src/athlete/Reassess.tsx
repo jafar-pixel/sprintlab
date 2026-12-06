@@ -1,3 +1,4 @@
+import { bestOnly } from '../proven/cloud';
 // Reassess: baseline (first test) vs current (latest) for every quality and every test
 // with a confirmed limiter, the trend across sessions, and "Improvement validated" when the
 // number got meaningfully better and the limiter no longer shows up.
@@ -36,7 +37,7 @@ export function Reassess({ athleteId, onUpdatePlan }: { athleteId: string; onUpd
   const [finds, setFinds] = useState<ReviewFinding[]>([]);
   useEffect(() => {
     if (!sb) return;
-    void sb.from('proven_measurements').select('exercise_key, metric, value, measured_at').eq('athlete_id', athleteId).order('measured_at').limit(4000).then(({ data }) => setRows((data ?? []) as Row[]));
+    void sb.from('proven_measurements').select('exercise_key, metric, value, measured_at, attempt:proven_assessment_attempts(is_best)').eq('athlete_id', athleteId).order('measured_at').limit(4000).then(({ data }) => setRows(bestOnly(data) as Row[]));
     void loadFindings(athleteId, 6).then(setFinds).catch(() => setFinds([]));
   }, [athleteId]);
   const trends = useMemo(() => (rows ? QUALITIES.map((q) => trendOf(q, rows)).filter(Boolean) as Trend[] : []), [rows]);

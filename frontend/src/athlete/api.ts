@@ -1,3 +1,4 @@
+import { bestOnly } from '../proven/cloud';
 // PROVEN athlete app: data layer.
 // Same database and sign-in as the Assessment. What each person can see is decided
 // by the database's own rules (row-level security), not by this code:
@@ -231,14 +232,14 @@ export async function loadGrowth(athleteId: string): Promise<Growth> {
   const { data: sess } = await sb.from('proven_assessment_sessions').select('id, session_date, created_at').eq('athlete_id', athleteId).eq('category', 'battery').order('created_at', { ascending: true }).limit(24);
   const ids = (sess ?? []).map((s) => s.id);
   const [meas, finds, mus, logs] = await Promise.all([
-    ids.length ? sb.from('proven_measurements').select('session_id, exercise_key, metric, value').in('session_id', ids) : Promise.resolve({ data: [] }),
+    ids.length ? sb.from('proven_measurements').select('session_id, exercise_key, metric, value, attempt:proven_assessment_attempts(is_best)').in('session_id', ids) : Promise.resolve({ data: [] }),
     ids.length ? sb.from('proven_limiter_findings').select('session_id, fault_key, is_primary').in('session_id', ids) : Promise.resolve({ data: [] }),
     sb.from('athlete_muscle_states').select('muscle_group, state').eq('athlete_id', athleteId),
     sb.from('proven_workout_logs').select('completed_at').eq('athlete_id', athleteId).not('completed_at', 'is', null).order('completed_at'),
   ]);
   const assessments: Assessment[] = (sess ?? []).map((s) => ({ id: s.id, date: s.session_date ?? s.created_at, values: {}, faults: [] }));
   const byId = Object.fromEntries(assessments.map((a) => [a.id, a]));
-  for (const m of (meas.data ?? []) as { session_id: string; exercise_key: string; metric: string; value: number }[]) {
+  for (const m of bestOnly(meas.data as unknown[]) as { session_id: string; exercise_key: string; metric: string; value: number }[]) {
     const a = byId[m.session_id];
     if (a) (a.values[m.exercise_key] ??= {})[m.metric] = Number(m.value);
   }

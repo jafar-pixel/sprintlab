@@ -12,7 +12,7 @@ import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/P
 import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
 import { session, useSession } from './session';
-import { saveMeasuredHeight } from './cloud';
+import { persistAttempt, saveMeasuredHeight, syncAttempts, syncSession } from './cloud';
 import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
 import type { Dir, Flag, FlowReport } from './analysis';
@@ -148,12 +148,13 @@ export function useProvenFlow(a: FlowArgs) {
     }
   }, [clipKey]);
 
-  // A new test starts clean, and does not reuse the last test's clip.
-  const lastTest = useRef(testId);
+  // A new test — or the next attempt at the same test — starts clean, and does not reuse the last clip.
+  const attemptKey = `${testId}:${sess.attempts?.[testId]?.length ?? 0}`;
+  const lastTest = useRef(attemptKey);
   const lastAutoClip = useRef(clipKey);
   useEffect(() => {
-    if (testId !== lastTest.current) {
-      lastTest.current = testId;
+    if (attemptKey !== lastTest.current) {
+      lastTest.current = attemptKey;
       lastAutoClip.current = clipKey;
       setPhase('setup');
       setPlaced(null);
@@ -166,7 +167,7 @@ export function useProvenFlow(a: FlowArgs) {
       setCalSource(null);
       setCalSkipped(false);
     }
-  }, [testId, clipKey]);
+  }, [attemptKey, clipKey]);
 
   // Gate layout follows the test: 40 yd (start gate + 10/20/30/40) or 30 m fly.
   const gateProfile: ProfileId | null = testId === 'start10' ? '40yd' : testId === 'fly20' ? 'fly30' : null;
@@ -576,7 +577,11 @@ export function useProvenFlow(a: FlowArgs) {
   /** Keep this result in the assessment and move to the next test. */
   const accept = useCallback(() => {
     if (!report) return;
-    session.accept(test.id, report, a.video?.title ?? null);
+    const att = session.accept(test.id, report, a.video?.title ?? null);
+    // Saved now, not at the end: a reload or another device resumes from here.
+    void persistAttempt(session.get(), test.id, att)
+      .then(async (id) => { if (id) { session.setAttemptId(test.id, att.n, id); await syncAttempts(session.get(), test.id); } await syncSession(session.get()); session.setSyncError(null); })
+      .catch((e) => session.setSyncError(`Saved on this device only: ${(e as Error).message}`));
     if (gateProfile) {
       gates.clearRun();
       if (gates.get().running) gates.arm();

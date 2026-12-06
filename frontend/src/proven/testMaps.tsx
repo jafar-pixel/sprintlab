@@ -1,3 +1,4 @@
+import { bestOnly } from './cloud';
 // Muscle maps for each assessment test — Coach Jafar's artwork (frontend/public/maps),
 // listed in the database (proven_test_maps). The built-in list below is the same data,
 // used until/unless the database table is there.
@@ -345,9 +346,9 @@ export function athleteResults(athleteId: string): Promise<Record<string, Data>>
   if (!resultsCache.has(athleteId)) {
     resultsCache.set(athleteId, (async () => {
       if (!sb) return {};
-      const { data } = await sb.from('proven_measurements').select('exercise_key, metric, value, measured_at').eq('athlete_id', athleteId).order('measured_at', { ascending: false }).limit(2000);
+      const { data } = await sb.from('proven_measurements').select('exercise_key, metric, value, measured_at, attempt:proven_assessment_attempts(is_best)').eq('athlete_id', athleteId).order('measured_at', { ascending: false }).limit(2000);
       const out: Record<string, Data> = {};
-      for (const r of data ?? []) { const t = (out[r.exercise_key] ??= {}); if (t[r.metric] === undefined) t[r.metric] = Number(r.value); }
+      for (const r of bestOnly(data)) { const t = (out[r.exercise_key] ??= {}); if (t[r.metric] === undefined) t[r.metric] = Number(r.value); }
       return out;
     })());
     setTimeout(() => resultsCache.delete(athleteId), 60_000);

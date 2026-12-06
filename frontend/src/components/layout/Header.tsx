@@ -6,7 +6,7 @@ import { HelpModal } from './HelpModal';
 import { isHelpDismissed, dismissHelp, undismissHelp } from './helpModalStore';
 import { useSession } from '../../proven/session';
 
-const STAGE_NAME = { checkin: 'Check-in', testing: 'Testing', review: 'Review', report: 'Report' } as const;
+const STAGE_NAME = { checkin: 'Check-in', screening: 'Screening', testing: 'Testing', review: 'Review', report: 'Report' } as const;
 
 // Opened on its own address (/assessment/), the Assessment gets a way back to the Coaches App.
 // Inside the Coaches App it already has its own ‹ Back bar, so the link is not shown twice.

@@ -1,3 +1,5 @@
+import { FAULTS } from '../proven/faults';
+import { bestOnly } from '../proven/cloud';
 // Prescribe: confirmed findings → Fix (limiters) and the athlete's strengths → Exploit,
 // then "Create Training Plan": a 4-week block (Foundation → Develop → Integrate → Validate)
 // with progressions, a training load per week, and a reassessment at the end.
@@ -63,11 +65,13 @@ export function Prescribe({ athleteId, onPlan }: { athleteId: string; onPlan: ()
     void loadFindings(athleteId, 3).then((f) => setFindings(f.filter((x) => x.decision === 'confirmed'))).catch((e) => setMsg((e as Error).message));
     if (!sb) return;
     void sb.from('proven_drill_guides').select('fault_keys, doses, status, exercise_library(name, category)').neq('status', 'retired').limit(200).then(({ data }) => setGuides((data ?? []) as never));
-    void sb.from('proven_measurements').select('exercise_key, metric, value, measured_at').eq('athlete_id', athleteId).order('measured_at', { ascending: false }).limit(2000).then(({ data }) => setRows((data ?? []) as never));
+    void sb.from('proven_measurements').select('exercise_key, metric, value, measured_at, attempt:proven_assessment_attempts(is_best)').eq('athlete_id', athleteId).order('measured_at', { ascending: false }).limit(2000).then(({ data }) => setRows(bestOnly(data) as never));
   }, [athleteId]);
 
   const fix: (ReviewFinding & { rx: Rx[] })[] = useMemo(() => (findings ?? []).map((f) => {
-    const g = guides.filter((x) => x.fault_keys?.includes(f.fault) && x.exercise_library?.name).sort((a, b) => (a.status === 'coach_approved' ? 0 : 1) - (b.status === 'coach_approved' ? 0 : 1));
+    // Screen findings have no drill of their own: use the drills for faults in the same limiter bucket.
+    const keys = FAULTS[f.fault] ? [f.fault] : Object.entries(FAULTS).filter(([, v]) => v.limiter === f.limiter).map(([k]) => k);
+    const g = guides.filter((x) => x.fault_keys?.some((k) => keys.includes(k)) && x.exercise_library?.name).sort((a, b) => (a.status === 'coach_approved' ? 0 : 1) - (b.status === 'coach_approved' ? 0 : 1));
     const rx = g.slice(0, 3).map((x) => ({ name: x.exercise_library!.name, dose: x.doses?.S2 ?? x.doses?.S3 ?? '3 × 5', why: f.causes.find((c) => c.key === f.cause)?.label ?? f.name, fault: f.fault }));
     return { ...f, rx };
   }), [findings, guides]);

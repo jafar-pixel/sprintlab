@@ -41,6 +41,12 @@ export default function LabView({ videoId, title, heightM, onClose, onStudio, st
     if (start && !(cur.athleteId === start.athleteId && hasOpenSession(cur) && !start.plan)) void startNew();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Session closed: back to the athlete's file, where findings are reviewed and the plan is built.
+  useEffect(() => {
+    const go = () => onClose();
+    window.addEventListener('proven:review-findings', go);
+    return () => window.removeEventListener('proven:review-findings', go);
+  }, [onClose]);
   const cur = session.get();
   const done = Object.keys(cur.results).length;
 

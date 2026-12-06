@@ -1,3 +1,4 @@
+import { bestOnly } from '../proven/cloud';
 // Athlete Overview: the five qualities as their real numbers (no scores), and progress
 // as work done against work still to do — a progressive system, not a fixed one.
 import { useEffect, useState } from 'react';
@@ -54,8 +55,8 @@ export function Overview({ athlete, isCoach, onAssess, onPrescribe }: { athlete:
     let live = true;
     void (async () => {
       if (!sb) return;
-      const { data } = await sb.from('proven_measurements').select('exercise_key, metric, value, measured_at').eq('athlete_id', athlete.id).order('measured_at', { ascending: false }).limit(2000);
-      if (live) setRows((data ?? []) as never);
+      const { data } = await sb.from('proven_measurements').select('exercise_key, metric, value, measured_at, attempt:proven_assessment_attempts(is_best)').eq('athlete_id', athlete.id).order('measured_at', { ascending: false }).limit(2000);
+      if (live) setRows(bestOnly(data) as never);
     })();
     void loadProgram(athlete.id).then((p) => live && setProg(p)).catch(() => live && setProg({ program: null, logs: [] }));
     return () => { live = false; };

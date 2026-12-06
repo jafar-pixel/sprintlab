@@ -19,7 +19,10 @@ import { BodyCheckMap } from './BodyCheckMap';
 import { BODY_STEPS } from './bodySteps';
 import { findingsOf } from './faults';
 import { useState } from 'react';
-import { createAthlete, loadPrevious, saveAssessment, signIn, signOut, updateAthleteBasics, useCloud } from './cloud';
+import { createAthlete, loadPrevious, loadSession, openSession, openSessions, saveAssessment, saveScreens, signIn, signOut, syncAttempts, syncSession, updateAthleteBasics, useCloud } from './cloud';
+import type { OpenSession } from './cloud';
+import { CUE_SCALE, SCREEN_FALLBACK, SCREEN_ITEMS, dose, scoreOf, useProtocols } from './protocols';
+import type { Gate, Readiness } from './session';
 import type { Previous } from './cloud';
 import { benchFor, betterOf, cohortFor, cohortName, useBenchmarks } from './benchmarks';
 import { BenchBar } from './graphics';
@@ -40,6 +43,7 @@ const Label = ({ children }: { children: ReactNode }) => <span className={LABEL}
 
 const STAGES: { id: Stage; name: string }[] = [
   { id: 'checkin', name: 'Check-in' },
+  { id: 'screening', name: 'Screening' },
   { id: 'testing', name: 'Testing' },
   { id: 'review', name: 'Review' },
   { id: 'report', name: 'Report' },
@@ -338,12 +342,188 @@ function CheckIn({ s }: { s: Session }) {
       </div>
 
       {!profileOk && <span className="text-[12px] text-amber-400">Tip: save {s.athlete.trim() || 'the athlete'}'s profile above so benchmarks match their age, sex and sport.</span>}
-      <button disabled={!ready} onClick={() => { if (s.plan.includes('body')) session.togglePlan('body'); session.begin(); }} className={BTN_PRIMARY}>
-        Start assessment <ArrowRight className="w-4 h-4" />
+      <ResumeOpen s={s} />
+      <ReadinessGate s={s} ready={ready} />
+    </div>
+  );
+}
+
+const READINESS: { key: keyof Omit<Readiness, 'note'>; name: string; scale: [string, string, string] }[] = [
+  { key: 'sleep', name: 'Sleep last night', scale: ['Good', 'Short', 'Poor'] },
+  { key: 'fatigue', name: 'Fatigue', scale: ['Fresh', 'Some', 'High'] },
+  { key: 'soreness', name: 'Soreness', scale: ['None', 'Some', 'High'] },
+  { key: 'pain', name: 'Pain', scale: ['None', 'Mild', 'Yes'] },
+  { key: 'illness', name: 'Recent illness', scale: ['No', 'Recovering', 'Ill now'] },
+  { key: 'exertion', name: 'Hard training in last 48 h', scale: ['No', 'Some', 'Yes'] },
+];
+
+function Score3({ value, scale, onPick, invert }: { value: number | null | undefined; scale: [string, string, string]; onPick: (v: number) => void; invert?: boolean }) {
+  // invert: 0 is good (readiness); otherwise 2 is good (screens)
+  const tone = (i: number) => { const good = invert ? i === 0 : i === 2; const bad = invert ? i === 2 : i === 0; return good ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : bad ? 'bg-red-500/20 border-red-400 text-red-200' : 'bg-amber-500/15 border-amber-400 text-amber-200'; };
+  return (
+    <div className="grid grid-cols-3 gap-1">
+      {scale.map((label, i) => (
+        <button key={label} type="button" onClick={() => onPick(i)}
+          className={`min-h-8 px-1 rounded-sm border text-[11px] leading-tight cursor-pointer ${value === i ? tone(i) : 'border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}>
+          {invert ? label : `${i} · ${label}`}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Open sessions for this athlete in the database: resume on this device. */
+function ResumeOpen({ s }: { s: Session }) {
+  const c = useCloud();
+  const [list, setList] = useState<OpenSession[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (c.coach && s.athleteId && !s.cloudId) void openSessions(s.athleteId).then(setList); else setList([]); }, [c.coach, s.athleteId, s.cloudId]);
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/5 p-2.5">
+      <span className="text-[12px] text-amber-200">{s.athlete} has an assessment in progress.</span>
+      {list.map((o) => (
+        <button key={o.id} disabled={busy} className={BTN} onClick={async () => {
+          setBusy(true);
+          const r = await loadSession(o.id);
+          setBusy(false);
+          if (r) session.restore({ ...session.get(), ...r } as Session);
+        }}>
+          Resume from {o.date} · at {o.step ?? 'screening'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Intake gate: consent + readiness, then the coach decides proceed / modify / defer. The session starts in the database here. */
+function ReadinessGate({ s, ready }: { s: Session; ready: boolean }) {
+  const c = useCloud();
+  const protocols = useProtocols();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const picked = c.athletes.find((x) => x.id === s.athleteId);
+  const age = picked?.date_of_birth ? Math.floor((Date.now() - Date.parse(picked.date_of_birth)) / 31557600000) : null;
+  const r = s.readiness;
+  const answered = READINESS.every((q) => r[q.key] != null);
+  const redFlag = r.pain === 2 || r.illness === 2;
+  const needCloud = c.enabled;
+  const canStart = ready && s.consent && answered && (s.gate === 'proceed' || s.gate === 'modify') && (!needCloud || (!!c.coach && !!s.athleteId));
+  const start = async () => {
+    setBusy(true); setErr(null);
+    try {
+      if (s.plan.includes('body')) session.togglePlan('body');
+      if (needCloud) {
+        const versions = Object.fromEntries(protocols.map((p) => [p.test_key, p.version]));
+        const id = await openSession(session.get(), versions);
+        session.setCloudId(id);
+      }
+      session.begin();
+      void syncSession(session.get());
+    } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-col gap-2.5 rounded-md border border-zinc-800 p-3">
+      <Label>Consent and readiness</Label>
+      <button type="button" onClick={() => session.setConsent(!s.consent)} className="flex items-start gap-2 text-left text-[12px] text-zinc-300 cursor-pointer">
+        <span className={`w-4 h-4 mt-px shrink-0 rounded-sm border flex items-center justify-center ${s.consent ? 'bg-proven border-proven' : 'border-zinc-600'}`}>{s.consent && <Check className="w-3 h-3 text-white" />}</span>
+        <span>{age != null && age < 18 ? 'Parent or guardian' : 'Athlete'} consents to testing and to video recording for this assessment.</span>
+      </button>
+      {READINESS.map((q) => (
+        <div key={q.key} className="flex flex-col gap-1">
+          <span className="text-[12px] text-zinc-400">{q.name}</span>
+          <Score3 invert value={r[q.key]} scale={q.scale} onPick={(v) => session.setReadiness({ [q.key]: v })} />
+        </div>
+      ))}
+      <input value={r.note} onChange={(e) => session.setReadiness({ note: e.target.value })} placeholder="Note (where it hurts, what changed)" className={INPUT} />
+      {redFlag && <span className="text-[12px] text-red-300 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" /> Pain or illness reported. Maximal tests should not run today unless you clear them.</span>}
+      <div className="flex flex-col gap-1">
+        <span className="text-[12px] text-zinc-400">Coach decision</span>
+        <div className="grid grid-cols-3 gap-1">
+          {(['proceed', 'modify', 'defer'] as Gate[]).map((g) => (
+            <button key={g} type="button" disabled={!answered} onClick={() => session.setGate(s.gate === g ? null : g)}
+              className={`h-9 rounded-sm border text-[12px] capitalize cursor-pointer disabled:opacity-40 ${s.gate === g ? (g === 'defer' ? 'bg-red-500/20 border-red-400 text-red-200' : g === 'modify' ? 'bg-amber-500/15 border-amber-400 text-amber-200' : 'bg-emerald-500/20 border-emerald-400 text-emerald-200') : 'border-zinc-800 text-zinc-400'}`}>{g}</button>
+          ))}
+        </div>
+        {s.gate === 'modify' && <span className="text-[11px] text-zinc-500">Untick the tests to leave out today above, then start.</span>}
+        {s.gate === 'defer' && <span className="text-[11px] text-zinc-500">No testing today. The readiness check is kept when you start another day.</span>}
+      </div>
+      {needCloud && !c.coach && <span className="text-[11px] text-zinc-500">Sign in as coach above: every step is saved to PROVEN as you go.</span>}
+      {needCloud && c.coach && !s.athleteId && <span className="text-[11px] text-zinc-500">Pick the athlete from your roster (or add them) to start.</span>}
+      {err && <span className="text-[12px] text-red-400">{err}</span>}
+      <button disabled={!canStart || busy} onClick={start} className={BTN_PRIMARY}>
+        {busy ? 'Starting…' : 'Start assessment'} <ArrowRight className="w-4 h-4" />
       </button>
     </div>
   );
 }
+
+// ── Movement screening: six screens, 0–2 per item (ASSESSMENT_PROTOCOLS §2.6) ──
+function Screening({ s }: { s: Session }) {
+  const protocols = useProtocols();
+  const list = protocols.some((p) => p.stage === 'screen') ? protocols.filter((p) => p.stage === 'screen').map((p) => ({ test_key: p.test_key, name: p.name, setup: p.setup ?? '', focus: p.joint_focus, validity: p.validity })) : SCREEN_FALLBACK.map((x) => ({ ...x, focus: null, validity: null }));
+  const [open, setOpen] = useState<string | null>(list.find((x) => !doneScreen(s, x.test_key))?.test_key ?? null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const names = Object.fromEntries(list.map((x) => [x.test_key, x.name]));
+  const finished = list.filter((x) => doneScreen(s, x.test_key)).length;
+  const go = async () => {
+    setBusy(true); setErr(null);
+    try { await saveScreens(session.get(), SCREEN_ITEMS, names); session.toTesting(); await syncSession(session.get()); } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="px-3 py-3 flex flex-col gap-2.5">
+      <div className="flex flex-col gap-0.5">
+        <Label>Movement screening · before maximal tests</Label>
+        <span className="font-display text-[15px] text-zinc-100">{finished} of {list.length} screens</span>
+        <span className="text-[11px] text-zinc-500">Score each item 0–2. Every 0 becomes a limiter finding for your review. Defer a screen with a reason if it can't be done.</span>
+      </div>
+      {list.map((x) => {
+        const sc = s.screens[x.test_key];
+        const isOpen = open === x.test_key;
+        const done = doneScreen(s, x.test_key);
+        return (
+          <div key={x.test_key} className={`rounded-md border ${isOpen ? 'border-proven/60' : 'border-zinc-800'}`}>
+            <button type="button" onClick={() => setOpen(isOpen ? null : x.test_key)} className="w-full flex items-center gap-2 px-2.5 py-2 text-left cursor-pointer">
+              <span className={`w-4 h-4 rounded-sm border flex items-center justify-center ${done ? 'bg-proven border-proven' : 'border-zinc-600'}`}>{done && <Check className="w-3 h-3 text-white" />}</span>
+              <span className="flex-1 text-[13px] text-zinc-100">{x.name}</span>
+              {sc?.deferred && <span className="text-[10px] text-amber-300">deferred</span>}
+              <ChevronRight className={`w-3.5 h-3.5 text-zinc-500 ${isOpen ? 'rotate-90' : ''}`} />
+            </button>
+            {isOpen && (
+              <div className="px-2.5 pb-2.5 flex flex-col gap-2">
+                <span className="text-[12px] text-zinc-400">{x.setup}</span>
+                {x.focus && <span className="text-[11px] text-zinc-500">Watch: {x.focus}</span>}
+                {SCREEN_ITEMS.map((it) => (
+                  <div key={it.key} className="flex flex-col gap-1">
+                    <span className="text-[12px] text-zinc-300">{it.name}</span>
+                    <Score3 value={sc?.scores[it.key]} scale={it.scale} onPick={(v) => session.setScreen(x.test_key, { scores: { [it.key]: v }, deferred: null })} />
+                  </div>
+                ))}
+                <input value={sc?.note ?? ''} onChange={(e) => session.setScreen(x.test_key, { note: e.target.value })} placeholder="Note (side, compensation)" className={INPUT} />
+                <div className="flex gap-2">
+                  <button type="button" className={`${BTN} flex-1`} onClick={() => { const why = prompt('Why is this screen deferred?'); if (why) session.setScreen(x.test_key, { deferred: why }); }}>Defer</button>
+                  <button type="button" className={`${BTN} flex-1`} disabled={!done} onClick={() => setOpen(list.find((y) => y.test_key !== x.test_key && !doneScreen(s, y.test_key))?.test_key ?? null)}>Next screen</button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div className="flex flex-col gap-1">
+        <span className="text-[12px] text-zinc-300">Cue responsiveness (whole session)</span>
+        <Score3 value={s.cue} scale={CUE_SCALE} onPick={(v) => session.setCue(v)} />
+      </div>
+      {err && <span className="text-[12px] text-red-400">{err}</span>}
+      <button disabled={finished < list.length || busy} onClick={go} className={BTN_PRIMARY}>
+        {busy ? 'Saving…' : 'Save screening · start the battery'} <ArrowRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+const doneScreen = (s: Session, key: string) => { const sc = s.screens[key]; return !!sc && (!!sc.deferred || SCREEN_ITEMS.every((it) => sc.scores[it.key] != null)); };
 
 // ── Result body (shared by Testing and the final report) ───────────────────
 function MetricTable({ r }: { r: FlowReport }) {
@@ -560,6 +740,8 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="font-display text-[15px] text-zinc-100 leading-snug">{t.name}</span>
           <span className="text-[11px] text-zinc-500">{t.kind === 'body' ? 'One camera, side-on to the lane, about 7 m away' : cam.where}</span>
         </div>
+        {t.kind !== 'body' && <Station s={s} testId={t.id} />}
+        {s.syncError && <span className="text-[11px] text-amber-300 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {s.syncError}</span>}
 
         {f.phase === 'setup' && t.kind === 'body' && <BodyCheckSetup />}
         {t.kind === 'body' && <BodyCheckMap compact metrics={f.phase === 'report' && f.report ? f.report.metrics : null} />}
@@ -651,7 +833,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
             <Benchmarks testId={t.id} data={f.report.data} cohort={s.cohort} />
             <button onClick={f.replay} className={BTN}><Repeat className="w-3.5 h-3.5" /> Replay at ¼ speed</button>
             <button onClick={f.accept} className={BTN_PRIMARY}>
-              <Check className="w-4 h-4" /> Accept · {n < s.plan.length ? 'next test' : 'review'}
+              <Check className="w-4 h-4" /> {t.kind === 'body' ? `Accept · ${n < s.plan.length ? 'next test' : 'review'}` : `Keep attempt ${(s.attempts[t.id]?.length ?? 0) + 1} of ${dose(t.id).target}`}
             </button>
             <button onClick={f.loadClip} className={BTN}><RotateCcw className="w-3.5 h-3.5" /> Retake (load a new clip)</button>
           </>
@@ -668,6 +850,45 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The station's protocol: attempts n of target, rest between them, every attempt kept, best by the rule. */
+function Station({ s, testId }: { s: Session; testId: string }) {
+  useProtocols();
+  const d = dose(testId);
+  const list = s.attempts[testId] ?? [];
+  const best = s.results[testId]?.savedAt;
+  const [now, setNow] = useState(Date.now());
+  const resting = s.restUntil != null && s.restUntil > now && list.length > 0;
+  useEffect(() => { if (!resting) return; const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, [resting]);
+  const left = resting ? Math.ceil((s.restUntil! - now) / 1000) : 0;
+  const fmt = (v: number | null) => (v == null ? '—' : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+  const toggle = (n: number, valid: boolean) => { session.setValid(testId, n, valid); void syncAttempts(session.get(), testId); };
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md border border-zinc-800 p-2.5">
+      <div className="flex items-center gap-2">
+        <Label>Attempts {list.length} of {d.target}</Label>
+        <span className="ml-auto text-[10px] text-zinc-500">protocol v{d.version}{d.rest_s ? ` · rest ${Math.round(d.rest_s / 60)} min` : ''}</span>
+      </div>
+      {d.rule && <span className="text-[11px] text-zinc-500">Best: {d.rule.toLowerCase()}</span>}
+      {list.map((a) => (
+        <div key={a.n} className={`flex items-center gap-2 text-[12px] ${a.valid ? 'text-zinc-200' : 'text-zinc-600 line-through'}`}>
+          <span className="font-metric w-5 text-zinc-500">#{a.n}</span>
+          <span className="flex-1 font-metric">{fmt(scoreOf(testId, a.report.data as Record<string, unknown>))}</span>
+          {a.savedAt === best && <span className="text-[10px] px-1.5 rounded-sm bg-proven/20 text-proven-cyan">best</span>}
+          {!a.attemptId && s.cloudId && <span className="text-[10px] text-zinc-600">saving…</span>}
+          <button type="button" onClick={() => toggle(a.n, !a.valid)} className="text-[10px] text-zinc-500 hover:text-zinc-200 cursor-pointer no-underline">{a.valid ? 'Mark invalid' : 'Mark valid'}</button>
+        </div>
+      ))}
+      {resting && <span className="text-[13px] text-amber-200 font-metric">Rest {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · then record attempt {list.length + 1}</span>}
+      {list.length > 0 && list.length < d.target && !resting && <span className="text-[12px] text-proven-cyan">Ready for attempt {list.length + 1}: load or record the clip.</span>}
+      {list.length > 0 && (
+        <button type="button" onClick={() => { session.nextStation(); void syncSession(session.get()); }} className={BTN}>
+          {list.length >= d.target ? 'Next station' : 'End station early · next'} <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      )}
     </div>
   );
 }
@@ -779,7 +1000,13 @@ function CloudSave({ s }: { s: Session }) {
   if (!c.enabled) return null;
   if (!c.coach) return <span className="text-[11px] text-zinc-500">Sign in as coach at check-in to save this to PROVEN.</span>;
   if (!s.athleteId) return <NewAthleteFromResult s={s} />;
-  if (s.savedSessionId) return <span className="flex items-center gap-1.5 text-[11px] text-proven-cyan"><CheckCircle2 className="w-3.5 h-3.5" /> Saved to PROVEN{msg ? ` · ${msg}` : ''}</span>;
+  if (s.savedSessionId) return (
+    <div className="flex flex-col gap-1.5">
+      <span className="flex items-center gap-1.5 text-[11px] text-proven-cyan"><CheckCircle2 className="w-3.5 h-3.5" /> Session closed and saved{msg ? ` · ${msg}` : ''}</span>
+      <span className="text-[11px] text-zinc-500">Next: confirm or reject each finding in the athlete's Overview, then build the 4-week plan in Prescribe.</span>
+      <button className={BTN_PRIMARY} onClick={() => window.dispatchEvent(new CustomEvent('proven:review-findings'))}>Review findings <ArrowRight className="w-4 h-4" /></button>
+    </div>
+  );
   return (
     <div className="flex flex-col gap-1">
       <button
@@ -795,7 +1022,7 @@ function CloudSave({ s }: { s: Session }) {
           setBusy(false);
         }}
       >
-        <Download className="w-4 h-4" /> {busy ? 'Saving…' : 'Save to PROVEN'}
+        <Download className="w-4 h-4" /> {busy ? 'Saving…' : 'Close session · save report'}
       </button>
       {err && <span className="text-[11px] text-red-400">{err} The file download still works.</span>}
     </div>
@@ -960,12 +1187,14 @@ function FinalReport({ s }: { s: Session }) {
 
 export function AssessmentPanel({ flow }: { flow: ProvenFlow | null }) {
   const s = useSession();
+  useEffect(() => { if (s.cloudId && !s.savedSessionId) void syncSession(session.get()); }, [s.stage, s.cloudId, s.savedSessionId, s.reviewed.length]);
   if (!flow) return <div className={`p-4 ${LABEL}`}>Loading…</div>;
   return (
     <div className="flex flex-col text-xs text-zinc-300 font-sans bg-zinc-950">
       <StageRail s={s} />
       <AthleteBar s={s} />
       {s.stage === 'checkin' && <CheckIn s={s} />}
+      {s.stage === 'screening' && <Screening s={s} />}
       {s.stage === 'testing' && <Testing f={flow} s={s} />}
       {s.stage === 'review' && <Review s={s} />}
       {s.stage === 'report' && <FinalReport s={s} />}

@@ -82,7 +82,7 @@ export async function loadFindings(athleteId: string, sessions = 2): Promise<Rev
     const decision = (ev.decision as Decision) ?? (r.coach_confirmed ? 'confirmed' : 'pending');
     return {
       id: r.id, sessionId: r.session_id, sessionDate: String(s.session_date ?? s.created_at).slice(0, 10), fault: r.fault_key,
-      name: FAULTS[r.fault_key]?.name ?? r.fault_key, limiter: r.limiter,
+      name: FAULTS[r.fault_key]?.name ?? (ev.testName && ev.label ? `${ev.testName}: ${ev.label}` : r.fault_key), limiter: r.limiter,
       test: String(ev.test ?? ''), testName: String(ev.testName ?? ''), label: String(ev.label ?? ''), value: String(ev.value ?? ''), rule: String(ev.rule ?? ''),
       causes: (ev.causes as Cause[]) ?? a!.causes, cause: (ev.cause as string) ?? null,
       impact: (ev.impact as Impact) ?? a!.impact, confidence: Number(ev.confidence ?? a!.confidence), decision, note: r.coach_note, evidence: ev,

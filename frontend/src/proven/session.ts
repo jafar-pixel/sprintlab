@@ -5,8 +5,26 @@
 import { useSyncExternalStore } from 'react';
 import { BATTERY } from './battery';
 import type { FlowReport } from './analysis';
+import { bestIndex, dose } from './protocols';
 
-export type Stage = 'checkin' | 'testing' | 'review' | 'report';
+export type Stage = 'checkin' | 'screening' | 'testing' | 'review' | 'report';
+
+/** One numbered attempt at a station; every attempt is kept. */
+export interface Attempt {
+  n: number;
+  report: FlowReport;
+  clip: string | null;
+  savedAt: string;
+  valid: boolean;
+  /** proven_assessment_attempts.id once saved. */
+  attemptId: string | null;
+}
+
+/** Readiness check (workbook: sleep, fatigue, soreness, pain, illness, recent exertion). 0 = good, 2 = bad. */
+export interface Readiness { sleep: number | null; fatigue: number | null; soreness: number | null; pain: number | null; illness: number | null; exertion: number | null; note: string }
+export type Gate = 'proceed' | 'modify' | 'defer';
+/** One screen: 0–2 per scoring item, per side where it applies. */
+export interface ScreenScore { scores: Record<string, number | null>; note: string; deferred: string | null }
 
 export interface TestResult {
   report: FlowReport;
@@ -34,9 +52,23 @@ export interface Session {
   /** Flags the coach has reviewed: `${testId}:${index}`. */
   reviewed: string[];
   startedAt: string;
+  /** proven_assessment_sessions.id: created when the session starts, so every step is saved as it happens. */
+  cloudId: string | null;
+  consent: boolean;
+  readiness: Readiness;
+  gate: Gate | null;
+  screens: Record<string, ScreenScore>;
+  /** Cue responsiveness 0–2, scored once for the session. */
+  cue: number | null;
+  attempts: Record<string, Attempt[]>;
+  /** Epoch ms when the current rest ends. */
+  restUntil: number | null;
+  /** Last database save problem (the session is still on this device). */
+  syncError: string | null;
 }
 
 const KEY = 'proven.session.v1';
+const a0 = () => new Date().toISOString();
 
 export const defaultPlan = () => BATTERY.filter((t) => t.available && !t.optional).map((t) => t.id);
 
@@ -55,7 +87,25 @@ function fresh(): Session {
     skipped: [],
     reviewed: [],
     startedAt: new Date().toISOString(),
+    cloudId: null,
+    consent: false,
+    readiness: { sleep: null, fatigue: null, soreness: null, pain: null, illness: null, exertion: null, note: '' },
+    gate: null,
+    screens: {},
+    cue: null,
+    attempts: {},
+    restUntil: null,
+    syncError: null,
   };
+}
+
+/** Best valid attempt becomes the test's result; no valid attempt = no result. */
+function withBest(s: Session, testId: string, list: Attempt[]): Session {
+  const i = bestIndex(testId, list.map((a) => ({ valid: a.valid, data: a.report.data as Record<string, unknown> })));
+  const results = { ...s.results };
+  if (i >= 0) results[testId] = { report: list[i].report, clip: list[i].clip, savedAt: list[i].savedAt };
+  else delete results[testId];
+  return { ...s, attempts: { ...s.attempts, [testId]: list }, results };
 }
 
 function load(): Session {
@@ -123,17 +173,52 @@ export const session = {
       : BATTERY.map((t) => t.id).filter((x) => x === id || state.plan.includes(x));
     patch({ plan });
   },
+  /** From check-in: movement screening comes before maximal tests. */
   begin() {
+    patch({ stage: 'screening' });
+  },
+  /** From screening to the first open station. */
+  toTesting() {
     const i = nextOpen(state, 0);
-    patch({ stage: i >= 0 ? 'testing' : 'review', current: Math.max(0, i) });
+    patch({ stage: i >= 0 ? 'testing' : 'review', current: Math.max(0, i), restUntil: null });
   },
   goTo(i: number) {
     patch({ stage: 'testing', current: i });
   },
-  accept(testId: string, report: FlowReport, clip: string | null) {
-    const results = { ...state.results, [testId]: { report, clip, savedAt: new Date().toISOString() } };
-    set(advance({ ...state, results, savedSessionId: null, skipped: state.skipped.filter((x) => x !== testId) }));
+  /** Keep this attempt. Stay on the station (rest) until the protocol's attempts are done, then advance. */
+  accept(testId: string, report: FlowReport, clip: string | null): Attempt {
+    const prior = state.attempts[testId] ?? [];
+    const a: Attempt = { n: prior.length + 1, report, clip, savedAt: a0(), valid: !report.flags.some((f) => f.level === 'error'), attemptId: null };
+    const d = dose(testId);
+    let next = withBest({ ...state, savedSessionId: null, skipped: state.skipped.filter((x) => x !== testId) }, testId, [...prior, a]);
+    next = a.n < d.target ? { ...next, restUntil: Date.now() + d.rest_s * 1000 } : { ...advance(next), restUntil: null };
+    set(next);
+    return a;
   },
+  /** Coach marks an attempt valid or invalid; the best attempt is picked again. */
+  setValid(testId: string, n: number, valid: boolean) {
+    const list = (state.attempts[testId] ?? []).map((a) => (a.n === n ? { ...a, valid } : a));
+    set(withBest({ ...state, savedSessionId: null }, testId, list));
+  },
+  setAttemptId(testId: string, n: number, attemptId: string) {
+    const list = (state.attempts[testId] ?? []).map((a) => (a.n === n ? { ...a, attemptId } : a));
+    patch({ attempts: { ...state.attempts, [testId]: list } });
+  },
+  /** Coach ends the station early (enough attempts) and moves on. */
+  nextStation: () => set({ ...advance(state), restUntil: null }),
+  setCloudId: (cloudId: string | null) => patch({ cloudId }),
+  setSyncError: (syncError: string | null) => patch({ syncError }),
+  setConsent: (consent: boolean) => patch({ consent }),
+  setReadiness: (r: Partial<Readiness>) => patch({ readiness: { ...state.readiness, ...r } }),
+  setGate: (gate: Gate | null) => patch({ gate }),
+  setScreen(key: string, p: Partial<ScreenScore>) {
+    const cur = state.screens[key] ?? { scores: {}, note: '', deferred: null };
+    patch({ screens: { ...state.screens, [key]: { ...cur, ...p, scores: { ...cur.scores, ...(p.scores ?? {}) } } } });
+  },
+  setCue: (cue: number | null) => patch({ cue }),
+  toScreening: () => patch({ stage: 'screening' }),
+  /** Rebuild a session saved in the database (resume on any device). */
+  restore: (s: Session) => set({ ...fresh(), ...s }),
   skip(testId: string) {
     set(advance({ ...state, skipped: [...new Set([...state.skipped, testId])] }));
   },

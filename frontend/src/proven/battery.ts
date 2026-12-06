@@ -34,8 +34,7 @@ export interface BatteryTest {
   optional?: boolean;
 }
 
-// Run order on test day: jumps first (fresh), then change of direction, then speed.
-export const BATTERY: BatteryTest[] = [
+const TESTS: BatteryTest[] = [
   {
     id: 'body',
     kind: 'body',
@@ -153,6 +152,11 @@ export const BATTERY: BatteryTest[] = [
     available: true,
   },
 ];
+
+// Default station order (protocol v1.0, approved workbook): jumps fresh first, then speed, then change of direction.
+// The coach can change it per athlete (age, readiness, fatigue, equipment) by switching tests off at check-in.
+const ORDER = ['body', 'cmj', 'broad', 'hops', 'drop12', 'start10', 'fly20', 'accelDecel', 'agility5105'];
+export const BATTERY: BatteryTest[] = ORDER.map((id) => TESTS.find((t) => t.id === id)!).concat(TESTS.filter((t) => !ORDER.includes(t.id)));
 
 export const testById = (id: string) => BATTERY.find((t) => t.id === id) ?? BATTERY[0];
 
