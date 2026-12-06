@@ -150,7 +150,10 @@ export const session = {
   reset: () => set(fresh()),
   /** A new assessment for this athlete (from the coach app). plan = only these tests (e.g. ['body']). */
   startFor(o: { athleteId: string | null; athlete: string; heightText?: string; plan?: string[] }) {
-    set({ ...fresh(), athleteId: o.athleteId, athlete: o.athlete, heightText: o.heightText ?? '', ...(o.plan ? { plan: BATTERY.map((t) => t.id).filter((id) => o.plan!.includes(id)) } : {}) });
+    const plan = o.plan ? BATTERY.map((t) => t.id).filter((id) => o.plan!.includes(id)) : null;
+    // Body Check on its own is its own process: straight to its test screen, no assessment check-in.
+    const bodyOnly = !!plan && plan.length === 1 && plan[0] === 'body';
+    set({ ...fresh(), athleteId: o.athleteId, athlete: o.athlete, heightText: o.heightText ?? '', ...(plan ? { plan } : {}), ...(bodyOnly ? { stage: 'testing' as const, current: 0 } : {}) });
   },
   /** Step back to an earlier stage (Check-in, Testing, Review); Report needs every test done or skipped. */
   goStage(stage: Stage) {

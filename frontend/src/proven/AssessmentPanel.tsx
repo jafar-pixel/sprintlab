@@ -256,10 +256,26 @@ function CheckIn({ s }: { s: Session }) {
   const picked = c.athletes.find((x) => x.id === s.athleteId);
   const profileOk = !c.coach || !picked || !!(picked.date_of_birth && picked.sex && picked.sport);
   const heightOk = !s.heightText.trim() || !!h;
-  const ready = !!s.athlete.trim() && heightOk && profileOk && s.plan.length > 0;
+  const battery = s.plan.filter((id) => id !== 'body');
+  const ready = !!s.athlete.trim() && heightOk && battery.length > 0;
+  const startBody = () => session.startFor({ athleteId: s.athleteId, athlete: s.athlete.trim(), plan: ['body'] });
   return (
     <div className="px-3 py-3 flex flex-col gap-3.5">
       <CoachSignIn />
+      {/* Body Check is its own process: setup → guided recording or the athlete's clip → Bio Scan. */}
+      <div className="flex flex-col gap-2 rounded-md border border-[#A3E635]/50 bg-[#A3E635]/5 p-3">
+        <div className="flex items-center gap-2">
+          <FamilyIcon family="body" className="w-4 h-4 shrink-0" />
+          <span className="text-[14px] font-semibold text-zinc-100">Body Check · Bio Scan</span>
+        </div>
+        <span className="text-[12px] text-zinc-400">Markerless scan of stand, squat, balance and gait. Measures height. No check-in needed; a new athlete is created from the result.</span>
+        <button onClick={startBody} className="h-10 rounded-md bg-[#A3E635] text-black text-[14px] font-bold cursor-pointer hover:brightness-110">
+          Start Body Check{s.athlete.trim() ? ` for ${s.athlete.trim()}` : ''}
+        </button>
+      </div>
+      <div className="flex items-center gap-2 pt-1">
+        <span className="h-px flex-1 bg-zinc-800" /><span className="text-[11px] text-zinc-500 uppercase tracking-widest">or the test battery</span><span className="h-px flex-1 bg-zinc-800" />
+      </div>
       <label className="flex flex-col gap-1.5">
         <Label>Athlete</Label>
         <input value={s.athlete} onChange={(e) => session.setAthlete(e.target.value)} placeholder="First and last name" className={INPUT} />
@@ -289,7 +305,7 @@ function CheckIn({ s }: { s: Session }) {
 
       <div className="flex flex-col gap-1.5">
         <Label>Today's battery</Label>
-        {BATTERY.map((t, i) => {
+        {BATTERY.filter((t) => t.kind !== 'body').map((t, i) => {
           const on = s.plan.includes(t.id);
           return (
             <button
@@ -305,7 +321,7 @@ function CheckIn({ s }: { s: Session }) {
               }`}
             >
               <span className="w-0.5 self-stretch rounded-full" style={{ background: t.available ? FAMILY[familyOf(t)].color : '#27272a' }} />
-              <span className="font-metric text-[10px] w-4 text-zinc-500">{t.optional ? '+' : i}</span>
+              <span className="font-metric text-[10px] w-4 text-zinc-500">{i + 1}</span>
               <FamilyIcon family={familyOf(t)} className="w-4 h-4 shrink-0" />
               <span className="flex-1">{t.kind === 'body' ? 'Body Check · Bio Scan' : t.name}</span>
               <span className="font-label text-[8px] tracking-widest text-zinc-500">{CAMERAS[t.camera].label}</span>
@@ -321,9 +337,9 @@ function CheckIn({ s }: { s: Session }) {
         })}
       </div>
 
-      {!profileOk && <span className="text-[12px] text-amber-400">Save {s.athlete.trim() || 'the athlete'}'s profile above to begin.</span>}
-      <button disabled={!ready} onClick={session.begin} className={BTN_PRIMARY}>
-        Begin assessment <ArrowRight className="w-4 h-4" />
+      {!profileOk && <span className="text-[12px] text-amber-400">Tip: save {s.athlete.trim() || 'the athlete'}'s profile above so benchmarks match their age, sex and sport.</span>}
+      <button disabled={!ready} onClick={() => { if (s.plan.includes('body')) session.togglePlan('body'); session.begin(); }} className={BTN_PRIMARY}>
+        Start assessment <ArrowRight className="w-4 h-4" />
       </button>
     </div>
   );
@@ -542,7 +558,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
             <span className="ml-auto"><FamilyChip family={familyOf(t)} /></span>
           </div>
           <span className="font-display text-[15px] text-zinc-100 leading-snug">{t.name}</span>
-          <span className="text-[11px] text-zinc-500">{cam.where}</span>
+          <span className="text-[11px] text-zinc-500">{t.kind === 'body' ? 'One camera, side-on to the lane, about 7 m away' : cam.where}</span>
         </div>
 
         {f.phase === 'setup' && t.kind === 'body' && <BodyCheckSetup />}
@@ -762,7 +778,7 @@ function CloudSave({ s }: { s: Session }) {
   const [err, setErr] = useState<string | null>(null);
   if (!c.enabled) return null;
   if (!c.coach) return <span className="text-[11px] text-zinc-500">Sign in as coach at check-in to save this to PROVEN.</span>;
-  if (!s.athleteId) return <span className="text-[11px] text-amber-300">Pick {s.athlete || 'the athlete'} from your roster at check-in to save to PROVEN.</span>;
+  if (!s.athleteId) return <NewAthleteFromResult s={s} />;
   if (s.savedSessionId) return <span className="flex items-center gap-1.5 text-[11px] text-proven-cyan"><CheckCircle2 className="w-3.5 h-3.5" /> Saved to PROVEN{msg ? ` · ${msg}` : ''}</span>;
   return (
     <div className="flex flex-col gap-1">
@@ -782,6 +798,48 @@ function CloudSave({ s }: { s: Session }) {
         <Download className="w-4 h-4" /> {busy ? 'Saving…' : 'Save to PROVEN'}
       </button>
       {err && <span className="text-[11px] text-red-400">{err} The file download still works.</span>}
+    </div>
+  );
+}
+
+/** No athlete yet (walk-in / new clip): create them from this result, or pick from the roster, then save. */
+function NewAthleteFromResult({ s }: { s: Session }) {
+  const c = useCloud();
+  const parts0 = s.athlete.trim().split(/\s+/);
+  const [first, setFirst] = useState(parts0[0] ?? '');
+  const [last, setLast] = useState(parts0.slice(1).join(' '));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const name = (a: { first_name: string; last_name: string }) => `${a.first_name} ${a.last_name}`.trim();
+  const q = `${first} ${last}`.trim().toLowerCase();
+  const matches = q ? c.athletes.filter((a) => name(a).toLowerCase().includes(q)).slice(0, 4) : [];
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-proven/50 bg-proven/5 p-3">
+      <span className="text-[13px] font-semibold text-zinc-100">Save to an athlete</span>
+      <span className="text-[12px] text-zinc-400">This result has no athlete yet. Create the athlete from it, or add it to someone on your roster.</span>
+      <div className="grid grid-cols-2 gap-2">
+        <input value={first} onChange={(e) => setFirst(e.target.value)} placeholder="First name" className={INPUT} />
+        <input value={last} onChange={(e) => setLast(e.target.value)} placeholder="Last name" className={INPUT} />
+      </div>
+      {matches.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {matches.map((a) => (
+            <button key={a.id} onClick={() => session.pickAthlete(a.id, name(a))} className="px-2 py-1 rounded-sm border border-zinc-700 text-[12px] text-zinc-200 hover:border-proven cursor-pointer">
+              Add to {name(a)}
+            </button>
+          ))}
+        </div>
+      )}
+      {err && <span className="text-[12px] text-red-400">{err}</span>}
+      <button disabled={busy || !first.trim() || !last.trim()} className={BTN_PRIMARY}
+        onClick={async () => {
+          setBusy(true); setErr(null);
+          const a = await createAthlete(first.trim(), last.trim());
+          setBusy(false);
+          if (a) session.pickAthlete(a.id, name(a)); else setErr(c.error ?? 'Could not create the athlete.');
+        }}>
+        {busy ? 'Creating…' : `Create ${`${first} ${last}`.trim() || 'athlete'}`}
+      </button>
     </div>
   );
 }

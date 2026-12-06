@@ -211,7 +211,7 @@ export function useProvenFlow(a: FlowArgs) {
 
   // ── Kick-off ────────────────────────────────────────────────────────────
   const missing: string[] = [];
-  if (!athlete.trim()) missing.push('athlete name');
+  if (!athlete.trim() && !isBody) missing.push('athlete name');
   // Sprints need a scale (poles or height); of the jumps only the broad jump does.
   const needsHeight = isBody ? false : isJump ? test.jump === 'broad' : !usePoles;
   if (needsHeight && !heightM && !calSkipped && !a.calibration) missing.push('athlete height');

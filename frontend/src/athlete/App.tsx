@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Bell, BookOpen, Camera, ClipboardList, Film, GitCompare, Search, Upload, UserPlus, Users, Video as VideoIcon } from 'lucide-react';
+import { Bell, BookOpen, Camera, ClipboardList, Film, GitCompare, PersonStanding, Search, Upload, UserPlus, Users, Video as VideoIcon } from 'lucide-react';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { listMyAthletes, signIn, signOut, useMe } from './api';
 import type { AthleteRow, Me, Video } from './api';
@@ -208,6 +208,7 @@ function Main({ me }: { me: Me }) {
               ['Record / Capture', <VideoIcon key="i" className="w-4 h-4" />, () => pick('record')],
               ['Upload Video', <Upload key="i" className="w-4 h-4" />, () => pick('record')],
               ['New Athlete Bio', <UserPlus key="i" className="w-4 h-4" />, () => { setOpen(null); setNewBio((n) => n + 1); pick('athletes'); }],
+              ['Body Check', <PersonStanding key="i" className="w-4 h-4" />, () => setAssessOpen(true, ['body'])],
               ['New Assessment', <ClipboardList key="i" className="w-4 h-4" />, () => setAssessOpen(true)],
             ] as [string, React.ReactNode, () => void][]).map(([label, icon, fn]) => (
               <button key={label} type="button" onClick={fn} className="h-10 px-3 rounded-lg border border-[#1C2A42] bg-[#0D1728] flex items-center gap-2.5 text-[13px] font-semibold text-[#D6DEEB] hover:border-[#FF7A1A]/60">
@@ -231,7 +232,7 @@ function Main({ me }: { me: Me }) {
       {studioView}
       {assessOpen && (
         <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-[#070E1A] text-sm text-[#8A9AB5]">Opening Assessment…</div>}>
-          <LabView title="Assessment" onClose={() => setAssessOpen(false)} start={open ? { athleteId: open.id, athlete: `${open.first_name} ${open.last_name}`.trim(), plan: assess?.plan } : null} />
+          <LabView title="Assessment" onClose={() => setAssessOpen(false)} start={open ? { athleteId: open.id, athlete: `${open.first_name} ${open.last_name}`.trim(), plan: assess?.plan } : assess?.plan ? { athleteId: null, athlete: '', plan: assess.plan } : null} />
         </Suspense>
       )}
     </div>

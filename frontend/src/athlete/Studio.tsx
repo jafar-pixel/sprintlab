@@ -19,6 +19,7 @@ import { CardView } from './Cards';
 import { COLORS, drawShape } from './draw';
 import { parseHeight } from '../proven/analysis';
 import { saveHeight } from './studio';
+import { createAthlete } from './admin';
 import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
 import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
@@ -35,7 +36,7 @@ type Panel = 'measure' | 'findings' | 'ai' | 'notes';
 const fmtT = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 border-red-500/40', fix: 'bg-orange-500/15 text-orange-300 border-orange-500/40', watch: 'bg-sky-500/10 text-[#FF9A4A] border-sky-500/30' };
 
-export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void }) {
+export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void }) {
   const isCoach = me.role !== 'athlete';
   const vRef = useRef<HTMLVideoElement>(null);
   const cRef = useRef<HTMLCanvasElement>(null);
@@ -66,6 +67,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [needPose, setNeedPose] = useState(false);
   const [heightM, setHeightM] = useState<number | null>(null);
   const [athleteId, setAthleteId] = useState<string | null>(video.athlete_id);
+  const [newAth, setNewAth] = useState<{ first: string; last: string } | null>(null);
   useEffect(() => { void heightFor(athleteId).then(setHeightM); }, [athleteId]);
   const m = useMemo(() => (track ? measure(track, heightM) : null), [track, heightM]);
   const ca = useMemo(() => (track && m ? analyzeClip(track, m) : null), [track, m]);
@@ -134,7 +136,7 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
   const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
   const [placing, setPlacing] = useState<'start' | 'finish' | null>(null);
   // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
-  const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
+  const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
@@ -673,7 +675,9 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
 
   return (
     <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto lg:overflow-hidden [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
-      {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM} onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
+      {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM}
+        start={video.drill === 'body' ? { athleteId, athlete: athleteId ? (() => { const a = athletes.find((x) => x.id === athleteId); return a ? `${a.first_name} ${a.last_name}`.trim() : ''; })() : '', plan: ['body'] } : null}
+        onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
       <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-[#1C2A42]">
         <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-[#FF9A4A] font-semibold">‹ Back</button>
         <div className="flex-1 min-w-0 text-center">
@@ -698,13 +702,30 @@ export function Studio({ me, video, athletes, onClose, onChanged }: { me: Me; vi
         {isCoach && <ModeSwitch lab={false} onLab={() => { pause(); setLab(true); }} onStudio={() => undefined} />}
         {canAssign ? (
           <select value={athleteId ?? ''} className="h-8 max-w-[38%] rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs"
-            onChange={async (e) => { const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
+            onChange={async (e) => { if (e.target.value === '__new') { setNewAth({ first: '', last: '' }); return; } const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
             <option value="">No athlete</option>
+            <option value="__new">+ New athlete from this clip…</option>
             {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
           </select>
         ) : <span className="w-12" />}
       </header>
 
+      {newAth && (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#0D1728] border-b border-[#1C2A42]">
+          <span className="text-[13px] font-semibold text-white">New athlete from this clip</span>
+          <input autoFocus value={newAth.first} onChange={(e) => setNewAth({ ...newAth, first: e.target.value })} placeholder="First name" className="h-9 w-36 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm" />
+          <input value={newAth.last} onChange={(e) => setNewAth({ ...newAth, last: e.target.value })} placeholder="Last name" className="h-9 w-36 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm" />
+          <button type="button" disabled={!newAth.first.trim() || !newAth.last.trim()} className="h-9 px-4 rounded-md bg-[#FF7A1A] text-black text-sm font-bold disabled:opacity-40"
+            onClick={async () => {
+              try {
+                const a = await createAthlete(me, { first_name: newAth.first, last_name: newAth.last } as Parameters<typeof createAthlete>[1]);
+                await assignVideo(video, a.id); setAthleteId(a.id); setNewAth(null); onChanged?.(); onAthleteCreated?.();
+              } catch (er) { setErr((er as Error).message); }
+            }}>Create &amp; add clip</button>
+          <button type="button" onClick={() => setNewAth(null)} className="h-9 px-3 text-sm text-[#8A9AB5]">Cancel</button>
+          <span className="w-full text-[11px] text-[#8A9AB5]">The clip and its analysis go to the new profile. Fill in date of birth, sex and sport from their profile.</span>
+        </div>
+      )}
       <div className="w-full max-w-3xl lg:max-w-none mx-auto px-2 lg:px-4 pt-2 pb-10 lg:pb-0 flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-4 lg:items-start">
         <div className="flex flex-col gap-2 lg:flex-row lg:gap-3 lg:items-start lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
         {/* tools */}

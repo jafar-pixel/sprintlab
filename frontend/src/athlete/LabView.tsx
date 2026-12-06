@@ -22,6 +22,7 @@ export default function LabView({ videoId, title, heightM, onClose, onStudio, st
 
   // Assessment: a fresh one for the athlete you came from, unless there's one to resume.
   const [ask, setAsk] = useState<boolean>(() => {
+    if (videoId && start?.plan?.length === 1 && start.plan[0] === 'body') { session.startFor({ athleteId: start.athleteId, athlete: start.athlete, plan: ['body'] }); return false; }
     if (videoId) return false;
     const cur = session.get();
     if (!hasOpenSession(cur)) return false;
