@@ -43,7 +43,7 @@ const Label = ({ children }: { children: ReactNode }) => <span className={LABEL}
 
 const STAGES: { id: Stage; name: string }[] = [
   { id: 'checkin', name: 'Check-in' },
-  { id: 'screening', name: 'Screening' },
+  { id: 'screening', name: 'Screen' },
   { id: 'testing', name: 'Testing' },
   { id: 'review', name: 'Review' },
   { id: 'report', name: 'Report' },
