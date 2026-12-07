@@ -288,14 +288,14 @@ export function DrillMap({ mapKey, phase }: { mapKey: string; phase?: string | n
 }
 
 /** Which artwork a library drill sits on, from the faults it fixes (no AI needed for the library list). */
-export function mapForFaults(faults: string[] = [], category = ''): { mapKey: string; phase: string } {
+export function mapForFaults(faults: string[] = [], category = ''): { mapKey: string; phase: string } | null {
   const c = category.toLowerCase();
   if (/plyo|reactive|jump/.test(c) || faults.includes('long_contact')) return { mapKey: 'drop-jump', phase: 'Transition (amortization)' };
   if (faults.includes('popping_up') || /accel|start|sled|first_step/.test(c)) return { mapKey: 'sprint-40yd', phase: 'Acceleration (0–10 yd)' };
   if (faults.some((f) => ['overstride', 'low_knee_drive', 'backside_recovery', 'rhythm_break', 'arm_swing'].includes(f)) || /max|velocity|mechanics/.test(c)) return { mapKey: 'sprint-40yd', phase: 'Max velocity (20–30 yd)' };
   if (/decel|cod|agility/.test(c)) return { mapKey: 'sprint-accel-decel', phase: 'Braking' };
   if (/strength/.test(c)) return { mapKey: 'countermovement-jump', phase: 'Takeoff (concentric)' };
-  return { mapKey: 'sprint-40yd', phase: 'Acceleration (0–10 yd)' };
+  return null; // no match: no map, never a default
 }
 
 

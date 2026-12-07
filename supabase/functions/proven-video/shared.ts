@@ -1,35 +1,4 @@
-// Shared with proven-cards (copied): stage, PROVEN drill library + approved knowledge, muscles, faults.
-import { createClient } from 'jsr:@supabase/supabase-js@2';
-type Row = Record<string, unknown>;
-
-export function stageOf(age: number | null): 'S1' | 'S2' | 'S3' | 'S4' {
-  if (!age) return 'S2';
-  return age < 13 ? 'S1' : age < 16 ? 'S2' : 'S3'; // S4 (advanced) is set by the coach, not by age
-}
-export async function library(db: ReturnType<typeof createClient>, faults: string[], stage: string) {
-  let q = db.from('proven_drill_guides').select('fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, status, exercise_library(name, category, cue)').neq('status', 'retired').limit(25);
-  if (faults.length) q = q.overlaps('fault_keys', faults);
-  const { data: g } = await q;
-  let k = db.from('proven_knowledge').select('title, url, takeaway, evidence_level, fault_keys, kind').eq('status', 'approved').order('created_at', { ascending: false }).limit(12);
-  if (faults.length) k = k.overlaps('fault_keys', faults);
-  const { data: kn } = await k;
-  const drills = (g ?? []).filter((x: Row) => x.exercise_library).map((x: Row) => {
-    const ex = x.exercise_library as Row;
-    const ev = (x.evidence as Row[] | null) ?? [];
-    return { name: ex.name, category: ex.category, cue: ex.cue, for_faults: x.fault_keys, methods: x.methods, dose: (x.doses as Row | null)?.[stage] ?? null,
-      mistakes: x.mistakes, progression: x.progression, regression: x.regression, safety: x.safety, coach_approved: x.status === 'coach_approved',
-      evidence: ev.slice(0, 2).map((e) => ({ finding: e.finding, source: e.source, url: e.url })) };
-  });
-  return { drills, knowledge: kn ?? [] };
-}
-export const LIBRARY_RULES = `
-DRILL LIBRARY RULES
-- Prefer drills from the PROVEN drill library given below; use their names exactly and the dose for the athlete's stage.
-- Sprinting fast (with full rest) is the main speed builder; sleds, hills, plyos and strength support it, they don't replace it.
-- Use evidence honestly: meta-analyses and trials are strong; expert opinion, coaching practice and social media are ideas, say so.
-- Cite a source (title) when a claim comes from the library evidence or the coach-approved knowledge.
-- Draft (not coach-approved) drills: fine to explain, but say "your coach decides" before suggesting them.`;
-
+// Shared with proven-cards (copied): muscles and faults (same as frontend athlete/muscles.ts and proven/faults.ts).
 export const MUSCLES: Record<string, string> = {
   sternocleidomastoid: 'Neck', deltoids: 'Shoulders', infraspinatus: 'Rotator cuff', trapezius_upper: 'Traps', trapezius_lower: 'Lower traps',
   teres_major: 'Upper back', latissimus_dorsi: 'Lats', pectoralis_major: 'Chest', biceps_brachii: 'Biceps', triceps_brachii: 'Triceps',
@@ -50,4 +19,15 @@ export const FAULTS: Record<string, { name: string; limiter: string; m: [string,
   arm_swing: { name: 'Arm swing restricted', limiter: 'Coordination', m: [['deltoids', 1], ['latissimus_dorsi', 1], ['trapezius_upper', 2], ['external_obliques', 3]] },
   rhythm_break: { name: 'Rhythm breaks', limiter: 'Rhythm', m: [['gastrocnemius', 2], ['rectus_femoris', 2], ['soleus', 2]] },
 };
-
+export const LIBRARY_RULES = `
+DRILL LIBRARY RULES
+- Use ONLY drills from the coach's drill list given below, with their exact names and the dose for the athlete's stage. Any other name is removed.
+- Sprinting fast (with full rest) is the main speed builder; sleds, hills, plyos and strength support it, they don't replace it.
+- No medical advice; pain means stop and tell the coach.`;
+/** Test keys a clip can be (PROVEN protocol library), plus screens. */
+export const TESTS: Record<string, string> = {
+  body: 'Body Check', cmj: 'Countermovement jump', broad: 'Broad jump', hops: 'Pogo jumps', drop12: 'Drop jump',
+  start10: '40-yard dash / acceleration start', fly20: '30 m fly / max-velocity run', accelDecel: 'Acceleration to deceleration', agility5105: '5-10-5',
+  scr_posture: 'Screen: static posture', scr_ohs: 'Screen: overhead squat', scr_sls: 'Screen: single-leg squat', scr_ankle: 'Screen: ankle mobility',
+  scr_hip: 'Screen: hip flexion and stability', scr_wall: 'Screen: sprint position wall drill',
+};

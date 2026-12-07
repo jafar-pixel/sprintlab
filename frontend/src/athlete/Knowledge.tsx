@@ -153,7 +153,7 @@ export function Knowledge({ me }: { me: Me }) {
             <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${g.status === 'coach_approved' ? 'text-[#FF9A4A] bg-proven/15' : 'text-zinc-400 bg-zinc-800'}`}>{g.status === 'coach_approved' ? 'Approved' : 'Draft'}</span>
           </div>
           {g.exercise_library?.cue && <div className="text-xs text-sky-200">“{g.exercise_library.cue}”</div>}
-          {(() => { const mp = mapForFaults(g.fault_keys, g.exercise_library?.category ?? ''); return <DrillMap mapKey={mp.mapKey} phase={mp.phase} />; })()}
+          {(() => { const mp = mapForFaults(g.fault_keys, g.exercise_library?.category ?? ''); return mp ? <DrillMap mapKey={mp.mapKey} phase={mp.phase} /> : null; })()}
           {muscles[g.exercise_library_id] && <GroupTiles groups={groupsFor(muscles[g.exercise_library_id].target, muscles[g.exercise_library_id].support)} />}
           {g.doses && (
             <div className="grid grid-cols-2 gap-1">

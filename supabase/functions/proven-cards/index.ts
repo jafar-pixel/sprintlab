@@ -1,11 +1,13 @@
 // PROVEN Cards — the AI writes the athlete's cards:
 //   • Workout cards: one per drill in today's session (WHY this drill for YOU, WHAT it
-//     trains, HOW to do it), tied to their limiters and muscle map.
-//   • Training guides: one per limiter (WHY it holds them back, WHAT muscles, HOW to fix it).
-// Google Gemini (structured output). Reads the athlete's journey with THEIR permissions.
+//     trains, HOW to do it), only once the athlete has a plan.
+//   • Training guides: one per fault the coach CONFIRMED (WHY, WHAT muscles, HOW to fix it).
+// The athlete comes from proven_athlete_context; the gate decides whether cards may exist;
+// every card is checked (gate.ts) before it is saved or served. Google Gemini, caller's permissions.
 // Cards are saved per athlete so they open instantly next time.
 // Secret: GEMINI_API_KEY (same as proven-coach). Optional GEMINI_MODEL.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { checkCards, confirmedFaults, getContext, may, whoLine } from './gate.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -16,10 +18,6 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 type Row = Record<string, unknown>;
 
 // ── PROVEN drill library + coach-approved knowledge (shared by coach & cards) ──
-function stageOf(age: number | null): 'S1' | 'S2' | 'S3' | 'S4' {
-  if (!age) return 'S2';
-  return age < 13 ? 'S1' : age < 16 ? 'S2' : 'S3'; // S4 (advanced) is set by the coach, not by age
-}
 async function library(db: ReturnType<typeof createClient>, faults: string[], stage: string) {
   let q = db.from('proven_drill_guides').select('fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, status, exercise_library(name, category, cue)').neq('status', 'retired').limit(25);
   if (faults.length) q = q.overlaps('fault_keys', faults);
@@ -65,20 +63,6 @@ const FAULTS: Record<string, { name: string; limiter: string; m: [string, number
   rhythm_break: { name: 'Rhythm breaks', limiter: 'Rhythm', m: [['gastrocnemius', 2], ['rectus_femoris', 2], ['soleus', 2]] },
 };
 
-const PROVEN_MAPS: Record<string, string[]> = {
-  'sprint-40yd': ['Setup (start stance)', 'Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'],
-  'sprint-accel-decel': ['Start', 'Acceleration', 'Max velocity', 'Braking', 'Deceleration'],
-  'drop-jump': ['Setup', 'Drop (descent)', 'Landing (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)'],
-  'countermovement-jump': ['Setup', 'Countermovement (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)', 'Peak (vertical height)', 'Landing (deceleration)'],
-  'broad-jump': ['Setup', 'Takeoff', 'Flight', 'Landing', 'Recovery'],
-};
-const MAP_RULE = `
-PROVEN MUSCLE MAPS (Coach Jafar's artwork) — for every card pick the one map and the one phase the drill trains most:
-${Object.entries(PROVEN_MAPS).map(([k, v]) => `- ${k}: ${v.join(' | ')}`).join('\n')}
-Examples: wall drill / sled / block starts → sprint-40yd "Acceleration (0–10 yd)"; wickets / flys / A-skips → sprint-40yd "Max velocity (20–30 yd)";
-pogos / drop jumps / hurdle hops → drop-jump "Transition (amortization)"; squats / CMJ / trap-bar jumps → countermovement-jump "Takeoff (concentric)";
-broad jumps / bounds → broad-jump "Takeoff"; decel / cutting / 5-10-5 → sprint-accel-decel "Braking". Use the phase text exactly.`;
-
 const CARD_SCHEMA = {
   type: 'object',
   properties: {
@@ -101,12 +85,10 @@ const CARD_SCHEMA = {
           check: { type: 'string', description: 'One quick question to check they understood.' },
           drills: { type: 'array', items: { type: 'string' }, description: 'Training guides: 2-4 exact drill names from the PROVEN library.' },
           sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } }, required: ['title'] } },
-          map_key: { type: 'string', enum: Object.keys(PROVEN_MAPS), description: 'Which PROVEN muscle map this drill belongs to.' },
-          map_phase: { type: 'string', description: 'The exact phase name from that map that this drill trains most.' },
           target_muscles: { type: 'array', items: { type: 'string', enum: Object.keys(MUSCLES) } },
           support_muscles: { type: 'array', items: { type: 'string', enum: Object.keys(MUSCLES) } },
         },
-        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles', 'map_key', 'map_phase'],
+        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles'],
       },
     },
   },
@@ -123,7 +105,8 @@ Every card explains WHY, WHAT and HOW, tied to THIS athlete's data: their assess
 - For training guides, put 2-4 library drills that attack the limiter in "drills" (exact library names), easiest first.
 - Put the sources you used (library evidence or approved knowledge) in "sources".
 ${LIBRARY_RULES}
-${MAP_RULE}
+- Use ONLY the drills in the coach drill list given, exact names. Write cards ONLY for the confirmed faults given.
+- Use the athlete's details as given; if the profile is missing something, do not assume it.
 Fault → muscles reference (from PROVEN): ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m, r]) => `${MUSCLES[m] ?? m}(${m}) role ${r}`) }])))}`;
 
 Deno.serve(async (req) => {
@@ -149,17 +132,23 @@ Deno.serve(async (req) => {
     const { data: ath } = await db.from('athletes').select('id, first_name, sport, position, date_of_birth').eq('id', athleteId).maybeSingle();
     if (!ath) return json({ error: 'You cannot see this athlete.' }, 403);
 
+    // The athlete comes only from the context; the gate decides whether these cards may exist.
+    const actx = await getContext(db, athleteId);
+    const kind = body.kind === 'workout' ? 'workout_card' as const : 'training_guide' as const;
+    const g = may(actx, kind);
+    if (!g.ok) return json({ cards: [], note: g.why, gate: g });
     const ctx = await journey(db, athleteId);
-    const limiterKeys = [...new Set(ctx.assessments.flatMap((a: { limiters: string[] }) => a.limiters.map((l) => l.split(' ')[0])))].filter((k) => FAULTS[k]);
+    const limiterKeys = [...confirmedFaults(actx)];
+    const allMuscles = new Set(Object.keys(MUSCLES));
     const prefix = body.kind === 'workout' ? `w${body.week}:${body.sessionKey}:` : 'guide:';
 
     // Cached cards first (unless asked to rewrite them).
     if (!body.refresh) {
       const { data: saved } = await db.from('proven_cards').select('key, card').eq('athlete_id', athleteId).like('key', `${prefix}%`);
       const want = body.kind === 'workout' ? (body.session?.blocks.length ?? 0) : limiterKeys.length;
-      // Cards made before the PROVEN muscle maps get rewritten once so they carry a map + phase.
-      const current = (saved ?? []).every((s: Row) => (s.card as Row)?.map_key);
-      if (saved && saved.length && saved.length >= want && current) return json({ cards: saved.map((s: Row) => ({ key: s.key, ...(s.card as Row) })), cached: true });
+      // Saved cards are checked again: a card whose fault is no longer confirmed is not served.
+      const chk = checkCards((saved ?? []).map((s: Row) => ({ ...(s.card as Row), key: s.key })), actx, kind, FAULTS, allMuscles);
+      if (saved && saved.length && saved.length >= want && !chk.dropped.length) return json({ cards: chk.kept, cached: true });
     }
 
     let task: string;
@@ -169,25 +158,22 @@ Deno.serve(async (req) => {
         body.session.blocks.map((b, i) => `${i}. ${b.name}${b.dose ? ` — ${b.dose}` : ''}${b.note ? ` (coach note: ${b.note})` : ''}`).join('\n') +
         `\nFor a warm-up, keep it short and say what it prepares.`;
     } else {
-      if (!limiterKeys.length) return json({ cards: [], note: 'No limiters found yet. Cards appear after an assessment.' });
-      task = `Write one TRAINING GUIDE card per limiter found in their assessments: ${limiterKeys.join(', ')}. ref = the fault key. Title it in plain words (e.g. "Getting off the ground faster"). Pick the drills from the PROVEN library; they are options their coach may use.`;
+      if (!limiterKeys.length) return json({ cards: [], note: 'No confirmed finding yet.' });
+      task = `Write one TRAINING GUIDE card per fault the coach CONFIRMED: ${limiterKeys.join(', ')}. ref = the fault key. Title it in plain words (e.g. "Getting off the ground faster"). Pick the drills from the PROVEN library; they are options their coach may use.`;
     }
-    const age = ath.date_of_birth ? Math.floor((Date.now() - new Date(ath.date_of_birth as string).getTime()) / 3.156e10) : null;
-    const who = `Athlete: ${ath.first_name}${age ? `, age ${age}` : ''}${ath.sport ? `, ${ath.sport}` : ''}${ath.position ? ` (${ath.position})` : ''}.`;
-    const lib = await library(db, limiterKeys as string[], stageOf(age));
-    const out = await gemini(key, SYSTEM(), `${who} Training stage: ${stageOf(age)}.\n\nTHEIR PROVEN DATA:\n${JSON.stringify(ctx)}\n\nPROVEN DRILL LIBRARY:\n${JSON.stringify(lib.drills)}\n\nCOACH-APPROVED KNOWLEDGE:\n${JSON.stringify(lib.knowledge)}\n\nTASK: ${task}`);
+    const lib = await library(db, limiterKeys as string[], actx?.athlete?.stage ?? 'S2');
+    const confirmedList = (actx?.findings ?? []).filter((f) => f.decision === 'confirmed').map((f) => ({ fault: f.fault_key, limiter: f.limiter, label: f.label, cause: f.cause, test: f.test, value: f.value }));
+    const out = await gemini(key, SYSTEM(), `${whoLine(actx)}\n\nCONFIRMED FINDINGS:\n${JSON.stringify(confirmedList)}\n\nTHEIR PROVEN DATA:\n${JSON.stringify({ ...ctx, assessment: actx?.assessment ?? null })}\n\nCOACH DRILL LIST:\n${JSON.stringify(actx?.drills ?? [])}\n\nCOACH-APPROVED KNOWLEDGE:\n${JSON.stringify(lib.knowledge)}\n\nTASK: ${task}`);
     if ('error' in out) return json({ error: out.error }, 502);
 
-    const cards = (out.cards as Row[]).map((c) => {
-      const clean = (xs: unknown) => (Array.isArray(xs) ? xs.filter((m) => typeof m === 'string' && MUSCLES[m as string]) : []);
-      const k = `${prefix}${c.ref}`;
-      return { key: k, ...c, kind: body.kind === 'workout' ? 'workout' : 'guide', fault_key: c.fault_key === 'none' ? null : c.fault_key, target_muscles: clean(c.target_muscles), support_muscles: clean(c.support_muscles), model: out.model };
-    });
+    // Nothing reaches the athlete unchecked.
+    const chk = checkCards(out.cards as Row[], actx, kind, FAULTS, allMuscles);
+    const cards = chk.kept.map((c) => ({ key: `${prefix}${c.ref}`, ...c, kind: body.kind === 'workout' ? 'workout' : 'guide', model: out.model }));
     await db.from('proven_cards').upsert(
       cards.map(({ key: k, ...card }) => ({ athlete_id: athleteId, key: k, kind: card.kind, card, author_profile_id: me.id, updated_at: new Date().toISOString() })),
       { onConflict: 'athlete_id,key' },
     );
-    return json({ cards, cached: false });
+    return json({ cards, cached: false, dropped: chk.dropped });
   } catch (e) {
     return json({ error: String(e) }, 500);
   }

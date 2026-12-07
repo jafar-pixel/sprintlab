@@ -13,7 +13,7 @@ import { Record } from './Record';
 import { Today } from './Today';
 import { athleteVideos, loadHistory, poseDone, reportsFor } from './profile';
 import type { History } from './profile';
-import { reportCards } from './studio';
+import { cardGateNote, reportCards } from './studio';
 import type { SavedReport } from './studio';
 import { Btn, Card, Clip, Label, fmtDate, plural } from './ui';
 import { AthleteForm, MergePanel, ProfileActions } from './AthleteAdmin';
@@ -171,6 +171,7 @@ function Videos({ me, athlete, athletes, onAnalyze, refreshKey }: { me: Me; athl
                   {v && <Btn kind="ghost" className="h-8 text-xs" onClick={() => onAnalyze(v)}>Open</Btn>}
                 </div>
                 <div className="text-sm">{r.report.summary}</div>
+                {cardGateNote(r.report) && <div className="text-xs text-[#8A9AB5] border-l-2 border-[#2A3A56] pl-2">{cardGateNote(r.report)}</div>}
                 {reportCards(r.report).slice(0, 2).map((c) => <CardView key={c.key} c={c} compact />)}
               </Card>
             );

@@ -29,6 +29,10 @@ export interface VideoReport {
   findings: ReportFinding[];
   cards: (Omit<AICard, 'key' | 'kind'> & { ref: string })[];
   next_film?: string;
+  /** Which PROVEN test the clip is ('none' = not a test). */
+  matched_test?: string;
+  /** The gate's answer (reports made before the gate have none). */
+  gate?: { cards_allowed: boolean; why: string; dropped?: { title: string; why: string }[]; flow?: string | null; art?: 'female' | 'male' | null; profile_gaps?: string[] };
 }
 export interface SavedReport { id: string; video_id: string; report: VideoReport; model: string | null; watched_video: boolean; created_at: string; author_profile_id: string }
 
@@ -93,8 +97,9 @@ export async function runReport(body: { videoId: string; measurements: Record<st
   return data as { report: VideoReport; saved: { id: string } | null };
 }
 
+/** Cards are shown only when the gate allowed them. Reports made before the gate (no `gate`) show none. */
 export const reportCards = (r: VideoReport): AICard[] =>
-  (r.cards ?? []).map((c, i) => ({ ...c, key: `${c.ref || i}`, kind: 'guide' as const, fault_key: c.fault_key === 'other' ? null : c.fault_key }));
+  (r.gate?.cards_allowed ? r.cards ?? [] : []).map((c, i) => ({ ...c, key: `${c.ref || i}`, kind: 'guide' as const, fault_key: c.fault_key === 'other' ? null : c.fault_key }));
 
 /** Link a clip to an athlete (or unlink). Coaches only, on their own clips. */
 export async function assignVideo(v: Video, athleteId: string | null) {
@@ -116,4 +121,12 @@ export async function saveHeight(athleteId: string, heightM: number) {
   if (!sb) return;
   const { error } = await sb.from('proven_athlete_body').upsert({ athlete_id: athleteId, height_m: +heightM.toFixed(3), height_in: +(heightM / 0.0254).toFixed(1), updated_at: new Date().toISOString() }, { onConflict: 'athlete_id' });
   if (error) throw new Error(friendly(error.message));
+}
+
+/** Why a report shows no training card, in the coach's words (null = cards are shown). */
+export function cardGateNote(r: VideoReport): string | null {
+  if (!r.gate) return (r.cards?.length ?? 0) > 0 ? 'Training cards from before coach-confirmed findings are hidden. Cards appear once the assessment is reviewed.' : null;
+  if (r.gate.cards_allowed && (r.cards?.length ?? 0) > 0) return null;
+  const gaps = r.gate.profile_gaps?.length ? ` Profile is missing: ${r.gate.profile_gaps.map((g) => g.replace('_', ' ')).join(', ')}.` : '';
+  return `${r.gate.why || 'No training card for this clip.'}${gaps}`;
 }

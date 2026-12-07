@@ -28,7 +28,7 @@ import type { Seed } from './pose';
 import { addLock, drawBones, drawTag, isLock, loadPeople, numberPeople, personAt, removeLock, savePeople, updatePerson } from './people';
 import type { ClipPerson } from './people';
 import type { PoseTrack } from './pose';
-import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
+import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, cardGateNote, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
 import type { SavedReport, Shape, TimelineEvent, Tool, VideoNote, VideoReport } from './studio';
 import { metricInfo } from './metrics';
 import { Btn, Card, Label, Segmented, fmtDate } from './ui';
@@ -1392,6 +1392,7 @@ function ReportView({ r, onJump }: { r: VideoReport; onJump: (t: number) => void
           </ul>
         </Card>
       )}
+      {cardGateNote(r) && <Card className="text-xs text-[#8A9AB5]"><b className="text-zinc-200">Training cards: </b>{cardGateNote(r)}</Card>}
       {reportCards(r).map((c) => <CardView key={c.key} c={c} />)}
       {r.next_film && <Card className="text-xs text-zinc-400"><b className="text-zinc-200">Film next: </b>{r.next_film}</Card>}
     </div>

@@ -1,12 +1,13 @@
 // PROVEN Video Analysis — the AI analyzes ONE clip.
-// It watches the actual video (Gemini, multimodal) AND reads the pose numbers measured
-// from that same clip on the phone (steps, contact time, foot placement, knee drive, trunk,
-// left/right). Findings come with timestamps so the coach can jump to the frame.
-// No assessment or athlete profile needed: if the clip belongs to an athlete, their
-// limiters and age are used too. Works with the caller's own permissions (RLS).
+// It watches the video (Gemini, multimodal) and reads the pose numbers measured from the same clip.
+// FIRST it says which PROVEN test the clip is (or none). Findings are observations for the coach.
+// Training cards are made ONLY through the gate: athlete linked, findings confirmed by the coach,
+// drills from the coach's library for that athlete, map from the fault, artwork from the athlete's sex.
+// The athlete comes only from proven_athlete_context. Works with the caller's permissions (RLS).
 // Secret: GEMINI_API_KEY. Optional GEMINI_MODEL.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { FAULTS, LIBRARY_RULES, MUSCLES, library, stageOf } from './shared.ts';
+import { FAULTS, LIBRARY_RULES, MUSCLES, TESTS } from './shared.ts';
+import { checkCards, confirmedFindings, getContext, may, whoLine } from './gate.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -15,90 +16,73 @@ const cors = {
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 type Row = Record<string, unknown>;
-const MAX_INLINE = 18 * 1024 * 1024; // Gemini inline video limit is ~20 MB per request
-
-const PROVEN_MAPS: Record<string, string[]> = {
-  'sprint-40yd': ['Setup (start stance)', 'Acceleration (0–10 yd)', 'Transition (10–20 yd)', 'Max velocity (20–30 yd)', 'Speed maintenance (30–40 yd)'],
-  'sprint-accel-decel': ['Start', 'Acceleration', 'Max velocity', 'Braking', 'Deceleration'],
-  'drop-jump': ['Setup', 'Drop (descent)', 'Landing (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)'],
-  'countermovement-jump': ['Setup', 'Countermovement (eccentric)', 'Transition (amortization)', 'Takeoff (concentric)', 'Peak (vertical height)', 'Landing (deceleration)'],
-  'broad-jump': ['Setup', 'Takeoff', 'Flight', 'Landing', 'Recovery'],
-};
-const MAP_RULE = `
-PROVEN MUSCLE MAPS (Coach Jafar's artwork) — for every card pick the one map and the one phase the drill trains most:
-${Object.entries(PROVEN_MAPS).map(([k, v]) => `- ${k}: ${v.join(' | ')}`).join('\n')}
-Examples: wall drill / sled / block starts → sprint-40yd "Acceleration (0–10 yd)"; wickets / flys / A-skips → sprint-40yd "Max velocity (20–30 yd)";
-pogos / drop jumps / hurdle hops → drop-jump "Transition (amortization)"; squats / CMJ / trap-bar jumps → countermovement-jump "Takeoff (concentric)";
-broad jumps / bounds → broad-jump "Takeoff"; decel / cutting / 5-10-5 → sprint-accel-decel "Braking". Use the phase text exactly.`;
+const MAX_INLINE = 18 * 1024 * 1024;
 
 const FAULT_KEYS = [...Object.keys(FAULTS), 'other'];
 const MUSCLE_KEYS = Object.keys(MUSCLES);
-const REPORT_SCHEMA = {
+const schema = (withCards: boolean) => ({
   type: 'object',
   properties: {
-    summary: { type: 'string', description: '2-3 sentences: what this clip shows and the single most important thing to fix.' },
-    movement: { type: 'string', description: 'What movement/drill this is (e.g. "max-velocity fly", "block start", "A-skip").' },
-    phase: { type: 'string', enum: ['start', 'acceleration', 'transition', 'max_velocity', 'deceleration', 'drill', 'jump', 'other'] },
+    matched_test: { type: 'string', enum: [...Object.keys(TESTS), 'none'], description: 'Which PROVEN test or screen this clip is. "none" if it is none of them.' },
+    movement: { type: 'string', description: 'What the clip actually shows, in plain words (e.g. "standing shoulder abduction screen").' },
+    summary: { type: 'string', description: '2-3 sentences: what this clip shows and the single most important observation.' },
+    phase: { type: 'string', enum: ['start', 'acceleration', 'transition', 'max_velocity', 'deceleration', 'drill', 'jump', 'screen', 'other'] },
     film_quality: { type: 'string', description: 'Camera angle / framing problems that limit the analysis, or "good".' },
     strengths: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, time_s: { type: 'number' }, evidence: { type: 'string' } }, required: ['title', 'evidence'] } },
     findings: {
       type: 'array',
+      description: 'Observations for the coach to confirm or reject. Empty when the clip is not a PROVEN test.',
       items: {
         type: 'object',
         properties: {
           fault_key: { type: 'string', enum: FAULT_KEYS },
           title: { type: 'string' },
           severity: { type: 'string', enum: ['watch', 'fix', 'priority'] },
-          times_s: { type: 'array', items: { type: 'number' }, description: 'Exact seconds in the clip where it is visible.' },
-          seen: { type: 'string', description: 'What you SEE in the video at those times (body positions), specific.' },
-          numbers: { type: 'string', description: 'The measured pose numbers that support it, quoted exactly. Empty if none.' },
-          cause: { type: 'string', description: 'Most likely root cause (strength, mobility, coordination, intent).' },
-          cues: { type: 'array', items: { type: 'string' }, description: '2-3 short coaching cues (2-5 words).' },
-          drills: { type: 'array', items: { type: 'string' }, description: '1-3 exact drill names from the PROVEN library.' },
+          times_s: { type: 'array', items: { type: 'number' } },
+          seen: { type: 'string' },
+          numbers: { type: 'string' },
+          cause: { type: 'string' },
+          cues: { type: 'array', items: { type: 'string' } },
         },
         required: ['fault_key', 'title', 'severity', 'times_s', 'seen', 'cues'],
       },
     },
-    cards: {
-      type: 'array',
-      description: 'One training card per finding (most important first), for the athlete.',
-      items: {
-        type: 'object',
-        properties: {
-          ref: { type: 'string' }, title: { type: 'string' }, subtitle: { type: 'string' },
-          fault_key: { type: 'string', enum: FAULT_KEYS },
-          why: { type: 'string', description: 'WHY: tie to what was seen in THIS clip and its numbers.' },
-          what: { type: 'string', description: 'WHAT: muscles involved and what they do in the sprint.' },
-          how: { type: 'array', items: { type: 'string' } },
-          cues: { type: 'array', items: { type: 'string' } },
-          drills: { type: 'array', items: { type: 'string' } },
-          map_key: { type: 'string', enum: Object.keys(PROVEN_MAPS), description: 'Which PROVEN muscle map this drill belongs to.' },
-          map_phase: { type: 'string', description: 'The exact phase name from that map that this drill trains most.' },
-          target_muscles: { type: 'array', items: { type: 'string', enum: MUSCLE_KEYS } },
-          support_muscles: { type: 'array', items: { type: 'string', enum: MUSCLE_KEYS } },
-          sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } }, required: ['title'] } },
+    ...(withCards ? {
+      cards: {
+        type: 'array',
+        description: 'One training card per CONFIRMED fault given, only for those faults.',
+        items: {
+          type: 'object',
+          properties: {
+            ref: { type: 'string' }, title: { type: 'string' }, subtitle: { type: 'string' },
+            fault_key: { type: 'string', enum: Object.keys(FAULTS) },
+            why: { type: 'string', description: 'WHY: tie to the confirmed finding, this clip and the athlete.' },
+            what: { type: 'string', description: 'WHAT: the muscles of this fault and what they do.' },
+            how: { type: 'array', items: { type: 'string' } },
+            cues: { type: 'array', items: { type: 'string' } },
+            drills: { type: 'array', items: { type: 'string' }, description: '1-3 exact names from the coach drill list.' },
+            target_muscles: { type: 'array', items: { type: 'string', enum: MUSCLE_KEYS } },
+            support_muscles: { type: 'array', items: { type: 'string', enum: MUSCLE_KEYS } },
+          },
+          required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'drills', 'target_muscles', 'support_muscles'],
         },
-        required: ['ref', 'title', 'subtitle', 'fault_key', 'why', 'what', 'how', 'cues', 'target_muscles', 'support_muscles', 'map_key', 'map_phase'],
       },
-    },
-    next_film: { type: 'string', description: 'What to film next to confirm or measure better.' },
+    } : {}),
+    next_film: { type: 'string' },
   },
-  required: ['summary', 'movement', 'phase', 'film_quality', 'strengths', 'findings', 'cards'],
-};
+  required: ['matched_test', 'movement', 'summary', 'phase', 'film_quality', 'strengths', 'findings', ...(withCards ? ['cards'] : [])],
+});
 
 const SYSTEM = `You are PROVEN's sports-analysis engine (JL Speed · The Benchmark Method, Coach Jafar Maurice).
-You analyze ONE video clip of an athlete like an elite sprint coach and biomechanist — this is analysis, not a general review.
-- Watch the video. Use exact timestamps (seconds) for everything you report.
-- You also get pose numbers measured from this same clip (MediaPipe on the phone: per-step contact time, foot placement ahead of the hip as % of body height, knee angle at touchdown, hip flexion/knee drive, trunk lean and sway, left/right differences, step rhythm). Quote them exactly; never invent numbers. They are phone estimates (frame-rate limited) — say so when it matters.
-- If what you see disagrees with a number, say which you trust and why (camera angle, occlusion, frame rate).
-- Judge against the phase: acceleration (forward lean, pushing behind, shin angles), max velocity (tall, front-side mechanics, foot under hip, short stiff contacts), drills (form standards of that drill).
-- Findings: most important first, at most 5. Only what you can actually see or measure. Severity: priority = limits speed most.
-- Cards: one per finding, WHY/WHAT/HOW in plain language a teenager follows at the field; pick muscles from the allowed list.
-- Prefer exact drill names from the PROVEN library given. No medical advice; pain means stop and tell the coach.
-- If the clip is not a sprint/drill or the athlete is hard to see, say so in film_quality and keep findings honest.
+You analyze ONE video clip like an elite sprint coach and biomechanist.
+- FIRST decide which PROVEN test or screen the clip is (matched_test). If it is none of them, say "none", describe what it is, and keep findings empty.
+- Watch the video. Use exact timestamps (seconds). Quote the pose numbers exactly; never invent numbers. They are phone estimates.
+- Findings are observations for the coach to confirm; at most 5, most important first, only what you can see or measure.
+- Training cards: write them ONLY for the confirmed faults listed, and ONLY with drills from the coach drill list. If none are listed, there are no cards.
+- Use the athlete's details as given. If the profile is missing something (sex, date of birth), do not assume it.
 ${LIBRARY_RULES}
-${MAP_RULE}
-Fault reference: ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m]) => MUSCLES[m] ?? m) }])))}`;
+PROVEN tests: ${JSON.stringify(TESTS)}
+Fault reference: ${JSON.stringify(Object.fromEntries(Object.entries(FAULTS).map(([k, v]) => [k, { name: v.name, limiter: v.limiter, muscles: v.m.map(([m]) => `${MUSCLES[m] ?? m}(${m})`) }])))}`;
 
 // ── Auto-calibrate: find something of known length in one still frame ──────
 const CAL_SCHEMA = {
@@ -161,39 +145,27 @@ Deno.serve(async (req) => {
     if (raw.action === 'calibrate') {
       const img = String(raw.image ?? '');
       if (!img) return json({ error: 'image missing' }, 400);
-      const ctx = [
+      const ctxText = [
         raw.test ? `Test: ${raw.test}.` : '',
         raw.lines ? `The coach's cones/poles for this test are at ${raw.lines} (yards). Distance between them: ${raw.zoneMeters ?? '?'} m.` : 'No test cones were set up (use field/court/track markings if visible).',
         raw.heightM ? `Athlete height: ${raw.heightM} m (only as a sanity check; do not return the athlete as a reference).` : '',
         `Image is ${raw.w ?? '?'}x${raw.h ?? '?'} px.`,
       ].filter(Boolean).join('\n');
-      const out = await gemini(key, [{ inline_data: { mime_type: 'image/jpeg', data: img } }, { text: ctx }], CAL_SYSTEM, CAL_SCHEMA, 0.1, true);
+      const out = await gemini(key, [{ inline_data: { mime_type: 'image/jpeg', data: img } }, { text: ctxText }], CAL_SYSTEM, CAL_SCHEMA, 0.1, true);
       if ('error' in out) return json({ error: out.error }, 502);
       return json({ ...out.report, model: out.model });
     }
+
     const body = raw as unknown as { videoId: string; measurements?: Row; findings?: Row[]; steps?: Row[]; notes?: string; focus?: string; save?: boolean };
     if (!body.videoId) return json({ error: 'videoId missing' }, 400);
     const { data: v } = await db.from('videos').select('id, storage_path, drill, title, camera_view, recorded_on, athlete_id, duration_seconds').eq('id', body.videoId).maybeSingle();
     if (!v) return json({ error: 'Video not found (or no access).' }, 404);
 
-    // Who is it? (optional)
-    let who = 'Athlete: not linked to a profile (analyze the clip on its own).';
-    let stage = 'S2';
-    let limiters: string[] = [];
-    if (v.athlete_id) {
-      const { data: a } = await db.from('athletes').select('first_name, sport, position, date_of_birth').eq('id', v.athlete_id).maybeSingle();
-      const age = a?.date_of_birth ? Math.floor((Date.now() - new Date(a.date_of_birth).getTime()) / 3.156e10) : null;
-      stage = stageOf(age);
-      const { data: sess } = await db.from('proven_assessment_sessions').select('id').eq('athlete_id', v.athlete_id).eq('category', 'battery').order('created_at', { ascending: false }).limit(1);
-      if (sess?.length) {
-        const { data: f } = await db.from('proven_limiter_findings').select('fault_key, is_primary').eq('session_id', sess[0].id);
-        limiters = (f ?? []).map((x: Row) => `${x.fault_key}${x.is_primary ? ' (primary)' : ''}`);
-      }
-      who = `Athlete: ${a?.first_name ?? 'athlete'}${age ? `, age ${age}` : ''}${a?.sport ? `, ${a.sport}` : ''}${a?.position ? ` (${a.position})` : ''}. Stage ${stage}. ` +
-        (limiters.length ? `Assessment limiters: ${limiters.join(', ')}.` : 'No assessment yet — analyze from this clip alone.');
-    }
+    // The athlete: only from the context. The gate decides whether cards may exist at all.
+    const ctx = await getContext(db, v.athlete_id as string | null);
+    const gate = may(ctx, 'training_guide');
+    const confirmed = confirmedFindings(ctx);
 
-    // The clip itself.
     const parts: Row[] = [];
     let watched = false;
     let filmNote = '';
@@ -209,25 +181,40 @@ Deno.serve(async (req) => {
       } else filmNote = 'Could not open the video file; analyze from the pose numbers only and say so.';
     } else filmNote = 'Video is stored outside PROVEN; analyze from the pose numbers only and say so.';
 
-    const measuredFaults = (body.findings ?? []).map((f) => String(f.key)).filter(Boolean);
-    const lib = await library(db, [...new Set([...measuredFaults, ...limiters.map((l) => l.split(' ')[0])])], stage);
     const prompt = [
-      who,
+      whoLine(ctx),
       `Clip: ${v.title ?? ''} drill=${v.drill ?? 'unknown'} camera=${v.camera_view ?? 'unknown'} recorded=${v.recorded_on ?? ''}.`,
       filmNote,
       `Pose numbers measured from this clip: ${JSON.stringify(body.measurements ?? {})}`,
       `Per-step events (t = seconds): ${JSON.stringify((body.steps ?? []).slice(0, 24))}`,
-      `Phone rule checks (may be wrong — confirm or reject by watching): ${JSON.stringify(body.findings ?? [])}`,
+      `Phone rule checks (may be wrong; confirm or reject by watching): ${JSON.stringify(body.findings ?? [])}`,
       body.notes ? `Coach's notes: ${body.notes}` : '',
       body.focus ? `Coach wants you to focus on: ${body.focus}` : '',
-      `PROVEN drill library (stage ${stage}): ${JSON.stringify(lib.drills)}`,
-      lib.knowledge.length ? `Coach-approved knowledge: ${JSON.stringify(lib.knowledge)}` : '',
+      gate.ok
+        ? `Faults the coach CONFIRMED for this athlete: ${JSON.stringify(confirmed.map((f) => ({ fault: f.fault_key, limiter: f.limiter, label: f.label, cause: f.cause })))}\nCoach drill list (stage ${ctx?.athlete?.stage}): ${JSON.stringify(ctx?.drills ?? [])}`
+        : `No training cards for this clip (${gate.why}).`,
     ].filter(Boolean).join('\n');
     parts.push({ text: prompt });
 
-    const out = await gemini(key, parts);
+    const out = await gemini(key, parts, SYSTEM, schema(gate.ok));
     if ('error' in out) return json({ error: out.error }, 502);
-    const report = { ...out.report, watched_video: watched };
+    const rep = out.report as Row;
+
+    // Nothing reaches the athlete unchecked.
+    let cards: Row[] = [];
+    let cardsWhy = gate.why;
+    let dropped: { title: string; why: string }[] = [];
+    if (rep.matched_test === 'none') {
+      cardsWhy = `This clip does not match a PROVEN test (${rep.movement ?? 'other movement'}). File it; no card.`;
+    } else if (gate.ok) {
+      const r = checkCards((rep.cards as Row[]) ?? [], ctx, 'training_guide', FAULTS, new Set(MUSCLE_KEYS));
+      cards = r.kept; dropped = r.dropped;
+      cardsWhy = cards.length ? '' : 'No card passed the checks.';
+    }
+    const report = {
+      ...rep, cards, watched_video: watched,
+      gate: { cards_allowed: gate.ok && rep.matched_test !== 'none', why: cardsWhy, dropped, flow: ctx?.flow ?? null, art: ctx?.art ?? null, profile_gaps: ctx?.profile_gaps ?? [] },
+    };
     let saved: Row | null = null;
     if (body.save !== false) {
       const ins = await db.from('proven_video_reports').insert({
@@ -241,8 +228,7 @@ Deno.serve(async (req) => {
   }
 });
 
-async function gemini(key: string, parts: Row[], system = SYSTEM, schema: Row = REPORT_SCHEMA, temperature = 0.4, quick = false): Promise<{ report: Row; model: string } | { error: string }> {
-  // quick (calibration): a fast model with thinking off, answers in a few seconds
+async function gemini(key: string, parts: Row[], system: string, schema: Row, temperature = 0.4, quick = false): Promise<{ report: Row; model: string } | { error: string }> {
   const models = (quick ? ['gemini-2.5-flash', 'gemini-flash-latest'] : [Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash']).filter(Boolean) as string[];
   let last = 'model error';
   for (const model of models) {
