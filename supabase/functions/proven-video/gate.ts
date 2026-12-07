@@ -19,7 +19,7 @@ export interface Ctx {
 
 export async function getContext(db: ReturnType<typeof createClient>, athleteId: string | null): Promise<Ctx | null> {
   if (!athleteId) return null;
-  const { data, error } = await db.rpc('proven_athlete_context', { p_athlete: athleteId });
+  const { data, error } = await db.rpc('proven_athlete_context', { p_athlete: athleteId } as never);
   if (error) throw new Error(error.message);
   return (data as Ctx | null) ?? null;
 }

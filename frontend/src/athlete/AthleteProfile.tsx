@@ -1,3 +1,4 @@
+import { FlowBanner } from './FlowBanner';
 // Coach: the athlete list and one athlete's full profile — videos with their analysis,
 // analysis cards, today's training, the workout plan (editable), path, Ask history and
 // training history. Any of it works with or without an assessment.
@@ -115,6 +116,7 @@ export function AthleteProfile({ me, athlete, athletes, onBack, onAnalyze, refre
             className={`shrink-0 h-10 px-5 rounded-lg text-[13px] font-semibold border ${sub === s.id ? 'border-[#FF7A1A] bg-gradient-to-b from-[#FF8A2A] to-[#E8650A] text-white shadow-[0_0_14px_#FF7A1A55]' : 'border-[#1C2A42] bg-[#0D1728] text-[#B8C4D8] hover:text-white'}`}>{s.label}</button>
         ))}
       </div>
+      <FlowBanner athleteId={athlete.id} isCoach={me.role !== 'athlete'} onGo={(t) => setSub(t as Sub)} />
       {sub === 'overview' && <Overview athlete={athlete} isCoach={me.role !== 'athlete'} onAssess={onAssess} onPrescribe={() => setSub('prescribe')} />}
       {sub === 'live' && <LiveCoaching me={me} athleteId={athlete.id} athleteName={`${athlete.first_name} ${athlete.last_name}`} />}
       {sub === 'reassess' && <Reassess athleteId={athlete.id} onUpdatePlan={me.role !== 'athlete' ? () => setSub('prescribe') : undefined} onRetest={me.role !== 'athlete' && onAssess ? (plan) => onAssess(plan) : undefined} />}

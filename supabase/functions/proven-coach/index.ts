@@ -8,6 +8,7 @@
 // Secret needed (Supabase → Edge Functions → Secrets): GEMINI_API_KEY
 // Optional: GEMINI_MODEL (defaults to Google's latest Flash model).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { confirmedFaults, getContext, whoLine } from './gate.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -31,6 +32,8 @@ You teach athletes (often teenagers) and their parents about sprinting, jumping,
 HOW YOU TEACH
 - Read the athlete. Signs of confusion ("huh", "I don't get it", short or off-topic replies, repeating the same question) mean: change how you explain. Try a different way: simpler words, an analogy, a word-picture of the body positions, a drill to feel it, or a quick question back.
 - Connect everything to THEIR data (below): their assessment numbers, limiters, phone pose numbers, program and workouts. Quote their real numbers. Never invent numbers; if something isn't measured yet, say so.
+- A limiter is only what the coach CONFIRMED (decision "confirmed"). A pending finding is "not confirmed by your coach yet"; a rejected one is not a limiter. Only recommend drills from the coach drill list.
+- If the profile is missing something (sex, date of birth, height), do not assume it.
 - Keep answers short for a phone: usually 3-8 sentences or a few bullets. End with one quick question that checks understanding or moves them forward.
 - Use Google Search when the question needs current or outside facts (research, rules, benchmarks, events). Prefer reputable sources.
 
@@ -49,10 +52,6 @@ ${LIBRARY_RULES}`;
 type Row = Record<string, unknown>;
 
 // ── PROVEN drill library + coach-approved knowledge (shared by coach & cards) ──
-function stageOf(age: number | null): 'S1' | 'S2' | 'S3' | 'S4' {
-  if (!age) return 'S2';
-  return age < 13 ? 'S1' : age < 16 ? 'S2' : 'S3'; // S4 (advanced) is set by the coach, not by age
-}
 async function library(db: ReturnType<typeof createClient>, faults: string[], stage: string) {
   let q = db.from('proven_drill_guides').select('fault_keys, methods, doses, mistakes, progression, regression, safety, evidence, status, exercise_library(name, category, cue)').neq('status', 'retired').limit(25);
   if (faults.length) q = q.overlaps('fault_keys', faults);
@@ -104,18 +103,19 @@ Deno.serve(async (req) => {
     const { data: ath } = await db.from('athletes').select('id, first_name, sport, position, date_of_birth').eq('id', athleteId).maybeSingle();
     if (!ath) return json({ error: 'You cannot see this athlete.' }, 403); // RLS said no
 
+    // The athlete comes from the one source (proven_athlete_context); journey() adds workouts and clips.
+    const actx = await getContext(db, athleteId);
     const context = await journey(db, athleteId);
-    const age = ath.date_of_birth ? Math.floor((Date.now() - new Date(ath.date_of_birth as string).getTime()) / 3.156e10) : null;
-    const who = `Athlete: ${ath.first_name}${age ? `, age ${age}` : ''}${ath.sport ? `, ${ath.sport}` : ''}${ath.position ? ` (${ath.position})` : ''}. Asking: ${me.role === 'athlete' ? 'the athlete' : me.role}.`;
+    const who = `${whoLine(actx)} Asking: ${me.role === 'athlete' ? 'the athlete' : me.role}.`;
 
     const { data: hist } = await db.from('proven_coach_messages').select('role, content').eq('athlete_id', athleteId).order('created_at', { ascending: false }).limit(12);
     const contents = [...(hist ?? []).reverse().map((m: Row) => ({ role: m.role as string, parts: [{ text: m.content as string }] }))];
     const turn = [mode ? `[Teaching style request: ${MODES[mode]}]` : '', message].filter(Boolean).join('\n');
     contents.push({ role: 'user', parts: [{ text: turn }] });
 
-    const faults = [...new Set(context.assessments.flatMap((a: { limiters: string[] }) => a.limiters.map((l) => l.split(' ')[0])))];
-    const lib = await library(db, faults, stageOf(age));
-    const sys = `${SYSTEM()}\n\n${who} Training stage: ${stageOf(age)} (S1 youth/new … S4 advanced).\n\nTHEIR PROVEN DATA (from the database):\n${JSON.stringify(context)}\n\nPROVEN DRILL LIBRARY (for their limiters):\n${JSON.stringify(lib.drills)}\n\nCOACH-APPROVED KNOWLEDGE (latest research, videos, trends):\n${JSON.stringify(lib.knowledge)}`;
+    const faults = [...confirmedFaults(actx)];
+    const lib = await library(db, faults, actx?.athlete?.stage ?? 'S2');
+    const sys = `${SYSTEM()}\n\n${who}\n\nATHLETE CONTEXT (the one source: flow step, latest assessment, findings with the coach's decision):\n${JSON.stringify({ flow: actx?.flow, profile_gaps: actx?.profile_gaps, assessment: actx?.assessment, findings: actx?.findings, program: actx?.program })}\n\nWORKOUTS AND CLIPS:\n${JSON.stringify({ program: context.program, recent_workouts: context.recent_workouts, recent_clips: context.recent_clips })}\n\nCOACH DRILL LIST (for the confirmed limiters, at their stage dose):\n${JSON.stringify(actx?.drills ?? [])}\n\nCOACH-APPROVED KNOWLEDGE (latest research, videos, trends):\n${JSON.stringify(lib.knowledge)}`;
     const out = await gemini(key, sys, contents);
     if ('error' in out) return json({ error: out.error }, 502);
 

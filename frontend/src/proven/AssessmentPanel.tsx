@@ -15,6 +15,7 @@ import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
 import { TestMapView } from './testMaps';
+import { useAthleteContext } from './context';
 import { BodyCheckMap } from './BodyCheckMap';
 import { BODY_STEPS } from './bodySteps';
 import { findingsOf } from './faults';
@@ -745,7 +746,7 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
 
         {f.phase === 'setup' && t.kind === 'body' && <BodyCheckSetup />}
         {t.kind === 'body' && <BodyCheckMap compact metrics={f.phase === 'report' && f.report ? f.report.metrics : null} />}
-        <TestMapView testId={t.id} compact data={f.phase === 'report' && f.report ? f.report.data : null} faults={f.phase === 'report' && f.report ? findingsOf(t.id, t.name, f.report).filter((x) => x.hit).map((x) => x.fault) : []} />
+        <ArtGate><TestMapView testId={t.id} compact data={f.phase === 'report' && f.report ? f.report.data : null} faults={f.phase === 'report' && f.report ? findingsOf(t.id, t.name, f.report).filter((x) => x.hit).map((x) => x.fault) : []} /></ArtGate>
 
         {(t.id === 'start10' || t.id === 'fly20') && <GatesPanel />}
 
@@ -1151,7 +1152,7 @@ function FinalReport({ s }: { s: Session }) {
               <span className="font-display text-[13px] text-zinc-100">{testById(id).name}</span>
             </span>
             {testById(id).kind === 'body' && <BodyCheckMap metrics={r.metrics} />}
-            <TestMapView testId={id} data={r.data} faults={findingsOf(id, testById(id).name, r).filter((x) => x.hit).map((x) => x.fault)} />
+            <ArtGate><TestMapView testId={id} data={r.data} faults={findingsOf(id, testById(id).name, r).filter((x) => x.hit).map((x) => x.fault)} /></ArtGate>
             <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
             <Benchmarks testId={id} data={r.data} cohort={s.cohort} />
             {r.splits && r.splits.length > 0 && <SplitsChart splits={r.splits} />}
@@ -1200,4 +1201,13 @@ export function AssessmentPanel({ flow }: { flow: ProvenFlow | null }) {
       {s.stage === 'report' && <FinalReport s={s} />}
     </div>
   );
+}
+
+/** The test-map artwork is male: shown for a male athlete; otherwise say why it is not shown. */
+function ArtGate({ children }: { children: React.ReactNode }) {
+  const s = useSession();
+  const { ctx } = useAthleteContext(s.athleteId);
+  if (ctx?.art === 'male') return <>{children}</>;
+  if (!ctx) return null;
+  return <div className="text-[11px] text-zinc-500">{ctx.art === 'female' ? 'Muscle map: the female artwork for this test is not in PROVEN yet.' : 'Muscle map: set the athlete’s sex on the profile to show it.'}</div>;
 }
