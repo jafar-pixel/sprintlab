@@ -102,6 +102,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [refGrids, setRefGrids] = useState<RefGrid[]>([]);
   useEffect(() => { let on = true; setRefGrids([]); if (setupId) void loadGrids(setupId).then((g) => on && setRefGrids(g)); return () => { on = false; }; }, [setupId]);
   // the lane's real-world fit: every cone the coach tapped, perspective included
+  // A lane from the old two-tap tools (fewer than 5 cones) breaks the rules for every clip: no times or distances from it.
+  const legacyLane = !!calib && (!calib.marks || calib.marks.length < 5);
   const laneFit = useMemo(() => (calib ? fitLane(calib.marks?.length ? calib.marks : [{ x: calib.pts[0][0], y: calib.pts[0][1], m: 0 }, { x: calib.pts[1][0], y: calib.pts[1][1], m: calib.meters }]) : null), [calib]);
   type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
   const [stepEdits, setStepEdits] = useState<StepEdits>({ added: [], removed: [] });
@@ -133,15 +135,18 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   // with the camera path known the pan is taken out, so the ground stays put and lengths can be measured
   const follows = useMemo(() => (track && !track.camera?.x ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
   const [laneTilt, setLaneTilt] = useState(0); // how far the finish tap was off level (camera not side-on)
-  const scale = useMemo(() => { const sc = gtrack ? scaleFrom(gtrack, calib, heightM) : null; return sc && calib && laneFit ? { ...sc, toM: laneFit.toM } : sc; }, [gtrack, calib, heightM, laneFit]);
+  const scale = useMemo(() => { if (legacyLane) return null; const sc = gtrack ? scaleFrom(gtrack, calib, heightM) : null; return sc && calib && laneFit ? { ...sc, toM: laneFit.toM } : sc; }, [gtrack, calib, heightM, laneFit, legacyLane]);
   const stride = useMemo(() => (gtrack ? strideOf(gtrack, steps, follows ? null : scale) : null), [gtrack, steps, scale, follows]);
   // Checks before any distance is shown: a usable lane, and results a human can produce.
   const laneCk = useMemo(() => (gtrack && calib ? laneChecks(gtrack, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [gtrack, calib, laneTilt, heightM]);
   const testRes = useMemo(() => (gtrack && setup ? measureTest(gtrack, laneFit, setup, steps) : null), [gtrack, laneFit, setup, steps]);
+  // Joint numbers (knee, hip, trunk) are measured inside the test — first event to last — not over the whole clip.
+  const testWin = useMemo(() => (testRes && testRes.times.length >= 2 ? [Math.min(...testRes.times.map((x) => x.t)), Math.max(...testRes.times.map((x) => x.t))] as [number, number] : null), [testRes]);
+  const mTest = useMemo(() => (gtrack && testWin ? measure({ ...gtrack, frames: gtrack.frames.map((f) => (f.t >= testWin[0] && f.t <= testWin[1] ? f : { ...f, k: null })) }, heightM) : null), [gtrack, testWin, heightM]);
   const laneIssue = laneCk.find((c) => c.level === 'error')?.message ?? (stride ? implausible(stride) : null);
   const laneWarn = laneCk.filter((c) => c.level === 'warn').map((c) => c.message);
   const allNumbers = useMemo(() => {
-    const out: Record<string, number> = { ...(m ?? {}), ...(ca?.numbers ?? {}) };
+    const out: Record<string, number> = { ...(m ?? {}), ...(mTest ?? {}), ...(ca?.numbers ?? {}) };
     if (stride && stride.count) {
       out.steps = stride.count;
       if (stride.stepRateHz != null) out.step_rate_hz = stride.stepRateHz;
@@ -152,7 +157,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       if (stride.speedMs != null) out.speed_from_steps_ms = stride.speedMs;
     }
     return out;
-  }, [m, ca, stride]);
+  }, [m, mTest, ca, stride]);
   const angles = useMemo(() => (track ? anglesOf(track) : []), [track]);
 
   // drawing
@@ -386,7 +391,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); return null; }
   };
 
-  const timingRes = useMemo(() => (gtrack && (timing.finishX != null) ? timingOf(gtrack, timing) : null), [gtrack, timing]);
+  const timingRes = useMemo(() => (gtrack && timing.finishX != null && !legacyLane ? timingOf(gtrack, timing) : null), [gtrack, timing, legacyLane]);
   const speeds = useMemo(() => (track ? speedSeries(track, follows ? null : scale?.mPerPx ?? null) : []), [track, scale, follows]);
   useEffect(() => {
     const n = notes.find((x) => x.title === '__timing');
@@ -449,8 +454,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     }
     return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
   }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
-  const S = useRef({ setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
-  S.current = { setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
+  const S = useRef({ legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
+  S.current = { legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -484,7 +489,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         }
         if (track && L.showCoM) drawCoM(ctx, track, v.currentTime, W, H);
         const sh = track ? shiftAt(track, v.currentTime) : { x: 0, y: 0 };
-        if (L.timing.finishX != null || L.timing.startX != null) { ctx.save(); ctx.translate(sh.x * W, sh.y * H); drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null); ctx.restore(); }
+        if (!L.legacyLane && (L.timing.finishX != null || L.timing.startX != null)) { ctx.save(); ctx.translate(sh.x * W, sh.y * H); drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null); ctx.restore(); }
         const cc = C.current, b = bRef.current;
         if (cc.cmp && b && b.readyState >= 1) {
           if (cc.locked) {
@@ -1380,7 +1385,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           ) : (
             <>
               <Card>
-                <Label>Measured from this clip</Label>
+                <Label>{testWin ? `Measured during the test (${testWin[0].toFixed(2)}–${testWin[1].toFixed(2)} s)` : 'Measured over the whole clip'}</Label>
+                {!testWin && <div className="text-[11px] text-amber-300 mt-1">These cover the whole clip — standing, walking and the run together. Pick the test and set the lane to measure only the test.</div>}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
                   {Object.entries(allNumbers).filter(([k]) => !['duration_s'].includes(k)).map(([k, val]) => {
                     const info = metricInfo(k);
@@ -1436,6 +1442,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                 {setup && (
                   <>
                     <div className="text-[11px] text-zinc-400">{setup.attempts} · best: {setup.best}</div>
+                    {legacyLane && <div className="text-[12px] text-amber-300">This clip's lane is from the old two-tap setup ({calib?.marks?.length ?? 2} marks, the rules need 5+). Its times and distances are not used: tap 📏 Lane and tap every cone.</div>}
                     {!calib && <div className="text-[12px] text-amber-300">Set the lane on this clip (📏 Lane, every cone with its distance) to measure it by the rules.</div>}
                     {testRes?.results.length ? (
                       <table className="w-full text-[12px]">
