@@ -273,6 +273,7 @@ export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) =>
     setSprintDirection: ctxSetSprintDirection,
     seek: (frame: number) => { video.setPlaying(false); video.seekToFrame(frame, totalFrames); },
     play: (rate: number) => { video.setPlaybackRate(rate); video.setPlaying(true); },
+    videoEl: () => video.videoElRef.current,
   });
   // Hand the flow to its panel in the Telemetry sidebar.
   useEffect(() => { flowStore.set(provenFlow); });

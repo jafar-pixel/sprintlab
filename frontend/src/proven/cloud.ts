@@ -202,14 +202,18 @@ export async function loadPrevious(athleteId: string, excludeSessionId: string |
 function measurementRows(sessionId: string, athleteId: string, testId: string, r: { testName: string; data?: Record<string, unknown> }, at: string, attemptId: string | null) {
   const t = testById(testId);
   const rows: Record<string, unknown>[] = [];
+  // Numbers measured by PROVEN Measurement Rules on a calibrated station lane
+  const ruled = Object.keys(r.data ?? {}).some((k) => k.startsWith('rule_'));
+  const RULE_BEST = new Set(['total', 'stopDistanceM', 'entrySpeedMs', 'totalS', 'distanceM', 'totalDistanceM', 'walk10S']);
   for (const [k, v] of Object.entries(r.data ?? {})) {
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
     if (/Frame$/.test(k)) continue; // video positions, not measurements
     const gate = k.startsWith('gate_');
+    const rule = ruled && (k.startsWith('rule_') || RULE_BEST.has(k));
     rows.push({
-      session_id: sessionId, attempt_id: attemptId, athlete_id: athleteId, exercise_key: testId, metric: k, value: v, unit: unitOf(k.replace(/^gate_/, '')),
-      source: gate ? 'timing_gate' : 'video_ai', device: gate ? 'PROVEN camera gates' : 'PROVEN Lab',
-      calibration_status: gate || t.kind === 'jump' ? 'not_applicable' : 'uncalibrated',
+      session_id: sessionId, attempt_id: attemptId, athlete_id: athleteId, exercise_key: testId, metric: k, value: v, unit: unitOf(k.replace(/^gate_/, '').replace(/^rule_/, '')),
+      source: gate ? 'timing_gate' : rule ? 'calibrated_video' : 'video_ai', device: gate ? 'PROVEN camera gates' : rule ? 'PROVEN rules · station lane' : 'PROVEN Lab',
+      calibration_status: gate || t.kind === 'jump' ? 'not_applicable' : rule ? 'calibrated' : 'uncalibrated',
       measured_at: at, created_by: state.coach?.userId ?? null, raw: { test: r.testName },
     });
   }

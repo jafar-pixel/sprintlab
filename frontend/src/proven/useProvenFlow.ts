@@ -12,6 +12,7 @@ import type { SprintMarker } from '../components/dashboard/viewport/PoseEngine/P
 import { BATTERY, YARD_M, testById, yardsToMeters } from './battery';
 import { getStation, saveStation, clearStation } from './stations';
 import { session, useSession } from './session';
+import { labTrack, measureByRules, type RuleRun } from './rules';
 import { persistAttempt, saveMeasuredHeight, syncAttempts, syncSession } from './cloud';
 import type { StationProfile } from './stations';
 import { bodyScalePxPerMeter, buildReport, inclination, detectDirection, detectStepsLocal, firstMovementFrame, hipTrack, parseHeight } from './analysis';
@@ -76,6 +77,8 @@ export interface FlowArgs {
   setSprintDirection: (d: Dir) => void;
   seek: (frame: number) => void;
   play: (rate: number) => void;
+  /** The analysed clip's video element (to match the camera view to a saved station). */
+  videoEl?: () => HTMLVideoElement | null;
 }
 
 interface Placed {
@@ -495,7 +498,7 @@ export function useProvenFlow(a: FlowArgs) {
   }, [phase, poseReady, placed, failure, station, usePoles, heightM, zoneMeters, a, test.mode, calSkipped]);
 
   // ── Report (recomputes as SprintLab's contacts update) ──────────────────
-  const report: FlowReport | null = useMemo(() => {
+  const baseReport: FlowReport | null = useMemo(() => {
     if (isBody) return phase === 'report' ? bodyReport : null;
     if (isCod) return phase === 'report' ? codReport?.report ?? null : null;
     if (isJump) {
@@ -560,6 +563,33 @@ export function useProvenFlow(a: FlowArgs) {
     return r;
   }, [gateState.lastRun, gateProfile, phase, a.metrics, a.contacts, a.fps, a.sports2d, a.jumps, jumpDone, isJump, isCod, isBody, bodyReport, codReport, placed, test, athlete, zoneMeters, heightText, heightM, calSource]);
 
+  // ── PROVEN Measurement Rules: the attempt measured on its station's calibrated lane ──
+  const [ruleRun, setRuleRun] = useState<RuleRun | null>(null);
+  useEffect(() => {
+    setRuleRun(null);
+    if (phase !== 'report' || !baseReport || !a.totalFrames || !a.poseFrameW) return;
+    let live = true;
+    const t = setTimeout(() => {
+      const track = labTrack(a.getKeypoints, a.totalFrames, a.fps, a.poseFrameW, a.poseFrameH);
+      void measureByRules(test.id, track, a.videoEl?.() ?? null).then((r) => { if (live) setRuleRun(r); }).catch(() => undefined);
+    }, 50);
+    return () => { live = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, !!baseReport, test.id, a.totalFrames, a.fps, a.poseFrameW]);
+  const report: FlowReport | null = useMemo(() => {
+    if (!baseReport || !ruleRun) return baseReport;
+    const r: FlowReport = { ...baseReport, metrics: [...baseReport.metrics], flags: [...baseReport.flags], data: { ...baseReport.data } };
+    if (ruleRun.reason) { r.flags.unshift({ level: 'check', message: `Rules: ${ruleRun.reason}` }); return r; }
+    const res = ruleRun.result;
+    if (res) {
+      r.metrics.unshift(...res.results.map((x) => ({ label: `${x.label} (rules)`, value: x.value, note: x.note })));
+      for (const msg of res.issues) r.flags.unshift({ level: ruleRun.invalid ? 'error' : 'check', message: `Rules: ${msg}` });
+      Object.assign(r.data, ruleRun.data);
+      r.flags.push({ level: 'check', message: `Measured on station “${ruleRun.station?.name}” (camera view match ${Math.round((ruleRun.match ?? 0) * 100)}%) by PROVEN Measurement Rules v1.` });
+    }
+    return r;
+  }, [baseReport, ruleRun]);
+
   const downloadReport = useCallback(() => {
     if (!report) return;
     const blob = new Blob([JSON.stringify({ ...report, video: a.video?.title ?? null }, null, 2)], {
@@ -578,6 +608,8 @@ export function useProvenFlow(a: FlowArgs) {
   const accept = useCallback(() => {
     if (!report) return;
     const att = session.accept(test.id, report, a.video?.title ?? null);
+    // an attempt the rules call invalid is kept, but marked invalid (the coach can still change it)
+    if (ruleRun?.invalid) session.setValid(test.id, att.n, false);
     // Saved now, not at the end: a reload or another device resumes from here.
     void persistAttempt(session.get(), test.id, att)
       .then(async (id) => { if (id) { session.setAttemptId(test.id, att.n, id); await syncAttempts(session.get(), test.id); } await syncSession(session.get()); session.setSyncError(null); })
@@ -586,7 +618,7 @@ export function useProvenFlow(a: FlowArgs) {
       gates.clearRun();
       if (gates.get().running) gates.arm();
     }
-  }, [report, test.id, a.video, gateProfile]);
+  }, [report, ruleRun, test.id, a.video, gateProfile]);
 
   const skip = useCallback(() => session.skip(test.id), [test.id]);
 
