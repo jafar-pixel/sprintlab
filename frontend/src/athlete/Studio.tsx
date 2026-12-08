@@ -6,6 +6,7 @@
 
 import { createPortal } from 'react-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { YARD as LANE_YARD, implausible, laneChecks, laneDefault, levelLane, onLane } from './lane';
 import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 import { ModeSwitch } from './ModeSwitch';
@@ -101,8 +102,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
   // a panning / following camera: footprints only at their moment, and no step lengths (the ground moves in the picture)
   const follows = useMemo(() => (track ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
+  const [laneTilt, setLaneTilt] = useState(0); // how far the finish tap was off level (camera not side-on)
   const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
   const stride = useMemo(() => (track ? strideOf(track, steps, follows ? null : scale) : null), [track, steps, scale, follows]);
+  // Checks before any distance is shown: a usable lane, and results a human can produce.
+  const laneCk = useMemo(() => (track && calib ? laneChecks(track, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [track, calib, laneTilt, heightM]);
+  const laneIssue = laneCk.find((c) => c.level === 'error')?.message ?? (stride ? implausible(stride) : null);
+  const laneWarn = laneCk.filter((c) => c.level === 'warn').map((c) => c.message);
   const allNumbers = useMemo(() => {
     const out: Record<string, number> = { ...(m ?? {}), ...(ca?.numbers ?? {}) };
     if (stride && stride.count) {
@@ -137,6 +143,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const panRef = useRef<{ x: number; y: number } | null>(null);
   const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
   const [placing, setPlacing] = useState<'start' | 'finish' | null>(null);
+  // The lane: one calibration. Tap START, tap FINISH, enter the distance; same marks are the timing lines.
+  const [laneStep, setLaneStep] = useState<null | 'start' | 'finish' | 'distance'>(null);
+  const [laneTaps, setLaneTaps] = useState<{ start?: [number, number]; finish?: [number, number] }>({});
+  const [laneDist, setLaneDist] = useState(() => { const d = laneDefault(video.title || drillName(video.drill)); return { value: String(d.value), unit: d.unit }; });
   // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
   const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
@@ -507,6 +517,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       const p0 = norm(e); const c0 = cones.find((c) => c.yd === 0);
       if (c0 && Math.abs(c0.x - p0[0]) < 0.03 && Math.abs(c0.y - p0[1]) < 0.12) { coneDrag.current = true; e.currentTarget.setPointerCapture(e.pointerId); return; }
     }
+    if (laneStep === 'start' || laneStep === 'finish') {
+      const p0 = norm(e);
+      if (laneStep === 'start') { setLaneTaps({ start: p0 }); setLaneStep('finish'); }
+      else { setLaneTaps((l) => ({ ...l, finish: p0 })); setLaneStep('distance'); }
+      return;
+    }
     if (placing) { const p0 = norm(e); saveTiming({ ...timing, [placing === 'start' ? 'startX' : 'finishX']: +p0[0].toFixed(4) }); setPlacing(null); return; }
     if (tool === 'none' && !calibrating && !counting && zoom.s > 1) { panRef.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); return; }
     if ((tool === 'none' && !calibrating && !counting) || replaying) return;
@@ -629,6 +645,17 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     }
   };
   const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); setAiCands(null); setAiNote(null); setStand(null); setStandMarks(null); live.current = null; if (playing) pause(); setCalibrating(false); setCalOpen((o) => !o); };
+  const startLane = () => { setCalOpen(false); setCalibrating(false); setCalLine(null); setStand(null); setTool('none'); setCounting(false); live.current = null; if (playing) pause(); setLaneTaps({}); setLaneStep('start'); };
+  const saveLane = () => {
+    const v = Number(laneDist.value.replace(',', '.'));
+    if (!laneTaps.start || !laneTaps.finish || !(v > 0)) return;
+    const meters = +(laneDist.unit === 'yd' ? v * LANE_YARD : v).toFixed(3);
+    const { lane, tilt } = levelLane(laneTaps.start, laneTaps.finish, meters);
+    setLaneTilt(tilt);
+    commitCalib([lane.start, lane.finish], meters);
+    saveTiming({ ...timing, startX: +lane.start[0].toFixed(4), finishX: +lane.finish[0].toFixed(4), meters });
+    setLaneStep(null);
+  };
   const drawRuler = () => { setCalOpen(false); setAiCands(null); setStand(null); setCalLine(null); live.current = null; if (playing) pause(); setCalibrating(true); };
 
   // ── keyboard (desktop / tablet with keyboard) ─────────────────────────────
@@ -796,8 +823,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
           <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
           <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>🎯 Pick athlete</ToolBtn>
-          <ToolBtn on={calibrating || !!calLine || calOpen} onClick={startCalib}>{calib ? '📏 Re-calibrate' : '📏 Calibrate'}</ToolBtn>
-          <ToolBtn on={calBusy} onClick={() => void runAiCalib()}>{calBusy ? '✨ Looking…' : '✨ AI calibrate'}</ToolBtn>
+          <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? '📏 Reset the lane' : '📏 Set the lane'}</ToolBtn>
           {calib && <ToolBtn on={showCones} onClick={() => setShowCones((x) => !x)}>🔶 Cones</ToolBtn>}
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
@@ -899,6 +925,27 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           {lockPending && !lockAsk && (
             <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-emerald-400/70 text-[11px] font-bold text-emerald-200">🔒 PROVEN server is locking on… the skeleton appears when it’s done</div>
           )}
+          {laneStep && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] w-[min(520px,96%)] flex flex-col gap-2 px-4 py-3 rounded-xl bg-black/90 border border-[#00E5FF] text-[13px]">
+              <div className="flex items-center gap-2 font-bold text-[14px]">
+                📏 Set the lane · {laneStep === 'start' ? '1 of 3' : laneStep === 'finish' ? '2 of 3' : '3 of 3'}
+                <button type="button" className="ml-auto text-zinc-400 text-[12px]" onClick={() => setLaneStep(null)}>Cancel</button>
+              </div>
+              {laneStep === 'start' && <div>Tap the <b className="text-emerald-300">START</b> mark on the ground (cone or line) where the athlete starts.</div>}
+              {laneStep === 'finish' && <div>Tap the <b className="text-red-300">FINISH</b> mark on the ground. The line between them is made level.</div>}
+              {laneStep === 'distance' && (
+                <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); saveLane(); }}>
+                  <span>Real distance from start to finish:</span>
+                  <input autoFocus inputMode="decimal" value={laneDist.value} onChange={(e) => setLaneDist({ ...laneDist, value: e.target.value })} className="w-20 h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-white text-[15px] font-bold" />
+                  {(['yd', 'm'] as const).map((u) => (
+                    <button key={u} type="button" onClick={() => setLaneDist({ ...laneDist, unit: u })} className={`h-9 px-3 rounded-md border font-bold ${laneDist.unit === u ? 'border-[#00E5FF] text-[#7DF3FF]' : 'border-[#2A3A56] text-zinc-400'}`}>{u}</button>
+                  ))}
+                  <button type="submit" className="ml-auto h-9 px-4 rounded-md bg-[#00E5FF] text-black font-black">Save lane</button>
+                </form>
+              )}
+              <div className="text-[11px] text-zinc-400">Camera still and side-on; marks on the athlete’s lane. <button type="button" className="underline" onClick={() => { setLaneStep(null); startCalib(); }}>Other ways</button></div>
+            </div>
+          )}
           {calibrating && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center max-w-[95%]">
               <span>📏 Press and drag a line on the video between two marks you know the distance of (cones, lines)</span>
@@ -974,6 +1021,15 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               <button type="button" onClick={() => { setCalLine(null); setCalMeters(''); }} className="text-zinc-400">Cancel</button>
               <span className="hidden sm:inline text-[10px] text-[#8A9AB5]">10 yd = 9.14 m</span>
             </form>
+          )}
+          {laneStep && laneTaps.start && (
+            <div className="absolute inset-0 pointer-events-none z-[4]">
+              <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-emerald-400 border-2 border-white" style={{ left: `${laneTaps.start[0] * 100}%`, top: `${laneTaps.start[1] * 100}%` }} />
+              {laneTaps.finish && <>
+                <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-red-400 border-2 border-white" style={{ left: `${laneTaps.finish[0] * 100}%`, top: `${laneTaps.start[1] * 100}%` }} />
+                <div className="absolute h-0.5 bg-[#00E5FF]" style={{ left: `${Math.min(laneTaps.start[0], laneTaps.finish[0]) * 100}%`, width: `${Math.abs(laneTaps.finish[0] - laneTaps.start[0]) * 100}%`, top: `${laneTaps.start[1] * 100}%` }} />
+              </>}
+            </div>
           )}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
@@ -1205,16 +1261,24 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                     <Label>Steps & stride</Label>
                     <label className="ml-auto flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={showSteps} onChange={(e) => setShowSteps(e.target.checked)} className="accent-[#2D7BFF]" /> on video</label>
                   </div>
+                  {laneIssue && <div className="rounded-lg border border-red-500/60 bg-red-950/40 px-3 py-2 text-[12px] text-red-200">⚠ {laneIssue} Distances and speed are hidden until it’s fixed.</div>}
+                  {laneWarn.map((w, i) => <div key={i} className="text-[11px] text-amber-300">⚠ {w}</div>)}
                   <div className="grid grid-cols-3 gap-2">
                     <Big label="Steps" value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
-                    <Big label="Step length" value={stride.stepM != null ? `${stride.stepM} m` : '—'} sub="foot to next foot" />
-                    <Big label="Stride length" value={stride.strideM != null ? `${stride.strideM} m` : '—'} sub={stride.strideL != null || stride.strideR != null ? `L ${stride.strideL ?? '—'} · R ${stride.strideR ?? '—'}` : 'same foot to same foot'} />
+                    <Big label="Step length" value={stride.stepM != null && !laneIssue ? `${stride.stepM} m` : '—'} sub="foot to next foot" />
+                    <Big label="Stride length" value={stride.strideM != null && !laneIssue ? `${stride.strideM} m` : '—'} sub={!laneIssue && (stride.strideL != null || stride.strideR != null) ? `L ${stride.strideL ?? '—'} · R ${stride.strideR ?? '—'}` : 'same foot to same foot'} />
                     <Big label="Step rate" value={stride.stepRateHz != null ? `${stride.stepRateHz}/s` : '—'} sub={stride.stepRateHz != null ? `${Math.round(stride.stepRateHz * 60)} steps/min` : ''} />
-                    <Big label="Speed (step × rate)" value={stride.speedMs != null ? `${stride.speedMs} m/s` : '—'} sub={stride.speedMs != null ? `${(stride.speedMs * 2.23694).toFixed(1)} mph` : ''} />
-                    <Big label="Scale" value={stride.scale ? (stride.scale.source === 'calibration' ? 'Calibrated' : 'Height') : 'None'} sub={stride.scale?.source === 'calibration' && calib ? `${calib.meters} m line` : stride.scale ? 'estimate — calibrate for accuracy' : 'calibrate to get metres'} />
+                    <Big label="Speed (step × rate)" value={stride.speedMs != null && !laneIssue ? `${stride.speedMs} m/s` : '—'} sub={stride.speedMs != null && !laneIssue ? `${(stride.speedMs * 2.23694).toFixed(1)} mph` : ''} />
+                    <Big label="Lane" value={calib ? `${(calib.meters / LANE_YARD).toFixed(calib.meters % LANE_YARD < 0.01 ? 0 : 1)} yd` : stride.scale ? 'Height' : 'Not set'} sub={calib ? `${calib.meters} m, start to finish` : stride.scale ? 'estimate — set the lane for accuracy' : 'set the lane to get metres'} />
                   </div>
+                  {calib && !laneIssue && steps.length > 0 && (
+                    <div className="text-[11px] text-zinc-300">
+                      <span className="text-[#8A9AB5]">Foot contacts from the start: </span>
+                      {steps.filter((st) => st.x != null).map((st) => `${st.side} ${onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }).toFixed(2)}`).join(' · ')} m
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-1.5">
-                    <ToolBtn on={calibrating || calOpen} onClick={startCalib}>{calibrating ? 'Drag a line on the video…' : calib ? '📏 Re-calibrate' : '📏 Calibrate distance'}</ToolBtn>
+                    <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? '📏 Reset the lane' : '📏 Set the lane'}</ToolBtn>
                     {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
                     <span className="w-px h-6 bg-zinc-800" />
                     <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? '👣 Counting… (Done)' : '👣 Count steps by hand'}</ToolBtn>
