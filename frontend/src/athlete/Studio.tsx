@@ -7,7 +7,7 @@
 import { createPortal } from 'react-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { YARD as LANE_YARD, implausible, laneChecks, laneDefault, levelLane, onLane } from './lane';
-import { BASE_DRILLS, drillName, loadGrids, type RefGrid, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
+import { BASE_DRILLS, drillName, loadGrids, seedGrids, type RefGrid, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 import { ModeSwitch } from './ModeSwitch';
 
@@ -100,7 +100,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [setupId, setSetupId] = useState<string | null>(() => setupForDrill(video.drill)?.id ?? null);
   const setup = useMemo(() => setupById(setupId), [setupId]);
   const [refGrids, setRefGrids] = useState<RefGrid[]>([]);
-  useEffect(() => { let on = true; setRefGrids([]); if (setupId) void loadGrids(setupId).then((g) => on && setRefGrids(g)); return () => { on = false; }; }, [setupId]);
+  useEffect(() => { let on = true; setRefGrids([]); if (setupId) void seedGrids().then(() => loadGrids(setupId)).then((g) => on && setRefGrids(g)); return () => { on = false; }; }, [setupId]);
   // the lane's real-world fit: every cone the coach tapped, perspective included
   // A lane from the old two-tap tools (fewer than 5 cones) breaks the rules for every clip: no times or distances from it.
   const legacyLane = !!calib && (!calib.marks || calib.marks.length < 5);

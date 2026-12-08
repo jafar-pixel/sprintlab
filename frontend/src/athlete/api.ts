@@ -279,3 +279,43 @@ export async function loadGrids(setupId: string): Promise<RefGrid[]> {
   const { data, error } = await sb.from('proven_test_grids').select('id, title, description, image_webp, width, height').eq('setup_id', setupId).order('sort');
   return error || !data ? [] : (data as RefGrid[]);
 }
+
+/** The field grid images that ship with the app (public/grids), one or more per Test Setup. */
+export const GRID_SEED: { id: string; setup_id: string; title: string; description: string; file: string; width: number; height: number; sort: number }[] = [
+  { id: 'yd40_4cam', setup_id: 'yd40', title: '40 yd · four cameras, 10 yd each', description: 'Tripods on the 5, 15, 25 and 35 yd lines; a cone every yard, tall every 5.', file: 'four_cameras_40yd.webp', width: 1600, height: 983, sort: 0 },
+  { id: 'yd40_field_lane', setup_id: 'yd40', title: 'Field lane 0–10 yd · 11 cones', description: 'Camera 1 on the 5 yd line; the measured lane through 11 cones.', file: 'lane_overlay.webp', width: 1440, height: 1080, sort: 1 },
+  { id: 'accel30yd_3cam', setup_id: 'accel30yd', title: 'Acceleration 0–30 yd · three cameras', description: 'Tripods level with 5, 15 and 25 yd.', file: 'three_cameras_30yd.webp', width: 1600, height: 783, sort: 0 },
+  { id: 'accel30yd_track', setup_id: 'accel30yd', title: 'Track step grid 0–10 yd', description: '11 cones a yard apart, half-yard ticks.', file: 'step_grid_10yd.webp', width: 1600, height: 250, sort: 1 },
+  { id: 'accel30m_3cam', setup_id: 'accel30m', title: 'Acceleration 0–30 m · three cameras', description: 'Tripods level with 5, 15 and 25 m, about 10% farther back than the yard setup.', file: 'three_cameras_30m.webp', width: 1600, height: 683, sort: 0 },
+  { id: 'accel30m_layout', setup_id: 'accel30m', title: '30 m layout from above', description: 'A cone every metre, tall every 5; three 10 m camera sections.', file: 'grid_30m.webp', width: 1600, height: 720, sort: 1 },
+  { id: 'accelDecel_2cam', setup_id: 'accelDecel', title: 'Accel to decel 0–15 yd · two cameras', description: 'Camera 1 on the 5 yd line (0–10), Camera 2 on the 10 yd line (5–15).', file: 'accel_decel_15yd.webp', width: 1600, height: 600, sort: 0 },
+  { id: 'fly30_3cam', setup_id: 'fly30', title: '30 m fly · 20 m run-in, three cameras', description: 'Tripods level with 25, 35 and 45 m from the run-in start.', file: 'fly_30m.webp', width: 1600, height: 983, sort: 0 },
+  { id: 'cod5105_1cam', setup_id: 'cod5105', title: '5-10-5 · one camera', description: 'Camera on the 5 yd line; turn lines at 0 and 10.', file: 'grid_5105.webp', width: 1600, height: 483, sort: 0 },
+  { id: 'broad_1cam', setup_id: 'broad', title: 'Broad jump 0–12 ft', description: 'Takeoff line at the 3 yd cone of the 10 yd lane.', file: 'broad_jump_grid.webp', width: 1600, height: 649, sort: 0 },
+  { id: 'contBroad_2cam', setup_id: 'contBroad', title: 'Continuous broad jump 0–20 yd · two cameras', description: 'Tripods on the 5 and 15 yd lines.', file: 'continuous_broad_20yd.webp', width: 1600, height: 566, sort: 0 },
+  { id: 'walk10_1cam', setup_id: 'walk10', title: 'Body Check 10 m walk / jog', description: 'Camera level with the 5 m mark; start 2 m before 0, finish 2 m past 10.', file: 'bodycheck_walk_10m.webp', width: 1600, height: 291, sort: 0 },
+];
+
+let seeding: Promise<number> | null = null;
+/** Put any field grid that is not in the database yet into proven_test_grids (staff accounts only; others are refused by the database). */
+export function seedGrids(): Promise<number> {
+  seeding ??= (async () => {
+    const { data, error } = await sb.from('proven_test_grids').select('id');
+    if (error) return 0;
+    const have = new Set((data ?? []).map((r: { id: string }) => r.id));
+    let n = 0;
+    for (const g of GRID_SEED) {
+      if (have.has(g.id)) continue;
+      const res = await fetch(new URL(`../grids/${g.file}`, location.href).href).catch(() => null);
+      if (!res?.ok) continue;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const { file: _f, ...row } = g;
+      const { error: e2 } = await sb.from('proven_test_grids').insert({ ...row, image_webp: btoa(bin) } as never);
+      if (!e2) n++;
+    }
+    return n;
+  })();
+  return seeding;
+}
