@@ -259,18 +259,28 @@ export function drawCoM(ctx: CanvasRenderingContext2D, tr: PoseTrack, t: number,
 }
 
 /** Start (green) and finish (red) lines for sprint timing. */
-export function drawGates(ctx: CanvasRenderingContext2D, tm: Timing, W: number, H: number, res: TimingResult | null) {
+export function drawGates(ctx: CanvasRenderingContext2D, tm: Timing, W: number, H: number, res: TimingResult | null, groundY: number | null = null) {
+  // No lines through the picture: each gate is a marker on the ground (on the lane when it is set),
+  // joined by one horizontal line — the same line the athlete runs along.
   const fs = Math.max(11, Math.min(W, H * 1.6) / 60);
+  const y = (groundY ?? 0.92) * H;
   ctx.save();
-  const line = (x: number, col: string, label: string) => {
-    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
-    ctx.beginPath(); ctx.moveTo(x * W, 0); ctx.lineTo(x * W, H); ctx.stroke(); ctx.setLineDash([]);
+  const mark = (x: number, col: string, label: string) => {
+    const px = x * W;
+    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px - fs * 0.6, y - fs * 1.1); ctx.lineTo(px + fs * 0.6, y - fs * 1.1); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.font = `800 ${fs}px Inter, sans-serif`;
     const w = ctx.measureText(label).width + fs;
-    ctx.fillStyle = 'rgba(5,8,14,0.85)'; ctx.fillRect(x * W - w / 2, 6, w, fs * 1.6);
-    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(label, x * W, 6 + fs * 1.15); ctx.textAlign = 'start';
+    const ty = y - fs * 2.6;
+    ctx.fillStyle = 'rgba(5,8,14,0.85)'; ctx.fillRect(px - w / 2, ty - fs * 0.8, w, fs * 1.6);
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(label, px, ty + fs * 0.35); ctx.textAlign = 'start';
   };
-  if (tm.mode === 'flying' && tm.startX != null) line(tm.startX, '#34C759', res?.start != null ? `START ${res.start.toFixed(2)} s` : 'START');
-  if (tm.finishX != null) line(tm.finishX, '#FF3B30', res?.finish != null ? `FINISH ${res.finish.toFixed(2)} s` : 'FINISH');
+  const xs = [tm.mode === 'flying' ? tm.startX : null, tm.finishX].filter((x): x is number => x != null);
+  if (xs.length === 2) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(xs[0] * W, y); ctx.lineTo(xs[1] * W, y); ctx.stroke();
+  }
+  if (tm.mode === 'flying' && tm.startX != null) mark(tm.startX, '#34C759', res?.start != null ? `START ${res.start.toFixed(2)} s` : 'START');
+  if (tm.finishX != null) mark(tm.finishX, '#FF3B30', res?.finish != null ? `FINISH ${res.finish.toFixed(2)} s` : 'FINISH');
   ctx.restore();
 }

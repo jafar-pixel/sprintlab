@@ -55,9 +55,11 @@ describe('step count and stride', () => {
     const s = strideOf(tr, stepsOf(tr), sc);
     expect(s.count).toBeGreaterThanOrEqual(6);
     expect(s.left).toBeGreaterThan(0); expect(s.right).toBeGreaterThan(0);
-    // hips move 200 px/s = 2 m/s → step × rate should land near that
-    expect(s.speedMs!).toBeGreaterThan(1.4); expect(s.speedMs!).toBeLessThan(2.6);
-    expect(s.strideM!).toBeGreaterThan(s.stepM! * 1.5);
+    // this stick runner's feet never stand still on the ground, so steps and rate are timed but no length is
+    // invented (real planted-foot lengths are tested in steps.test.ts)
+    expect(s.stepRateHz).not.toBeNull();
+    expect(s.stepM).toBeNull();
+    expect(s.measured).toBe(0);
   });
   it('falls back to athlete height when there is no calibration', () => {
     expect(scaleFrom(tr, null, 1.8)?.source).toBe('height');

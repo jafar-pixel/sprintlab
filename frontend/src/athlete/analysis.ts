@@ -5,8 +5,9 @@
 
 import { anglesOf, footStrikes } from './pose';
 import type { PoseTrack } from './pose';
+import { cleanTrack, plantedSteps } from './steps';
 
-export interface Step { t: number; side: 'L' | 'R'; contactMs: number | null; footAheadPct: number | null; kneeAtStrike: number | null; x: number | null; y: number | null; manual?: boolean }
+export interface Step { t: number; side: 'L' | 'R'; contactMs: number | null; footAheadPct: number | null; kneeAtStrike: number | null; x: number | null; y: number | null; manual?: boolean; issue?: string | null }
 export interface Finding {
   key: string;                 // PROVEN fault key
   name: string;
@@ -99,7 +100,29 @@ export function cameraFollows(tr: PoseTrack, steps: Step[]): boolean {
 }
 
 /** Per-step events: which foot, ground contact time, foot placement ahead of the hip, knee bend at touchdown. */
-export function stepsOf(tr: PoseTrack): Step[] {
+export function stepsOf(raw: PoseTrack): Step[] {
+  const tr = cleanTrack(raw).tr;
+  // Planted feet first: a foot that stands still on the ground after travelling (static camera).
+  const planted = plantedSteps(tr);
+  if (planted.length >= 2) {
+    const H = bodyH(tr), dir = travelDirection(tr);
+    return planted.map((p) => {
+      const k = tr.frames[p.i]?.k;
+      const hip = p.side === 'L' ? 23 : 24, knee = p.side === 'L' ? 25 : 26, ank = p.side === 'L' ? 27 : 28;
+      let footAheadPct: number | null = null, kneeAtStrike: number | null = null;
+      if (k) {
+        const hp = K(k, hip), an = K(k, ank), kn = K(k, knee);
+        if (dir && Number.isFinite(H) && hp.v > 0.4 && an.v > 0.4 && !p.issue) footAheadPct = r1((100 * dir * (an.x - hp.x)) / H);
+        if (hp.v > 0.4 && kn.v > 0.4 && an.v > 0.4) {
+          const v1 = [(hp.x - kn.x) * tr.w, (hp.y - kn.y) * tr.h], v2 = [(an.x - kn.x) * tr.w, (an.y - kn.y) * tr.h];
+          const c = (v1[0] * v2[0] + v1[1] * v2[1]) / (Math.hypot(...v1) * Math.hypot(...v2));
+          kneeAtStrike = Math.round(180 - (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI);
+        }
+      }
+      return { t: p.t, side: p.side, contactMs: p.contactMs, footAheadPct, kneeAtStrike, x: p.x, y: p.y, issue: p.issue };
+    });
+  }
+  // No planted feet (camera follows the runner, the ground moves in the picture): timing from the legs scissoring.
   const sep = separationStrikes(tr);
   const strikes: { t: number; side: 'L' | 'R' | null }[] = sep.length >= 2 ? sep : footStrikes(tr).map((t) => ({ t, side: null }));
   const H = bodyH(tr);
@@ -133,7 +156,8 @@ export function stepsOf(tr: PoseTrack): Step[] {
       kneeAtStrike = Math.round(180 - (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI);
     }
     const fp = footAt(k, side);
-    out.push({ t, side, contactMs, footAheadPct, kneeAtStrike, x: fp?.x ?? null, y: fp?.y ?? null });
+    // No foot was ever still on the ground in the picture: the ground moved (camera following) — timing only.
+    out.push({ t, side, contactMs, footAheadPct, kneeAtStrike, x: fp?.x ?? null, y: fp?.y ?? null, issue: 'no foot stands still in the picture (camera moving?) — timing only' });
   }
   return out;
 }
@@ -248,11 +272,12 @@ export function scaleFrom(tr: PoseTrack, cal: { pts: [[number, number], [number,
   return null;
 }
 
-export interface StrideRow { i: number; t: number; side: 'L' | 'R'; stepM: number | null; strideM: number | null; stepS: number | null; manual?: boolean }
+export interface StrideRow { i: number; t: number; side: 'L' | 'R'; stepM: number | null; strideM: number | null; stepS: number | null; manual?: boolean; why?: string | null }
 export interface StrideSummary {
   rows: StrideRow[]; count: number; left: number; right: number;
   stepM: number | null; strideM: number | null; strideL: number | null; strideR: number | null;
   stepRateHz: number | null; speedMs: number | null; scale: Scale | null;
+  measured: number; // step lengths that could be measured
 }
 
 const avg = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -261,15 +286,22 @@ const r2 = (x: number | null) => (x == null ? null : Math.round(x * 100) / 100);
 /** Step length (foot to next foot), stride length (same foot to same foot), step rate and speed. */
 export function strideOf(tr: PoseTrack, steps: Step[], scale: Scale | null): StrideSummary {
   const dist = (a: Step, b: Step) => (scale && a.x != null && b.x != null ? Math.abs(b.x - a.x) * tr.w * scale.mPerPx : null);
+  const inLimits = (x: number | null, [lo, hi]: readonly [number, number]) => (x != null && x >= lo && x <= hi ? x : null);
   const rows: StrideRow[] = steps.map((s, i) => {
     const prev = steps[i - 1];
-    let same: Step | undefined;
-    for (let j = i - 1; j >= 0; j--) if (steps[j].side === s.side) { same = steps[j]; break; }
+    let same: Step | undefined, j0 = -1;
+    for (let j = i - 1; j >= 0; j--) if (steps[j].side === s.side) { same = steps[j]; j0 = j; break; }
+    // a distance counts only when every step in it can be measured (side-on, no missed step)
+    const okStep = !!prev && !s.issue && s.t - prev.t <= 0.8;
+    const okStride = !!same && j0 >= 0 && steps.slice(j0 + 1, i + 1).every((x) => !x.issue) && s.t - same.t <= 1.4;
+    const stepM = okStep ? inLimits(r2(dist(prev!, s)), [0.3, 3.0]) : null;
+    const strideM = okStride ? inLimits(r2(dist(same!, s)), [0.6, 5.5]) : null;
+    const why = !prev ? null : s.issue ?? (s.t - prev.t > 0.8 ? 'gap before this step' : stepM == null && scale && okStep ? 'outside human limits — check the marks' : null);
     return {
       i: i + 1, t: s.t, side: s.side, manual: s.manual,
-      stepM: prev ? r2(dist(prev, s)) : null,
-      strideM: same ? r2(dist(same, s)) : null,
-      stepS: prev ? r2(s.t - prev.t) : null,
+      stepM, strideM,
+      stepS: prev && s.t - prev.t <= 0.8 ? r2(s.t - prev.t) : null,
+      why,
     };
   });
   const gaps = rows.map((r) => r.stepS).filter((x): x is number => x != null && x > 0);
@@ -282,5 +314,6 @@ export function strideOf(tr: PoseTrack, steps: Step[], scale: Scale | null): Str
     strideL: r2(avg(rows.filter((r) => r.side === 'L').map((r) => r.strideM))),
     strideR: r2(avg(rows.filter((r) => r.side === 'R').map((r) => r.strideM))),
     stepRateHz, speedMs: stepM != null && stepRateHz != null ? r2(stepM * stepRateHz) : null, scale,
+    measured: rows.filter((r) => r.stepM != null).length,
   };
 }

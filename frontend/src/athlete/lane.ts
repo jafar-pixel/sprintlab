@@ -55,7 +55,7 @@ export function laneChecks(tr: PoseTrack, lane: Lane, tilt: number, heightM: num
   if (hips.length > 10) {
     const xs = hips.map((h) => h.x), ys = hips.map((h) => h.y);
     const dx = Math.max(...xs) - Math.min(...xs), dy = (Math.max(...ys) - Math.min(...ys)) * (tr.h / tr.w);
-    if (dy > dx * 0.8) out.push({ level: 'error', message: 'The athlete runs toward or away from the camera. Film side-on, with the run going straight across the frame.' });
+    if (dy > dx * 0.8) out.push({ level: 'warn', message: 'Part of the clip runs toward or away from the camera. Steps there are counted and timed, but their lengths can’t be measured — only side-on steps are.' });
   }
 
   // Scale vs the athlete: standing height in pixels × scale should be a human height.

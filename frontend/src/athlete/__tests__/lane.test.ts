@@ -35,7 +35,7 @@ describe('the lane: two marks, a level line, real foot positions', () => {
     const { lane, tilt } = levelLane([0.1, 0.7], [0.9, 0.7], 9.144);
     expect(laneChecks(clip(0.1, 0.9, false, 270), lane, tilt, 1.75).filter((c) => c.level === 'error')).toEqual([]);
   });
-  it('an athlete running toward the camera is refused', () => {
+  it('an athlete running toward the camera is flagged', () => {
     const { lane, tilt } = levelLane([0.4, 0.7], [0.6, 0.7], 9.144);
     expect(laneChecks(clip(0, 0, true), lane, tilt, null).map((c) => c.message).join(' ')).toMatch(/toward or away/);
   });

@@ -83,6 +83,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [calibrating, setCalibrating] = useState(false);
   /** Line just drawn for calibration, waiting for its real length. */
   const [calLine, setCalLine] = useState<Shape | null>(null);
+  const [oldCalib, setOldCalib] = useState(false);
   const [calMeters, setCalMeters] = useState('');
   // ✨ AI auto-calibrate · 🧍 stand-on-line · 🔶 virtual cones
   const [aiCands, setAiCands] = useState<CalCandidate[] | null>(null);
@@ -91,7 +92,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [stand, setStand] = useState<{ step: 'start' | 'finish'; start?: CalPt } | null>(null);
   const [standMarks, setStandMarks] = useState<{ start: CalPt; finish: CalPt } | null>(null);
-  const [showCones, setShowCones] = useState(false);
+  const [showCones] = useState(false); // the lane replaced the virtual cones
   const [coneStep, setConeStep] = useState(5);
   const [coneX, setConeX] = useState<number | null>(null);
   const coneDrag = useRef(false);
@@ -179,7 +180,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     const c = notes.find((n) => n.title === '__calibration');
     const line = c?.shapes?.[0];
     // Only a saved calibration replaces the one on screen (a failed save keeps the line the coach just drew).
-    if (c) setCalib(line && line.pts.length >= 2 && Number(c.body) > 0 ? { pts: [line.pts[0], line.pts[line.pts.length - 1]], meters: Number(c.body) } : null);
+    if (c) {
+      const a = line?.pts?.[0], b = line?.pts?.[line.pts.length - 1];
+      // Only a lane counts: two ground marks, side by side and level. An old vertical or diagonal
+      // calibration (from the earlier tools) is set aside, not used to measure.
+      const isLane = !!a && !!b && Math.abs(b[0] - a[0]) >= 0.15 && Math.abs(b[1] - a[1]) <= 0.02;
+      setOldCalib(!!a && !!b && Number(c.body) > 0 && !isLane);
+      setCalib(isLane && Number(c.body) > 0 ? { pts: [a!, b!], meters: Number(c.body) } : null);
+    }
     const st = notes.find((n) => n.title === '__steps');
     try { setStepEdits(st?.body ? JSON.parse(st.body) : { added: [], removed: [] }); } catch { setStepEdits({ added: [], removed: [] }); }
   }, [notes]);
@@ -439,7 +447,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           const k = poseAt(p.track, v.currentTime); if (k) drawTag(ctx, k, W, H, L.names.get(p.no) ?? `#${p.no}`, p.color, p.no === L.focusNo);
         }
         if (track && L.showCoM) drawCoM(ctx, track, v.currentTime, W, H);
-        if (L.timing.finishX != null || L.timing.startX != null) drawGates(ctx, L.timing, W, H, L.timingRes);
+        if (L.timing.finishX != null || L.timing.startX != null) drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null);
         const cc = C.current, b = bRef.current;
         if (cc.cmp && b && b.readyState >= 1) {
           if (cc.locked) {
@@ -653,6 +661,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     const { lane, tilt } = levelLane(laneTaps.start, laneTaps.finish, meters);
     setLaneTilt(tilt);
     commitCalib([lane.start, lane.finish], meters);
+    setOldCalib(false);
     saveTiming({ ...timing, startX: +lane.start[0].toFixed(4), finishX: +lane.finish[0].toFixed(4), meters });
     setLaneStep(null);
   };
@@ -823,8 +832,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
           <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
           <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>🎯 Pick athlete</ToolBtn>
-          <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? '📏 Reset the lane' : '📏 Set the lane'}</ToolBtn>
-          {calib && <ToolBtn on={showCones} onClick={() => setShowCones((x) => !x)}>🔶 Cones</ToolBtn>}
+          <ToolBtn on={!!laneStep} onClick={startLane}>📏 Lane</ToolBtn>
           <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
           {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
             <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
@@ -1261,7 +1269,18 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                     <Label>Steps & stride</Label>
                     <label className="ml-auto flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={showSteps} onChange={(e) => setShowSteps(e.target.checked)} className="accent-[#2D7BFF]" /> on video</label>
                   </div>
-                  {laneIssue && <div className="rounded-lg border border-red-500/60 bg-red-950/40 px-3 py-2 text-[12px] text-red-200">⚠ {laneIssue} Distances and speed are hidden until it’s fixed.</div>}
+                  {oldCalib && !calib && <div className="rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 text-[12px] text-amber-200">This clip had an old calibration (not a level lane), so it isn’t used. Tap 📏 Set the lane: start mark, finish mark, distance.</div>}
+                  {laneIssue && <div className="rounded-lg border border-red-500/60 bg-red-950/40 px-3 py-2 text-[12px] text-red-200">⚠ {laneIssue}</div>}
+                  {!laneIssue && calib && stride.count > 1 && (
+                    <div className="text-[11px] text-zinc-300">
+                      Step lengths measured: <b>{stride.measured}</b> of {stride.count - 1}.
+                      {(() => {
+                        const why = new Map<string, number>();
+                        stride.rows.forEach((r) => { if (r.stepM == null && r.why) why.set(r.why, (why.get(r.why) ?? 0) + 1); });
+                        return [...why].map(([w, n]) => <div key={w} className="text-amber-300">{n} not measured: {w}.</div>);
+                      })()}
+                    </div>
+                  )}
                   {laneWarn.map((w, i) => <div key={i} className="text-[11px] text-amber-300">⚠ {w}</div>)}
                   <div className="grid grid-cols-3 gap-2">
                     <Big label="Steps" value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
@@ -1274,7 +1293,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   {calib && !laneIssue && steps.length > 0 && (
                     <div className="text-[11px] text-zinc-300">
                       <span className="text-[#8A9AB5]">Foot contacts from the start: </span>
-                      {steps.filter((st) => st.x != null).map((st) => `${st.side} ${onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }).toFixed(2)}`).join(' · ')} m
+                      {steps.filter((st) => st.x != null && !st.issue).map((st) => `${st.side} ${onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }).toFixed(2)}`).join(' · ')} m
                     </div>
                   )}
                   <div className="flex flex-wrap gap-1.5">
@@ -1305,7 +1324,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                             <td className="text-left px-3 py-1.5 font-bold">{i + 1}{s.manual ? <span className="text-[9px] text-[#8A9AB5]"> ✎</span> : null}</td>
                             <td className="font-mono text-[#FF9A4A]">{fmtT(s.t)}</td>
                             <td className={s.side === 'L' ? 'text-orange-400' : 'text-sky-400'}>{s.side}</td>
-                            <td>{row?.stepM != null ? `${row.stepM} m` : '—'}</td>
+                            <td title={row?.why ?? ''}>{row?.stepM != null ? `${row.stepM} m` : row?.why ? <span className="text-amber-300">—*</span> : '—'}</td>
                             <td>{row?.strideM != null ? `${row.strideM} m` : '—'}</td>
                             <td>{s.contactMs != null ? `${s.contactMs} ms` : '—'}</td>
                             <td>{s.footAheadPct != null ? `${s.footAheadPct}%` : '—'}</td>
