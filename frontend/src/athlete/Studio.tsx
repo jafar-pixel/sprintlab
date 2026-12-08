@@ -13,6 +13,7 @@ import { ModeSwitch } from './ModeSwitch';
 
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
+import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
 import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, drawStyled, speedSeries, timingOf } from './labtools';
@@ -72,7 +73,22 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [newAth, setNewAth] = useState<{ first: string; last: string } | null>(null);
   useEffect(() => { void heightFor(athleteId).then(setHeightM); }, [athleteId]);
   const m = useMemo(() => (track ? measure(track, heightM) : null), [track, heightM]);
-  const ca = useMemo(() => (track && m ? analyzeClip(track, m) : null), [track, m]);
+  // Everything measured on the ground: the pose with the camera's pan taken out (a still camera changes nothing).
+  const gtrack = useMemo(() => (track ? groundTrack(track) : null), [track]);
+  const ca = useMemo(() => (gtrack && m ? analyzeClip(gtrack, m) : null), [gtrack, m]);
+  // Follow the camera once per clip: how far the background slides each frame (people masked out).
+  const [camP, setCamP] = useState<number | null>(null);
+  useEffect(() => {
+    if (!track || !url || track.camera?.x || camP != null) return;
+    let live3 = true;
+    setCamP(0);
+    void trackCamera(url, track, (p) => live3 && setCamP(p))
+      .then((c) => { if (live3) setTrack((cur) => (cur && !cur.camera?.x ? { ...cur, camera: c } : cur)); })
+      .catch(() => undefined)
+      .finally(() => live3 && setCamP(null));
+    return () => { live3 = false; setCamP(null); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [track, url]);
   // steps & stride: auto touchdowns + coach edits, scaled by a calibration line or the athlete's height
   const [calib, setCalib] = useState<{ pts: [[number, number], [number, number]]; meters: number } | null>(null);
   type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
@@ -100,14 +116,15 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [calOpen, setCalOpen] = useState(false);
   const [heightText, setHeightText] = useState('');
   const [aiPrev, setAiPrev] = useState<typeof calib>(null);
-  const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(track, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
+  const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(gtrack!, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
   // a panning / following camera: footprints only at their moment, and no step lengths (the ground moves in the picture)
-  const follows = useMemo(() => (track ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
+  // with the camera path known the pan is taken out, so the ground stays put and lengths can be measured
+  const follows = useMemo(() => (track && !track.camera?.x ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
   const [laneTilt, setLaneTilt] = useState(0); // how far the finish tap was off level (camera not side-on)
-  const scale = useMemo(() => (track ? scaleFrom(track, calib, heightM) : null), [track, calib, heightM]);
-  const stride = useMemo(() => (track ? strideOf(track, steps, follows ? null : scale) : null), [track, steps, scale, follows]);
+  const scale = useMemo(() => (gtrack ? scaleFrom(gtrack, calib, heightM) : null), [gtrack, calib, heightM]);
+  const stride = useMemo(() => (gtrack ? strideOf(gtrack, steps, follows ? null : scale) : null), [gtrack, steps, scale, follows]);
   // Checks before any distance is shown: a usable lane, and results a human can produce.
-  const laneCk = useMemo(() => (track && calib ? laneChecks(track, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [track, calib, laneTilt, heightM]);
+  const laneCk = useMemo(() => (gtrack && calib ? laneChecks(gtrack, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [gtrack, calib, laneTilt, heightM]);
   const laneIssue = laneCk.find((c) => c.level === 'error')?.message ?? (stride ? implausible(stride) : null);
   const laneWarn = laneCk.filter((c) => c.level === 'warn').map((c) => c.message);
   const allNumbers = useMemo(() => {
@@ -350,7 +367,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); return null; }
   };
 
-  const timingRes = useMemo(() => (track && (timing.finishX != null) ? timingOf(track, timing) : null), [track, timing]);
+  const timingRes = useMemo(() => (gtrack && (timing.finishX != null) ? timingOf(gtrack, timing) : null), [gtrack, timing]);
   const speeds = useMemo(() => (track ? speedSeries(track, follows ? null : scale?.mPerPx ?? null) : []), [track, scale, follows]);
   useEffect(() => {
     const n = notes.find((x) => x.title === '__timing');
@@ -447,7 +464,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           const k = poseAt(p.track, v.currentTime); if (k) drawTag(ctx, k, W, H, L.names.get(p.no) ?? `#${p.no}`, p.color, p.no === L.focusNo);
         }
         if (track && L.showCoM) drawCoM(ctx, track, v.currentTime, W, H);
-        if (L.timing.finishX != null || L.timing.startX != null) drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null);
+        const sh = track ? shiftAt(track, v.currentTime) : { x: 0, y: 0 };
+        if (L.timing.finishX != null || L.timing.startX != null) { ctx.save(); ctx.translate(sh.x * W, sh.y * H); drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null); ctx.restore(); }
         const cc = C.current, b = bRef.current;
         if (cc.cmp && b && b.readyState >= 1) {
           if (cc.locked) {
@@ -472,8 +490,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           if (n.kind === 'drawing' && n.shapes && n.t_start != null && v.currentTime >= Number(n.t_start) - 0.02 && v.currentTime <= Number(n.t_start) + 0.6) n.shapes.forEach((s) => drawShape(ctx, s, W, H));
         }
         shapes.forEach((s) => drawShape(ctx, s, W, H));
+        // the lane and footprints are on the ground: drawn where that ground is in the picture now
+        ctx.save(); ctx.translate(sh.x * W, sh.y * H);
         if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime, S.current.follows);
         else if (S.current.calib) drawSteps(ctx, W, H, [], null, S.current.calib, v.currentTime);
+        ctx.restore();
         if (S.current.calLine) drawShape(ctx, S.current.calLine, W, H);
         { const sz = Math.max(14, Math.min(W, H * 1.6) / 40); S.current.cones.forEach((c, i) => drawCone(ctx, c.x * W, c.y * H, i === 0 || c.yd === 0 ? `▶ ${c.label}` : c.label, sz, c.yd === 0)); }
         if (live.current) drawShape(ctx, live.current, W, H);
@@ -525,24 +546,27 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       const p0 = norm(e); const c0 = cones.find((c) => c.yd === 0);
       if (c0 && Math.abs(c0.x - p0[0]) < 0.03 && Math.abs(c0.y - p0[1]) < 0.12) { coneDrag.current = true; e.currentTarget.setPointerCapture(e.pointerId); return; }
     }
+    if ((laneStep === 'start' || laneStep === 'finish') && camP != null) return; // wait until the camera is followed
     if (laneStep === 'start' || laneStep === 'finish') {
-      const p0 = norm(e);
+      // a mark is a spot on the GROUND: tap it on any frame, it stays on the track when the camera pans
+      const p0 = track ? toGround(track, vRef.current?.currentTime ?? t, norm(e)) : norm(e);
       if (laneStep === 'start') { setLaneTaps({ start: p0 }); setLaneStep('finish'); }
       else { setLaneTaps((l) => ({ ...l, finish: p0 })); setLaneStep('distance'); }
       return;
     }
-    if (placing) { const p0 = norm(e); saveTiming({ ...timing, [placing === 'start' ? 'startX' : 'finishX']: +p0[0].toFixed(4) }); setPlacing(null); return; }
+    if (placing) { const p0 = track ? toGround(track, vRef.current?.currentTime ?? t, norm(e)) : norm(e); saveTiming({ ...timing, [placing === 'start' ? 'startX' : 'finishX']: +p0[0].toFixed(4) }); setPlacing(null); return; }
     if (tool === 'none' && !calibrating && !counting && zoom.s > 1) { panRef.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); return; }
     if ((tool === 'none' && !calibrating && !counting) || replaying) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (playing) pause();
     const p = norm(e);
     if (counting) {
+      const pg = track ? toGround(track, vRef.current?.currentTime ?? t, p) : p;
       const tt = +(vRef.current?.currentTime ?? t).toFixed(3);
       // click on an existing footprint (same frame area) to remove it
-      const hit = steps.find((st) => st.x != null && st.y != null && Math.abs(st.t - tt) < 0.05 && Math.hypot(st.x - p[0], (st.y - p[1]) * (1 / aspect)) < 0.04);
+      const hit = steps.find((st) => st.x != null && st.y != null && Math.abs(st.t - tt) < 0.05 && Math.hypot(st.x - pg[0], (st.y - pg[1]) * (1 / aspect)) < 0.04);
       if (hit) { removeStep(hit); return; }
-      void saveSteps({ ...stepEdits, added: [...stepEdits.added.filter((a) => Math.abs(a.t - tt) > 0.02), { t: tt, side: nextSide, x: +p[0].toFixed(4), y: +p[1].toFixed(4) }] });
+      void saveSteps({ ...stepEdits, added: [...stepEdits.added.filter((a) => Math.abs(a.t - tt) > 0.02), { t: tt, side: nextSide, x: +pg[0].toFixed(4), y: +pg[1].toFixed(4) }] });
       setNextSide((x) => (x === 'L' ? 'R' : 'L'));
       return;
     }
@@ -939,8 +963,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                 📏 Set the lane · {laneStep === 'start' ? '1 of 3' : laneStep === 'finish' ? '2 of 3' : '3 of 3'}
                 <button type="button" className="ml-auto text-zinc-400 text-[12px]" onClick={() => setLaneStep(null)}>Cancel</button>
               </div>
+              {camP != null && (laneStep === 'start' || laneStep === 'finish') && <div className="text-amber-300">Following the camera… {Math.round(camP * 100)}% — tap the marks when this finishes.</div>}
               {laneStep === 'start' && <div>Tap the <b className="text-emerald-300">START</b> mark on the ground (cone or line) where the athlete starts.</div>}
-              {laneStep === 'finish' && <div>Tap the <b className="text-red-300">FINISH</b> mark on the ground. The line between them is made level.</div>}
+              {laneStep === 'finish' && <div>Tap the <b className="text-red-300">FINISH</b> mark on the ground — scrub to any frame where you can see it; the marks stay on the track when the camera pans. The line between them is made level.</div>}
               {laneStep === 'distance' && (
                 <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); saveLane(); }}>
                   <span>Real distance from start to finish:</span>
@@ -1030,15 +1055,20 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               <span className="hidden sm:inline text-[10px] text-[#8A9AB5]">10 yd = 9.14 m</span>
             </form>
           )}
-          {laneStep && laneTaps.start && (
-            <div className="absolute inset-0 pointer-events-none z-[4]">
-              <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-emerald-400 border-2 border-white" style={{ left: `${laneTaps.start[0] * 100}%`, top: `${laneTaps.start[1] * 100}%` }} />
-              {laneTaps.finish && <>
-                <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-red-400 border-2 border-white" style={{ left: `${laneTaps.finish[0] * 100}%`, top: `${laneTaps.start[1] * 100}%` }} />
-                <div className="absolute h-0.5 bg-[#00E5FF]" style={{ left: `${Math.min(laneTaps.start[0], laneTaps.finish[0]) * 100}%`, width: `${Math.abs(laneTaps.finish[0] - laneTaps.start[0]) * 100}%`, top: `${laneTaps.start[1] * 100}%` }} />
-              </>}
-            </div>
-          )}
+          {laneStep && laneTaps.start && (() => {
+            const now = track ? (tt: [number, number]) => toScreen(track, t, tt) : (tt: [number, number]) => tt;
+            const a = now(laneTaps.start), b = laneTaps.finish ? now([laneTaps.finish[0], laneTaps.start[1]]) : null;
+            return (
+              <div className="absolute inset-0 pointer-events-none z-[4] overflow-hidden">
+                <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-emerald-400 border-2 border-white" style={{ left: `${a[0] * 100}%`, top: `${a[1] * 100}%` }} />
+                {b && <>
+                  <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-red-400 border-2 border-white" style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%` }} />
+                  <div className="absolute h-0.5 bg-[#00E5FF]" style={{ left: `${Math.min(a[0], b[0]) * 100}%`, width: `${Math.abs(b[0] - a[0]) * 100}%`, top: `${a[1] * 100}%` }} />
+                </>}
+              </div>
+            );
+          })()}
+          {camP != null && <div className="absolute bottom-2 right-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-amber-400 text-[11px] font-bold text-amber-200">🎥 Following the camera… {Math.round(camP * 100)}%</div>}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
@@ -1544,7 +1574,7 @@ function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: S
   }
   // A footprint is where the foot landed in the picture at that moment. With a following camera that holds for an instant;
   // in any clip, once the camera pans or the athlete has run on, an old footprint marks the wrong spot — so only nearby steps show.
-  const pts = steps.filter((s) => s.x != null && s.y != null && Math.abs(s.t - now) < (follows ? 0.35 : 2));
+  const pts = steps.filter((s) => s.x != null && s.y != null && (follows ? Math.abs(s.t - now) < 0.35 : s.t <= now + 2));
   pts.forEach((s, i) => {
     const x = s.x! * W, y = s.y! * H, col = s.side === 'L' ? '#FF7A00' : '#2D9BFF';
     const past = s.t <= now + 0.02, near = Math.abs(s.t - now) < 0.12;
