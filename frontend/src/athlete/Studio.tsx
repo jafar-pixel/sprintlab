@@ -13,6 +13,8 @@ import { ModeSwitch } from './ModeSwitch';
 
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
+import { fitLane, GRADE_TEXT, type Mark } from './lanecal';
+import { greyFrame, loadStations, packGrey, saveStation, shiftMarks, unpackGrey, viewMatch, type Station } from './station';
 import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
@@ -90,7 +92,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track, url]);
   // steps & stride: auto touchdowns + coach edits, scaled by a calibration line or the athlete's height
-  const [calib, setCalib] = useState<{ pts: [[number, number], [number, number]]; meters: number } | null>(null);
+  const [calib, setCalib] = useState<{ pts: [[number, number], [number, number]]; meters: number; marks?: Mark[] } | null>(null);
+  // the lane's real-world fit: every cone the coach tapped, perspective included
+  const laneFit = useMemo(() => (calib ? fitLane(calib.marks?.length ? calib.marks : [{ x: calib.pts[0][0], y: calib.pts[0][1], m: 0 }, { x: calib.pts[1][0], y: calib.pts[1][1], m: calib.meters }]) : null), [calib]);
   type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
   const [stepEdits, setStepEdits] = useState<StepEdits>({ added: [], removed: [] });
   const [counting, setCounting] = useState(false);
@@ -121,7 +125,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   // with the camera path known the pan is taken out, so the ground stays put and lengths can be measured
   const follows = useMemo(() => (track && !track.camera?.x ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
   const [laneTilt, setLaneTilt] = useState(0); // how far the finish tap was off level (camera not side-on)
-  const scale = useMemo(() => (gtrack ? scaleFrom(gtrack, calib, heightM) : null), [gtrack, calib, heightM]);
+  const scale = useMemo(() => { const sc = gtrack ? scaleFrom(gtrack, calib, heightM) : null; return sc && calib && laneFit ? { ...sc, toM: laneFit.toM } : sc; }, [gtrack, calib, heightM, laneFit]);
   const stride = useMemo(() => (gtrack ? strideOf(gtrack, steps, follows ? null : scale) : null), [gtrack, steps, scale, follows]);
   // Checks before any distance is shown: a usable lane, and results a human can produce.
   const laneCk = useMemo(() => (gtrack && calib ? laneChecks(gtrack, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [gtrack, calib, laneTilt, heightM]);
@@ -162,8 +166,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
   const [placing, setPlacing] = useState<'start' | 'finish' | null>(null);
   // The lane: one calibration. Tap START, tap FINISH, enter the distance; same marks are the timing lines.
-  const [laneStep, setLaneStep] = useState<null | 'start' | 'finish' | 'distance'>(null);
+  const [laneStep, setLaneStep] = useState<null | 'start' | 'finish' | 'distance' | 'cones'>(null);
   const [laneTaps, setLaneTaps] = useState<{ start?: [number, number]; finish?: [number, number] }>({});
+  const [laneCones, setLaneCones] = useState<Mark[]>([]);
+  const [coneTap, setConeTap] = useState<[number, number] | null>(null);
+  const [coneDist, setConeDist] = useState('');
   const [laneDist, setLaneDist] = useState(() => { const d = laneDefault(video.title || drillName(video.drill)); return { value: String(d.value), unit: d.unit }; });
   // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
   const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
@@ -202,8 +209,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       // Only a lane counts: two ground marks, side by side and level. An old vertical or diagonal
       // calibration (from the earlier tools) is set aside, not used to measure.
       const isLane = !!a && !!b && Math.abs(b[0] - a[0]) >= 0.15 && Math.abs(b[1] - a[1]) <= 0.02;
-      setOldCalib(!!a && !!b && Number(c.body) > 0 && !isLane);
-      setCalib(isLane && Number(c.body) > 0 ? { pts: [a!, b!], meters: Number(c.body) } : null);
+      let meters = Number(c.body), marks: Mark[] | undefined;
+      if (!Number.isFinite(meters)) { try { const j = JSON.parse(c.body ?? ''); meters = Number(j.meters); marks = Array.isArray(j.marks) ? j.marks : undefined; } catch { meters = 0; } }
+      setOldCalib(!!a && !!b && meters > 0 && !isLane);
+      setCalib(isLane && meters > 0 ? { pts: [a!, b!], meters, marks } : null);
+      setStationNote(null);
     }
     const st = notes.find((n) => n.title === '__steps');
     try { setStepEdits(st?.body ? JSON.parse(st.body) : { added: [], removed: [] }); } catch { setStepEdits({ added: [], removed: [] }); }
@@ -546,7 +556,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       const p0 = norm(e); const c0 = cones.find((c) => c.yd === 0);
       if (c0 && Math.abs(c0.x - p0[0]) < 0.03 && Math.abs(c0.y - p0[1]) < 0.12) { coneDrag.current = true; e.currentTarget.setPointerCapture(e.pointerId); return; }
     }
-    if ((laneStep === 'start' || laneStep === 'finish') && camP != null) return; // wait until the camera is followed
+    if ((laneStep === 'start' || laneStep === 'finish' || laneStep === 'cones') && camP != null) return;
+    if (laneStep === 'cones') { setConeTap(track ? toGround(track, vRef.current?.currentTime ?? t, norm(e)) : norm(e)); return; } // wait until the camera is followed
     if (laneStep === 'start' || laneStep === 'finish') {
       // a mark is a spot on the GROUND: tap it on any frame, it stays on the track when the camera pans
       const p0 = track ? toGround(track, vRef.current?.currentTime ?? t, norm(e)) : norm(e);
@@ -603,9 +614,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   };
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
   /** Set the calibration on screen at once and save it with the clip. */
-  const commitCalib = (pts: [[number, number], [number, number]], m2: number) => {
-    setCalib({ pts, meters: m2 });
-    void replaceHidden('__calibration', { shapes: [{ type: 'line', pts, color: '#00E5FF' }], body: String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
+  const commitCalib = (pts: [[number, number], [number, number]], m2: number, marks?: Mark[]) => {
+    setCalib({ pts, meters: m2, marks });
+    void replaceHidden('__calibration', { shapes: [{ type: 'line', pts, color: '#00E5FF' }], body: marks?.length ? JSON.stringify({ meters: m2, marks }) : String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
   };
   const saveCalib = () => {
     const m2 = Number(calMeters.replace(',', '.'));
@@ -677,17 +688,86 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     }
   };
   const startCalib = () => { setTool('none'); setCounting(false); setCalLine(null); setAiCands(null); setAiNote(null); setStand(null); setStandMarks(null); live.current = null; if (playing) pause(); setCalibrating(false); setCalOpen((o) => !o); };
-  const startLane = () => { setCalOpen(false); setCalibrating(false); setCalLine(null); setStand(null); setTool('none'); setCounting(false); live.current = null; if (playing) pause(); setLaneTaps({}); setLaneStep('start'); };
-  const saveLane = () => {
+  const startLane = () => { setLaneCones([]); setConeTap(null); setStationOffer(null); setCalOpen(false); setCalibrating(false); setCalLine(null); setStand(null); setTool('none'); setCounting(false); live.current = null; if (playing) pause(); setLaneTaps({}); setLaneStep('start'); };
+  const toMeters = (v: number) => +(laneDist.unit === 'yd' ? v * LANE_YARD : v).toFixed(3);
+  /** Step 3: the finish distance → cones list starts with START (0) and FINISH. Then the coach adds check cones. */
+  const laneToCones = () => {
     const v = Number(laneDist.value.replace(',', '.'));
     if (!laneTaps.start || !laneTaps.finish || !(v > 0)) return;
-    const meters = +(laneDist.unit === 'yd' ? v * LANE_YARD : v).toFixed(3);
+    const meters = toMeters(v);
     const { lane, tilt } = levelLane(laneTaps.start, laneTaps.finish, meters);
     setLaneTilt(tilt);
-    commitCalib([lane.start, lane.finish], meters);
-    setOldCalib(false);
-    saveTiming({ ...timing, startX: +lane.start[0].toFixed(4), finishX: +lane.finish[0].toFixed(4), meters });
+    setLaneCones([{ x: +lane.start[0].toFixed(4), y: +lane.start[1].toFixed(4), m: 0 }, { x: +lane.finish[0].toFixed(4), y: +lane.start[1].toFixed(4), m: meters }]);
+    setLaneStep('cones');
+  };
+  const laneDraftFit = useMemo(() => (laneCones.length >= 2 ? fitLane(laneCones) : null), [laneCones]);
+  const addCone = () => {
+    const v = Number(coneDist.replace(',', '.'));
+    if (!coneTap || !(v >= 0)) return;
+    setLaneCones((cs) => [...cs.filter((c) => Math.abs(c.m - toMeters(v)) > 0.01), { x: +coneTap[0].toFixed(4), y: +coneTap[1].toFixed(4), m: toMeters(v) }]);
+    setConeTap(null); setConeDist('');
+  };
+  const saveLane = async (asStation: boolean) => {
+    if (laneCones.length < 2) return;
+    const start = laneCones.find((c) => c.m === 0) ?? laneCones[0];
+    const fin = [...laneCones].sort((a, b) => b.m - a.m)[0];
+    const pts: [[number, number], [number, number]] = [[start.x, start.y], [fin.x, start.y]];
+    commitCalib(pts, fin.m, laneCones);
+    setOldCalib(false); setStationNote(null);
+    saveTiming({ ...timing, startX: start.x, finishX: fin.x, meters: fin.m });
     setLaneStep(null);
+    if (!asStation) return;
+    const v = vRef.current;
+    if (!v || !track) return;
+    const name = window.prompt('Name this station (camera setup):', `${drillName(video.drill)} · ${new Date().toLocaleDateString()}`);
+    if (!name) return;
+    // the reference picture is this frame: store the cones where they are in it
+    const tNow = v.currentTime;
+    const ref = greyFrame(v);
+    const marks = laneCones.map((c) => { const q = toScreen(track, tNow, [c.x, c.y]); return { x: +q[0].toFixed(4), y: +q[1].toFixed(4), m: c.m }; });
+    try {
+      const st = await saveStation({ name, test: video.drill ?? null, meters: fin.m, marks, w: track.w, h: track.h, fps: track.fps, ref: { w: ref.w, h: ref.h, data: packGrey(ref.g) } });
+      setStations((xs) => [st, ...xs]);
+      setStationNote(st.saved === 'cloud' ? `Station “${st.name}” saved. Clips filmed from this spot will use it automatically.` : `Station “${st.name}” saved on this device (cloud saving needs approval). Clips from this spot opened here will use it automatically.`);
+    } catch (e) { setErr(`Station not saved: ${(e as Error).message}`); }
+  };
+  // ── stations: a saved camera setup is recognised in new clips and applied ──
+  const [stations, setStations] = useState<Station[]>([]);
+  const [stationNote, setStationNote] = useState<string | null>(null);
+  const [stationOffer, setStationOffer] = useState<{ st: Station; marks: Mark[]; score: number } | null>(null);
+  useEffect(() => { void loadStations().then(setStations).catch(() => undefined); }, []);
+  const tried = useRef(false);
+  const findStation = useCallback((auto: boolean) => {
+    const v = vRef.current;
+    if (!v || v.readyState < 2 || !track) return;
+    const cur = greyFrame(v);
+    let best: { st: Station; dx: number; dy: number; score: number } | null = null;
+    for (const st of stations) {
+      if (!st.ref || st.ref.w !== cur.w || st.ref.h !== cur.h) continue;
+      const m = viewMatch(unpackGrey(st.ref.data), cur.g, cur.w, cur.h, null);
+      const bonus = st.test && st.test === video.drill ? 0.02 : 0;
+      if (!best || m.score + bonus > best.score) best = { st, ...m, score: m.score + bonus };
+    }
+    if (!best || best.score < 0.6) { if (!auto) setStationNote(stations.length ? 'No saved station matches this camera view. Set the lane for this setup and save it as a station.' : 'No stations saved yet. Set the lane and tap “Save + station”.'); return; }
+    const tNow = v.currentTime;
+    const marks = shiftMarks(best.st, best.dx, best.dy).map((p) => { const g = toGround(track, tNow, [p.x, p.y]); return { x: +g[0].toFixed(4), y: +g[1].toFixed(4), m: p.m }; });
+    const start = marks.find((c) => c.m === 0) ?? marks[0], fin = [...marks].sort((a, b) => b.m - a.m)[0];
+    setCalib({ pts: [[start.x, start.y], [fin.x, start.y]], meters: fin.m, marks });
+    setStationOffer({ st: best.st, marks, score: best.score });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stations, track, video.drill]);
+  useEffect(() => {
+    if (tried.current || calib || oldCalib || !stations.length || !track) return;
+    const v = vRef.current;
+    if (!v) return;
+    const go = () => { if (tried.current || calib) return; tried.current = true; findStation(true); };
+    if (v.readyState >= 2) go(); else v.addEventListener('loadeddata', go, { once: true });
+  }, [stations, track, calib, oldCalib, findStation]);
+  const keepStation = () => {
+    if (!stationOffer || !calib) return;
+    commitCalib(calib.pts, calib.meters, stationOffer.marks);
+    saveTiming({ ...timing, startX: calib.pts[0][0], finishX: calib.pts[1][0], meters: calib.meters });
+    setStationNote(`Using station “${stationOffer.st.name}”.`); setStationOffer(null);
   };
   const drawRuler = () => { setCalOpen(false); setAiCands(null); setStand(null); setCalLine(null); live.current = null; if (playing) pause(); setCalibrating(true); };
 
@@ -960,21 +1040,47 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           {laneStep && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] w-[min(520px,96%)] flex flex-col gap-2 px-4 py-3 rounded-xl bg-black/90 border border-[#00E5FF] text-[13px]">
               <div className="flex items-center gap-2 font-bold text-[14px]">
-                📏 Set the lane · {laneStep === 'start' ? '1 of 3' : laneStep === 'finish' ? '2 of 3' : '3 of 3'}
+                📏 Set the lane · {laneStep === 'start' ? '1 of 4' : laneStep === 'finish' ? '2 of 4' : laneStep === 'distance' ? '3 of 4' : '4 of 4 · check cones'}
                 <button type="button" className="ml-auto text-zinc-400 text-[12px]" onClick={() => setLaneStep(null)}>Cancel</button>
               </div>
               {camP != null && (laneStep === 'start' || laneStep === 'finish') && <div className="text-amber-300">Following the camera… {Math.round(camP * 100)}% — tap the marks when this finishes.</div>}
               {laneStep === 'start' && <div>Tap the <b className="text-emerald-300">START</b> mark on the ground (cone or line) where the athlete starts.</div>}
               {laneStep === 'finish' && <div>Tap the <b className="text-red-300">FINISH</b> mark on the ground — scrub to any frame where you can see it; the marks stay on the track when the camera pans. The line between them is made level.</div>}
               {laneStep === 'distance' && (
-                <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); saveLane(); }}>
+                <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); laneToCones(); }}>
                   <span>Real distance from start to finish:</span>
                   <input autoFocus inputMode="decimal" value={laneDist.value} onChange={(e) => setLaneDist({ ...laneDist, value: e.target.value })} className="w-20 h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-white text-[15px] font-bold" />
                   {(['yd', 'm'] as const).map((u) => (
                     <button key={u} type="button" onClick={() => setLaneDist({ ...laneDist, unit: u })} className={`h-9 px-3 rounded-md border font-bold ${laneDist.unit === u ? 'border-[#00E5FF] text-[#7DF3FF]' : 'border-[#2A3A56] text-zinc-400'}`}>{u}</button>
                   ))}
-                  <button type="submit" className="ml-auto h-9 px-4 rounded-md bg-[#00E5FF] text-black font-black">Save lane</button>
+                  <button type="submit" className="ml-auto h-9 px-4 rounded-md bg-[#00E5FF] text-black font-black">Next</button>
                 </form>
+              )}
+              {laneStep === 'cones' && (
+                <div className="flex flex-col gap-2">
+                  <div>Tap each <b className="text-amber-300">other cone</b> on the running line and type its distance from START ({laneDist.unit}). Every cone makes the measurement more accurate and checks the others.</div>
+                  {coneTap && (
+                    <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); addCone(); }}>
+                      <span>This cone is</span>
+                      <input autoFocus inputMode="decimal" value={coneDist} onChange={(e) => setConeDist(e.target.value)} className="w-20 h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-white text-[15px] font-bold" />
+                      <span>{laneDist.unit} from START</span>
+                      <button type="submit" className="ml-auto h-9 px-3 rounded-md border border-amber-400 text-amber-200 font-bold">Add cone</button>
+                    </form>
+                  )}
+                  <div className="flex flex-wrap gap-1.5 text-[12px]">
+                    {[...laneCones].sort((a, b) => a.m - b.m).map((c) => {
+                      const r = laneDraftFit?.residuals.find((x) => x.m === c.m);
+                      const shown = laneDist.unit === 'yd' ? `${+(c.m / LANE_YARD).toFixed(2)} yd` : `${c.m} m`;
+                      return <span key={c.m} className="px-2 py-0.5 rounded-full bg-[#111E33] border border-[#2A3A56]">{shown}{laneCones.length > 2 && r ? <span className={Math.abs(r.errCm) > 15 ? ' text-red-300' : ' text-emerald-300'}> {r.errCm > 0 ? '+' : ''}{r.errCm} cm</span> : null}{c.m > 0 && c.m !== Math.max(...laneCones.map((q) => q.m)) && <button type="button" className="ml-1 text-zinc-400" onClick={() => setLaneCones((cs) => cs.filter((q) => q.m !== c.m))}>✕</button>}</span>;
+                    })}
+                  </div>
+                  {laneDraftFit && <div className={laneDraftFit.grade === 'check' ? 'text-red-300' : laneDraftFit.grade === 'unchecked' ? 'text-amber-300' : 'text-emerald-300'}>{GRADE_TEXT[laneDraftFit.grade]}{laneDraftFit.checkCm != null ? ` (worst cone ${laneDraftFit.checkCm} cm)` : ''}.</div>}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => void saveLane(false)} className="h-9 px-4 rounded-md border border-[#00E5FF] text-[#7DF3FF] font-bold">Save lane</button>
+                    <button type="button" onClick={() => void saveLane(true)} className="h-9 px-4 rounded-md bg-[#00E5FF] text-black font-black">Save + station</button>
+                  </div>
+                  <div className="text-[11px] text-zinc-400">“Save + station” remembers this camera setup: clips filmed from the same tripod spot are recognised and calibrated automatically.</div>
+                </div>
               )}
               <div className="text-[11px] text-zinc-400">Camera still and side-on; marks on the athlete’s lane. <button type="button" className="underline" onClick={() => { setLaneStep(null); startCalib(); }}>Other ways</button></div>
             </div>
@@ -1065,6 +1171,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   <div className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-red-400 border-2 border-white" style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%` }} />
                   <div className="absolute h-0.5 bg-[#00E5FF]" style={{ left: `${Math.min(a[0], b[0]) * 100}%`, width: `${Math.abs(b[0] - a[0]) * 100}%`, top: `${a[1] * 100}%` }} />
                 </>}
+                {laneStep === 'cones' && laneCones.map((c) => { const q = now([c.x, c.y]); return <div key={c.m} className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-amber-400 border-2 border-white" style={{ left: `${q[0] * 100}%`, top: `${q[1] * 100}%` }} />; })}
+                {laneStep === 'cones' && coneTap && (() => { const q = now(coneTap); return <div className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-amber-300 animate-pulse" style={{ left: `${q[0] * 100}%`, top: `${q[1] * 100}%` }} />; })()}
               </div>
             );
           })()}
@@ -1299,7 +1407,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                     <Label>Steps & stride</Label>
                     <label className="ml-auto flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={showSteps} onChange={(e) => setShowSteps(e.target.checked)} className="accent-[#2D7BFF]" /> on video</label>
                   </div>
+                  {stationOffer && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/60 bg-emerald-950/40 px-3 py-2 text-[12px] text-emerald-100">🎯 Same camera view as station “{stationOffer.st.name}” (match {Math.round(stationOffer.score * 100)}%) — its calibration is applied.<button type="button" onClick={keepStation} className="ml-auto h-7 px-3 rounded-md bg-emerald-400 text-black font-bold">Keep</button><button type="button" onClick={() => { setStationOffer(null); setCalib(null); }} className="h-7 px-3 rounded-md border border-emerald-400/60">Not this</button></div>}
+                  {stationNote && <div className="text-[11px] text-emerald-300">{stationNote}</div>}
                   {oldCalib && !calib && <div className="rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 text-[12px] text-amber-200">This clip had an old calibration (not a level lane), so it isn’t used. Tap 📏 Set the lane: start mark, finish mark, distance.</div>}
+                  {calib && laneFit && <div className={`text-[11px] ${laneFit.grade === 'check' ? 'text-red-300' : laneFit.grade === 'unchecked' ? 'text-amber-300' : 'text-emerald-300'}`}>Lane: {laneFit.n} cones · {GRADE_TEXT[laneFit.grade]}{laneFit.checkCm != null ? ` (worst cone ${laneFit.checkCm} cm)` : ''}.</div>}
                   {laneIssue && <div className="rounded-lg border border-red-500/60 bg-red-950/40 px-3 py-2 text-[12px] text-red-200">⚠ {laneIssue}</div>}
                   {!laneIssue && calib && stride.count > 1 && (
                     <div className="text-[11px] text-zinc-300">
@@ -1323,11 +1434,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   {calib && !laneIssue && steps.length > 0 && (
                     <div className="text-[11px] text-zinc-300">
                       <span className="text-[#8A9AB5]">Foot contacts from the start: </span>
-                      {steps.filter((st) => st.x != null && !st.issue).map((st) => `${st.side} ${onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }).toFixed(2)}`).join(' · ')} m
+                      {steps.filter((st) => st.x != null && !st.issue).map((st) => `${st.side} ${(laneFit ? laneFit.toM(st.x!) : onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters })).toFixed(2)}`).join(' · ')} m
                     </div>
                   )}
                   <div className="flex flex-wrap gap-1.5">
                     <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? '📏 Reset the lane' : '📏 Set the lane'}</ToolBtn>
+                    <ToolBtn on={false} onClick={() => findStation(false)}>🎯 Find station</ToolBtn>
                     {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
                     <span className="w-px h-6 bg-zinc-800" />
                     <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? '👣 Counting… (Done)' : '👣 Count steps by hand'}</ToolBtn>
@@ -1563,14 +1675,24 @@ function Big({ label, value, sub }: { label: string; value: string; sub?: string
 }
 
 /** Footprints at every touchdown (numbered, orange = left, blue = right), step lengths between them, and the calibration line. */
-function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: Step[], stride: StrideSummary | null, calib: { pts: [[number, number], [number, number]]; meters: number } | null, now: number, follows = false) {
+function drawSteps(ctx: CanvasRenderingContext2D, W: number, H: number, steps: Step[], stride: StrideSummary | null, calib: { pts: [[number, number], [number, number]]; meters: number; marks?: Mark[] } | null, now: number, follows = false) {
   const fs = Math.max(11, Math.min(W, H * 1.6) / 55);
   ctx.save();
   if (calib && calib.meters > 0) {
-    const [a, b] = calib.pts;
-    ctx.setLineDash([8, 6]); ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(a[0] * W, a[1] * H); ctx.lineTo(b[0] * W, b[1] * H); ctx.stroke(); ctx.setLineDash([]);
-    tag(ctx, ((a[0] + b[0]) / 2) * W, ((a[1] + b[1]) / 2) * H - fs * 1.3, `${calib.meters} m`, '#00E5FF', fs);
+    // one fixed line on the ground from START to FINISH, with every calibration cone on it
+    const fit = fitLane(calib.marks?.length ? calib.marks : [{ x: calib.pts[0][0], y: calib.pts[0][1], m: 0 }, { x: calib.pts[1][0], y: calib.pts[1][1], m: calib.meters }]);
+    const xa = fit ? fit.toX(0) : calib.pts[0][0], xb = fit ? fit.toX(calib.meters) : calib.pts[1][0];
+    const ya = fit ? fit.yAt(xa) : calib.pts[0][1], yb = fit ? fit.yAt(xb) : calib.pts[1][1];
+    ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(xa * W, ya * H); ctx.lineTo(xb * W, yb * H); ctx.stroke();
+    for (const c of calib.marks ?? []) {
+      const cx = c.x * W, cy = (fit ? fit.yAt(c.x) : c.y) * H;
+      ctx.fillStyle = c.m === 0 ? '#34C759' : c.m === calib.meters ? '#FF3B30' : '#FFB020';
+      ctx.beginPath(); ctx.arc(cx, cy, fs * 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `800 ${fs * 0.7}px Inter, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(`${+c.m.toFixed(2)} m`, cx, cy + fs * 1.2); ctx.textAlign = 'start';
+    }
+    tag(ctx, ((xa + xb) / 2) * W, ((ya + yb) / 2) * H - fs * 1.3, `${calib.meters} m`, '#00E5FF', fs);
   }
   // A footprint is where the foot landed in the picture at that moment. With a following camera that holds for an instant;
   // in any clip, once the camera pans or the athlete has run on, an old footprint marks the wrong spot — so only nearby steps show.

@@ -261,7 +261,7 @@ export function mergeSteps(auto: Step[], added: Step[], removed: number[], manua
 }
 
 /** Metres per pixel: from a calibration line (known distance), else from the athlete's height. */
-export interface Scale { mPerPx: number; source: 'calibration' | 'height' }
+export interface Scale { mPerPx: number; source: 'calibration' | 'height'; toM?: (x: number) => number }
 export function scaleFrom(tr: PoseTrack, cal: { pts: [[number, number], [number, number]]; meters: number } | null, heightM: number | null): Scale | null {
   if (cal && cal.meters > 0) {
     const px = Math.hypot((cal.pts[1][0] - cal.pts[0][0]) * tr.w, (cal.pts[1][1] - cal.pts[0][1]) * tr.h);
@@ -285,7 +285,7 @@ const r2 = (x: number | null) => (x == null ? null : Math.round(x * 100) / 100);
 
 /** Step length (foot to next foot), stride length (same foot to same foot), step rate and speed. */
 export function strideOf(tr: PoseTrack, steps: Step[], scale: Scale | null): StrideSummary {
-  const dist = (a: Step, b: Step) => (scale && a.x != null && b.x != null ? Math.abs(b.x - a.x) * tr.w * scale.mPerPx : null);
+  const dist = (a: Step, b: Step) => (scale && a.x != null && b.x != null ? (scale.toM ? Math.abs(scale.toM(b.x) - scale.toM(a.x)) : Math.abs(b.x - a.x) * tr.w * scale.mPerPx) : null);
   const inLimits = (x: number | null, [lo, hi]: readonly [number, number]) => (x != null && x >= lo && x <= hi ? x : null);
   const rows: StrideRow[] = steps.map((s, i) => {
     const prev = steps[i - 1];
