@@ -14,6 +14,9 @@ import { ModeSwitch } from './ModeSwitch';
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
 import { fitLane, GRADE_TEXT, type Mark } from './lanecal';
+import { SETUPS, NO_GRID, setupById, setupForDrill } from './testSetups';
+import { drawTestGrid } from './gridOverlay';
+import { measureTest } from './testMeasure';
 import { greyFrame, loadStations, packGrey, saveStation, shiftMarks, unpackGrey, viewMatch, type Station } from './station';
 import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
@@ -93,6 +96,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   }, [track, url]);
   // steps & stride: auto touchdowns + coach edits, scaled by a calibration line or the athlete's height
   const [calib, setCalib] = useState<{ pts: [[number, number], [number, number]]; meters: number; marks?: Mark[] } | null>(null);
+  // the test this clip is measured against (PROVEN Measurement Rules): from the clip's test, or picked
+  const [setupId, setSetupId] = useState<string | null>(() => setupForDrill(video.drill)?.id ?? null);
+  const setup = useMemo(() => setupById(setupId), [setupId]);
   // the lane's real-world fit: every cone the coach tapped, perspective included
   const laneFit = useMemo(() => (calib ? fitLane(calib.marks?.length ? calib.marks : [{ x: calib.pts[0][0], y: calib.pts[0][1], m: 0 }, { x: calib.pts[1][0], y: calib.pts[1][1], m: calib.meters }]) : null), [calib]);
   type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
@@ -129,6 +135,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const stride = useMemo(() => (gtrack ? strideOf(gtrack, steps, follows ? null : scale) : null), [gtrack, steps, scale, follows]);
   // Checks before any distance is shown: a usable lane, and results a human can produce.
   const laneCk = useMemo(() => (gtrack && calib ? laneChecks(gtrack, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [gtrack, calib, laneTilt, heightM]);
+  const testRes = useMemo(() => (gtrack && setup ? measureTest(gtrack, laneFit, setup, steps) : null), [gtrack, laneFit, setup, steps]);
   const laneIssue = laneCk.find((c) => c.level === 'error')?.message ?? (stride ? implausible(stride) : null);
   const laneWarn = laneCk.filter((c) => c.level === 'warn').map((c) => c.message);
   const allNumbers = useMemo(() => {
@@ -210,7 +217,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       // calibration (from the earlier tools) is set aside, not used to measure.
       const isLane = !!a && !!b && Math.abs(b[0] - a[0]) >= 0.15 && Math.abs(b[1] - a[1]) <= 0.02;
       let meters = Number(c.body), marks: Mark[] | undefined;
-      if (!Number.isFinite(meters)) { try { const j = JSON.parse(c.body ?? ''); meters = Number(j.meters); marks = Array.isArray(j.marks) ? j.marks : undefined; } catch { meters = 0; } }
+      if (!Number.isFinite(meters)) { try { const j = JSON.parse(c.body ?? ''); meters = Number(j.meters); marks = Array.isArray(j.marks) ? j.marks : undefined; if (typeof j.setup === 'string' && setupById(j.setup)) setSetupId(j.setup); } catch { meters = 0; } }
       setOldCalib(!!a && !!b && meters > 0 && !isLane);
       setCalib(isLane && meters > 0 ? { pts: [a!, b!], meters, marks } : null);
       setStationNote(null);
@@ -440,8 +447,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     }
     return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
   }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
-  const S = useRef({ track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
-  S.current = { track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
+  const S = useRef({ setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
+  S.current = { setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -502,9 +509,22 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         shapes.forEach((s) => drawShape(ctx, s, W, H));
         // the lane and footprints are on the ground: drawn where that ground is in the picture now
         ctx.save(); ctx.translate(sh.x * W, sh.y * H);
-        if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, S.current.calib, v.currentTime, S.current.follows);
-        else if (S.current.calib) drawSteps(ctx, W, H, [], null, S.current.calib, v.currentTime);
+        // with a test setup, the lane is drawn as that test's grid (yards / metres / feet, sections, marks)
+        let gridTitle: string | undefined;
+        const gridOn = !!(S.current.setup && S.current.laneFit && S.current.calib?.marks?.length);
+        if (gridOn) gridTitle = drawTestGrid(ctx, W, H, S.current.setup!, S.current.laneFit!, S.current.calib!.marks!.map((q) => q.m));
+        const lane = gridOn ? null : S.current.calib;
+        if (S.current.showSteps) drawSteps(ctx, W, H, S.current.steps, S.current.stride, lane, v.currentTime, S.current.follows);
+        else if (lane) drawSteps(ctx, W, H, [], null, lane, v.currentTime);
         ctx.restore();
+        if (gridTitle) {
+          const fs = Math.max(12, Math.min(W, H * 1.6) / 52);
+          ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
+          const tw = ctx.measureText(gridTitle).width;
+          ctx.fillStyle = 'rgba(5,8,14,0.85)'; ctx.fillRect(10, 10, tw + fs, fs * 1.6);
+          ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 2; ctx.strokeRect(10, 10, tw + fs, fs * 1.6);
+          ctx.fillStyle = '#00E5FF'; ctx.textBaseline = 'middle'; ctx.fillText(gridTitle, 10 + fs / 2, 10 + fs * 0.8); ctx.textBaseline = 'alphabetic';
+        }
         if (S.current.calLine) drawShape(ctx, S.current.calLine, W, H);
         { const sz = Math.max(14, Math.min(W, H * 1.6) / 40); S.current.cones.forEach((c, i) => drawCone(ctx, c.x * W, c.y * H, i === 0 || c.yd === 0 ? `▶ ${c.label}` : c.label, sz, c.yd === 0)); }
         if (live.current) drawShape(ctx, live.current, W, H);
@@ -614,9 +634,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   };
   const clear = () => { setShapes([]); live.current = null; log({ type: 'clear' }); };
   /** Set the calibration on screen at once and save it with the clip. */
+  const setupIdRef = useRef(setupId); setupIdRef.current = setupId;
   const commitCalib = (pts: [[number, number], [number, number]], m2: number, marks?: Mark[]) => {
     setCalib({ pts, meters: m2, marks });
-    void replaceHidden('__calibration', { shapes: [{ type: 'line', pts, color: '#00E5FF' }], body: marks?.length ? JSON.stringify({ meters: m2, marks }) : String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
+    void replaceHidden('__calibration', { shapes: [{ type: 'line', pts, color: '#00E5FF' }], body: marks?.length ? JSON.stringify({ meters: m2, marks, setup: setupIdRef.current }) : String(m2) }).catch((e) => setErr(`Calibration works for this session but wasn't saved: ${(e as Error).message}`));
   };
   const saveCalib = () => {
     const m2 = Number(calMeters.replace(',', '.'));
@@ -1400,6 +1421,36 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   </div>
                 )}
                 <div className="text-[10px] text-[#8A9AB5]">Timed from the centre of mass crossing the lines (camera still, side view). Static: from first movement to the finish line. Flying: from start line to finish line.</div>
+              </Card>
+              <Card className="flex flex-col gap-2 border-[#00E5FF]/40">
+                <div className="flex items-center gap-2">
+                  <Label>Test</Label>
+                  <select value={setupId ?? ''} onChange={(e) => setSetupId(e.target.value || null)} className="ml-auto h-8 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-[12px] text-white">
+                    <option value="">No test setup</option>
+                    {SETUPS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </div>
+                {!setup && NO_GRID.has(video.drill ?? '') && <div className="text-[11px] text-zinc-400">Vertical jumps are measured from flight time, not a grid.</div>}
+                {setup && (
+                  <>
+                    <div className="text-[11px] text-zinc-400">{setup.attempts} · best: {setup.best}</div>
+                    {!calib && <div className="text-[12px] text-amber-300">Set the lane on this clip (📏 Lane, every cone with its distance) to measure it by the rules.</div>}
+                    {testRes?.results.length ? (
+                      <table className="w-full text-[12px]">
+                        <tbody>
+                          {testRes.results.map((x) => (
+                            <tr key={x.label} className="border-t border-[#1C2A42]"><td className="py-1 text-zinc-300">{x.label}</td><td className="py-1 text-right font-mono font-bold text-white">{x.value}</td><td className="py-1 pl-2 text-[10px] text-[#8A9AB5]">{x.note ?? ''}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : null}
+                    {testRes?.issues.map((x) => <div key={x} className="text-[12px] text-amber-300">⚠ {x}</div>)}
+                    {!!testRes?.times.length && (
+                      <div className="flex flex-wrap gap-1.5">{testRes.times.map((x) => <button key={`${x.label}-${x.t}`} type="button" onClick={() => jump(x.t)} className="px-2 py-0.5 rounded-full bg-[#111E33] border border-[#2A3A56] text-[11px]"><span className="text-[#FF9A4A] font-mono">{x.t.toFixed(2)}s</span> {x.label}</button>)}</div>
+                    )}
+                    <div className="text-[10px] text-[#8A9AB5]">Measured by PROVEN Measurement Rules v1: times from first movement or mark crossings (hip centre), distances on the calibrated lane. Invalid trials say why.</div>
+                  </>
+                )}
               </Card>
               {stride && (
                 <Card className="flex flex-col gap-2 border-proven/30">

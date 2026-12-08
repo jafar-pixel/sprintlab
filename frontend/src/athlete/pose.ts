@@ -3,6 +3,7 @@
 // and the numbers are saved as data. AiQ re-checks later with the stronger model.
 
 import type { PoseLandmarker as PL } from '@mediapipe/tasks-vision';
+import { probeFps, trackingFps } from './fps';
 
 // MediaPipe BlazePose landmark indices.
 export const LM = { nose: 0, lSh: 11, rSh: 12, lEl: 13, rEl: 14, lWr: 15, rWr: 16, lHip: 23, rHip: 24, lKnee: 25, rKnee: 26, lAnk: 27, rAnk: 28, lHeel: 29, rHeel: 30, lToe: 31, rToe: 32 } as const;
@@ -263,9 +264,10 @@ async function trackOnce(src: Blob | string, onProgress?: (p: number) => void, s
     await new Promise<void>((ok, bad) => { v.onloadeddata = () => ok(); v.onerror = () => bad(new Error('Could not open the video.')); });
     const dur = v.duration;
     if (!Number.isFinite(dur) || dur <= 0) throw new Error('Could not read the video length.');
-    // 30 frames a second (needed for ground contacts and steps), up to 1800 frames; very long clips step down.
-    const fps = dur * 30 <= 1800 ? 30 : Math.max(10, Math.floor(1800 / dur));
-    const n = Math.min(Math.floor(dur * fps), 1800);
+    // Every frame the clip has (60 / 120 / 240 fps from an iPhone), read from the file's header;
+    // only very long clips step down (3000 frames max). Unknown rate → 30.
+    const fps = trackingFps(await probeFps(src), dur);
+    const n = Math.min(Math.floor(dur * fps), 3000);
     const all: PeopleFrame[] = [];
     for (let i = 0; i < n; i++) {
       const t = i / fps;

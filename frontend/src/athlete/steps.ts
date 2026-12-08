@@ -80,10 +80,10 @@ export function cleanTrack(tr: PoseTrack): { tr: PoseTrack; report: CleanReport 
   for (let i = 0; i < n; i++) {
     const k = ks[i];
     if (!k) continue;
-    if (prev && i - prevI <= 3) {
+    if (prev && i - prevI <= Math.max(3, Math.round(tr.fps * 0.1))) {
       const pred = (side: 'L' | 'R') => {
         const p1 = footPx(prev, side, w, h); if (!p1) return null;
-        const p0 = prev2 && prevI - prev2I <= 3 ? footPx(prev2, side, w, h) : null;
+        const p0 = prev2 && prevI - prev2I <= Math.max(3, Math.round(tr.fps * 0.1)) ? footPx(prev2, side, w, h) : null;
         if (!p0) return p1;
         const g = (i - prevI) / (prevI - prev2I);
         return { x: p1.x + (p1.x - p0.x) * g, y: p1.y + (p1.y - p0.y) * g };
@@ -102,7 +102,7 @@ export function cleanTrack(tr: PoseTrack): { tr: PoseTrack; report: CleanReport 
   for (let i = 0; i < n; i++) {
     if (!ks[i]) continue;
     const gap = i - last - 1;
-    if (last >= 0 && gap > 0 && gap <= 3) {
+    if (last >= 0 && gap > 0 && gap <= Math.max(3, Math.round(tr.fps * 0.1))) {
       const A = ks[last]!, B = ks[i];
       for (let j = 1; j <= gap; j++) {
         const u = j / (gap + 1);
@@ -134,10 +134,11 @@ export function plantsOf(tr: PoseTrack): Plant[] {
   const out: Plant[] = [];
   for (const side of ['L', 'R'] as const) {
     const F = feet[side];
+    const k = Math.max(1, Math.round(fps / 60)); // speed over ±1/60 s, whatever the frame rate
     const planted = F.map((p, i) => {
-      const a = F[i - 1], b = F[i + 1], H = Hloc[i];
+      const a = F[i - k], b = F[i + k], H = Hloc[i];
       if (!p || !a || !b || !(H > 0)) return null; // unknown
-      const speed = Math.hypot(b.x - a.x, b.y - a.y) / (2 / fps) / H; // body heights per second
+      const speed = Math.hypot(b.x - a.x, b.y - a.y) / ((2 * k) / fps) / H; // body heights per second
       return speed < 0.9 && p.y >= ground[i] - 0.06 * H;
     });
     // runs of planted frames (a single wobbling frame inside a stance doesn't break it)
@@ -150,7 +151,7 @@ export function plantsOf(tr: PoseTrack): Plant[] {
       const other = feet[side === 'L' ? 'R' : 'L'];
       const lows: number[] = [];
       for (let j = i; j <= b; j++) { const p = F[j], o = other[j]; if (p && o && Hloc[j] > 0) lows.push((p.y - o.y) / Hloc[j]); }
-      if (b - i + 1 >= 2 && !(lows.length && med(lows) < -0.03)) {
+      if (b - i + 1 >= Math.max(2, Math.round(fps * 0.03)) && !(lows.length && med(lows) < -0.03)) {
         const xs: number[] = [], ys: number[] = [];
         for (let j = i; j <= b; j++) { const p = F[j]; if (p) { xs.push(p.x); ys.push(p.y); } }
         out.push({ side, a: i, b, x: med(xs), y: med(ys), H: Hloc[i], moved: null });
