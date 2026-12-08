@@ -7,7 +7,7 @@
 import { createPortal } from 'react-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { YARD as LANE_YARD, implausible, laneChecks, laneDefault, levelLane, onLane } from './lane';
-import { BASE_DRILLS, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
+import { BASE_DRILLS, drillName, loadGrids, type RefGrid, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 import { ModeSwitch } from './ModeSwitch';
 
@@ -99,6 +99,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   // the test this clip is measured against (PROVEN Measurement Rules): from the clip's test, or picked
   const [setupId, setSetupId] = useState<string | null>(() => setupForDrill(video.drill)?.id ?? null);
   const setup = useMemo(() => setupById(setupId), [setupId]);
+  const [refGrids, setRefGrids] = useState<RefGrid[]>([]);
+  useEffect(() => { let on = true; setRefGrids([]); if (setupId) void loadGrids(setupId).then((g) => on && setRefGrids(g)); return () => { on = false; }; }, [setupId]);
   // the lane's real-world fit: every cone the coach tapped, perspective included
   const laneFit = useMemo(() => (calib ? fitLane(calib.marks?.length ? calib.marks : [{ x: calib.pts[0][0], y: calib.pts[0][1], m: 0 }, { x: calib.pts[1][0], y: calib.pts[1][1], m: calib.meters }]) : null), [calib]);
   type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
@@ -1447,6 +1449,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                     {testRes?.issues.map((x) => <div key={x} className="text-[12px] text-amber-300">⚠ {x}</div>)}
                     {!!testRes?.times.length && (
                       <div className="flex flex-wrap gap-1.5">{testRes.times.map((x) => <button key={`${x.label}-${x.t}`} type="button" onClick={() => jump(x.t)} className="px-2 py-0.5 rounded-full bg-[#111E33] border border-[#2A3A56] text-[11px]"><span className="text-[#FF9A4A] font-mono">{x.t.toFixed(2)}s</span> {x.label}</button>)}</div>
+                    )}
+                    {refGrids.length > 0 && (
+                      <details className="text-[11px]">
+                        <summary className="cursor-pointer text-[#7DF3FF]">Field grid{refGrids.length > 1 ? 's' : ''} for this test ({refGrids.length})</summary>
+                        <div className="flex flex-col gap-2 mt-2">{refGrids.map((g) => (
+                          <figure key={g.id} className="flex flex-col gap-1"><img src={`data:image/webp;base64,${g.image_webp}`} alt={g.title} className="w-full rounded-md border border-[#1C2A42]" /><figcaption className="text-[10px] text-zinc-400">{g.title}{g.description ? ` — ${g.description}` : ''}</figcaption></figure>
+                        ))}</div>
+                      </details>
                     )}
                     <div className="text-[10px] text-[#8A9AB5]">Measured by PROVEN Measurement Rules v1: times from first movement or mark crossings (hip centre), distances on the calibrated lane. Invalid trials say why.</div>
                   </>

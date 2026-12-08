@@ -272,3 +272,10 @@ export async function loadPose(videoId: string): Promise<PoseTrack | null> {
   if (error) return null;
   return (data?.pose as PoseTrack) ?? null;
 }
+
+/** Reference grid images for a Test Setup (proven_test_grids). Empty when none or not available. */
+export interface RefGrid { id: string; title: string; description: string | null; image_webp: string; width: number | null; height: number | null }
+export async function loadGrids(setupId: string): Promise<RefGrid[]> {
+  const { data, error } = await sb.from('proven_test_grids').select('id, title, description, image_webp, width, height').eq('setup_id', setupId).order('sort');
+  return error || !data ? [] : (data as RefGrid[]);
+}
