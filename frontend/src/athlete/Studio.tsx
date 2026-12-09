@@ -20,8 +20,9 @@ import { joinRun, measureTest, type RunPart } from './testMeasure';
 import { greyFrame, loadStations, packGrey, saveStation, shiftMarks, unpackGrey, viewMatch, type Station } from './station';
 import { SERVER_MODEL, serverReachable, trackClipServer } from './serverPose';
 import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
-import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, stepsOf, strideOf } from './analysis';
+import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, stepsOf, strideOf, travelDirection } from './analysis';
 import { followsInWindow, runWindow } from './steps';
+import { ZONE_DEFS, type ZoneCut, zoneRange, zoneStats, zoneWindows, zonesFor } from './zones';
 import type { Finding, Step, StrideSummary } from './analysis';
 import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, drawStyled, speedSeries, timingOf } from './labtools';
 import type { Timing, TimingResult, ViewMode } from './labtools';
@@ -232,6 +233,21 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
+  // ── Speed Development zones: every sprint number belongs to a zone (0–10 m, 10–30 m, …) ──
+  const [zoneCuts, setZoneCuts] = useState<ZoneCut[]>([]);
+  useEffect(() => { const n = notes.find((x) => x.title === '__zones'); try { setZoneCuts(n?.body ? JSON.parse(n.body).cuts ?? [] : []); } catch { setZoneCuts([]); } }, [notes]);
+  const zonePlan = useMemo(() => zonesFor(setup), [setup]);
+  const laneOk = !legacyLane && !!laneFit && laneFit.n >= 5 && laneFit.grade !== 'check';
+  const zoneWins = useMemo(() => zoneWindows({ plan: zonePlan, tr: gtrack, fit: laneOk ? laneFit : null, setup, run: runWin, cuts: zoneCuts }), [zonePlan, gtrack, laneOk, laneFit, setup, runWin, zoneCuts]);
+  const zoneDir = useMemo(() => (gtrack ? travelDirection(gtrack) : 0), [gtrack]);
+  const zoneNums = useMemo(() => (gtrack ? zoneWins.map((z) => zoneStats(gtrack, steps, z, zoneDir, laneOk)) : []), [gtrack, zoneWins, steps, zoneDir, laneOk]);
+  const markZone = (m: number) => {
+    const tt = +(vRef.current?.currentTime ?? t).toFixed(3);
+    const next = [...zoneCuts.filter((c) => Math.abs(c.m - m) > 0.01), { m, t: tt }].sort((a, b) => a.m - b.m);
+    setZoneCuts(next);
+    void replaceHidden('__zones', { body: JSON.stringify({ cuts: next }) }).catch((e) => setErr((e as Error).message));
+  };
+  const clearZones = () => { setZoneCuts([]); void replaceHidden('__zones', { body: JSON.stringify({ cuts: [] }) }).catch((e) => setErr((e as Error).message)); };
   const rec = useRef<{ start: number; events: TimelineEvent[]; mr: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
   const [recording, setRecording] = useState(false);
   const [replaying, setReplaying] = useState<string | null>(null);
@@ -1430,6 +1446,60 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             </Card>
           ) : (
             <>
+              {zonePlan.length > 0 && (
+                <Card>
+                  <Label>Analysis zones{setup ? ` · ${setup.name}` : ' · sprint (pick the test to change)'}</Label>
+                  <div className="text-[11px] text-zinc-400 mt-1">
+                    {laneOk ? 'Zone lines found from the lane: where the hips cross each line.'
+                      : zoneCuts.length ? 'Zone lines marked on this clip. Times and distances need the lane; steps, contacts and angles are measured per zone.'
+                      : 'No lane on this clip: go to the frame where the hips cross each zone line and mark it. Times and distances need the lane.'}
+                  </div>
+                  {!laneOk && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {[...new Set(zonePlan.flatMap((z) => [z.fromM, z.toM]).filter((m) => m > 0))].map((m) => {
+                        const c = zoneCuts.find((x) => Math.abs(x.m - m) < 0.01);
+                        return (
+                          <button key={m} onClick={() => markZone(m)} className="text-[11px] px-2 py-1 rounded-lg border border-[#2D7BFF]/50 bg-[#2D7BFF]/10 hover:bg-[#2D7BFF]/25">
+                            Hips cross {+m.toFixed(1)} m here{c ? ` (now ${c.t.toFixed(2)} s)` : ''}
+                          </button>
+                        );
+                      })}
+                      {zoneCuts.length > 0 && <button onClick={clearZones} className="text-[11px] px-2 py-1 rounded-lg border border-zinc-600 text-zinc-400 hover:text-white">Clear zone lines</button>}
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-3 mt-3">
+                    {zoneWins.map((z, i) => {
+                      const d = ZONE_DEFS[z.id];
+                      const nums = zoneNums[i] ?? [];
+                      return (
+                        <div key={z.id} className="rounded-xl border p-3" style={{ borderColor: d.color + '66', background: d.color + '0D' }}>
+                          <div className="flex items-baseline gap-2 flex-wrap">
+                            <span className="font-bold" style={{ color: d.color }}>{d.name}</span>
+                            <span className="text-xs text-zinc-400">{zoneRange(z)}</span>
+                            {z.t0 != null && z.t1 != null && (
+                              <button onClick={() => seek(z.t0!)} className="ml-auto text-[11px] text-[#7DF3FF] hover:underline">{z.t0.toFixed(2)}–{z.t1.toFixed(2)} s ▸</button>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-zinc-400 mt-1">{d.what}</div>
+                          {z.note && <div className="text-[11px] text-amber-300 mt-1">{z.note}</div>}
+                          {z.source === 'run' && z.t1 == null && z.t0 != null && <div className="text-[11px] text-zinc-500 mt-1">Starts at the first running step ({z.t0.toFixed(2)} s).</div>}
+                          {nums.length > 0 && (
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+                              {nums.map((n) => (
+                                <div key={n.key} className="rounded-lg bg-black/30 px-2 py-1.5">
+                                  <div className="text-[10px] text-zinc-400">{n.label}</div>
+                                  <div className="text-base font-bold">{n.value}</div>
+                                  {n.note && <div className="text-[10px] text-zinc-500">{n.note}</div>}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
               <Card>
                 <Label>{testWin ? `Measured during the test (${testWin[0].toFixed(2)}–${testWin[1].toFixed(2)} s)` : runWin ? `Measured during the run (${runWin[0].toFixed(2)}–${runWin[1].toFixed(2)} s, found from the steps)` : 'Measured over the whole clip'}</Label>
                 {!testWin && !runWin && <div className="text-[11px] text-amber-300 mt-1">No run found in this clip, so these cover the whole clip. Pick the test and set the lane to measure only the test.</div>}
