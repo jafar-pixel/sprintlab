@@ -116,3 +116,24 @@ describe('footsteps from planted feet', () => {
     expect(s.rows.some((r) => /toward or away/.test(r.why ?? ''))).toBe(true);
   });
 });
+
+describe('a camera that follows and tilts', () => {
+  // the camera pans with the athlete (he stays mid-picture) and tilts, so the ground drifts down the picture
+  const follow = (tr: PoseTrack, tiltPerS: number): PoseTrack => ({
+    ...tr,
+    frames: tr.frames.map((f) => {
+      if (!f.k) return f;
+      const k = [...f.k];
+      const hx = (k[69] + k[72]) / 2;
+      for (let j = 0; j < 33; j++) { k[j * 3] = k[j * 3] - hx + 0.5; k[j * 3 + 1] = k[j * 3 + 1] - 0.1 + tiltPerS * f.t; }
+      return { ...f, k };
+    }),
+  });
+  // the test runner appears from nowhere at t = 0, so the running steps (t >= 0.5 s) are compared
+  const running = (tr: PoseTrack) => sprintLabSteps(tr).filter((x) => x.t >= 0.49).map((x) => [x.t, x.side, x.contactMs]);
+  it('counts the same steps, same feet, same contact times as a still camera', () => {
+    const still = running(run({ steps: 10 }));
+    expect(still.length).toBe(9);
+    expect(running(follow(run({ steps: 10 }), 0.1))).toEqual(still);
+  });
+});

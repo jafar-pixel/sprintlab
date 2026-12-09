@@ -84,7 +84,7 @@ const deg = (r: number) => (r * 180) / Math.PI;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
-export interface ZoneStat { key: string; label: string; value: string; note?: string }
+export interface ZoneStat { key: string; label: string; value: string; note?: string; raw?: number }
 
 /**
  * Per-zone numbers from the steps and the pose at each touchdown.
@@ -97,16 +97,16 @@ export function zoneStats(tr: PoseTrack, steps: Step[], z: ZoneWindow, dir: 1 | 
   const dur = z.t1 - z.t0;
   if (distanceKnown && z.source === 'lane') {
     const d = z.toM - z.fromM;
-    out.push({ key: 'time', label: 'Zone time', value: `${dur.toFixed(2)} s`, note: `${(d / dur).toFixed(2)} m/s average` });
+    out.push({ key: 'time', label: 'Zone time', value: `${dur.toFixed(2)} s`, note: `${(d / dur).toFixed(2)} m/s average`, raw: dur });
   }
-  out.push({ key: 'steps', label: 'Steps', value: `${st.length}`, note: `${st.filter((s) => s.side === 'L').length} L · ${st.filter((s) => s.side === 'R').length} R` });
-  if (distanceKnown && z.source === 'lane' && st.length) out.push({ key: 'stepLen', label: 'Average step length', value: `${((z.toM - z.fromM) / st.length).toFixed(2)} m` });
-  if (st.length >= 2) out.push({ key: 'rate', label: 'Step rate', value: `${((st.length - 1) / (st[st.length - 1].t - st[0].t)).toFixed(2)} steps/s` });
+  out.push({ key: 'steps', label: 'Steps', value: `${st.length}`, raw: st.length, note: `${st.filter((s) => s.side === 'L').length} L · ${st.filter((s) => s.side === 'R').length} R` });
+  if (distanceKnown && z.source === 'lane' && st.length) out.push({ key: 'stepLen', label: 'Average step length', value: `${((z.toM - z.fromM) / st.length).toFixed(2)} m`, raw: (z.toM - z.fromM) / st.length });
+  if (st.length >= 2) out.push({ key: 'rate', label: 'Step rate', value: `${((st.length - 1) / (st[st.length - 1].t - st[0].t)).toFixed(2)} steps/s`, raw: (st.length - 1) / (st[st.length - 1].t - st[0].t) });
   const ct = st.map((s) => s.contactMs).filter((x): x is number => x != null);
-  if (ct.length) out.push({ key: 'contact', label: 'Ground contact', value: `${Math.round(mean(ct))} ms`, note: ct.length >= 3 ? `first ${ct[0]} → last ${ct[ct.length - 1]} ms` : undefined });
+  if (ct.length) out.push({ key: 'contact', label: 'Ground contact', value: `${Math.round(mean(ct))} ms`, raw: mean(ct), note: ct.length >= 3 ? `first ${ct[0]} → last ${ct[ct.length - 1]} ms` : undefined });
   const fl: number[] = [];
   for (let i = 1; i < st.length; i++) { const p = st[i - 1]; if (p.contactMs != null) fl.push(Math.max(0, (st[i].t - p.t) * 1000 - p.contactMs)); }
-  if (fl.length) out.push({ key: 'flight', label: 'Air time', value: `${Math.round(mean(fl))} ms`, note: fl.length >= 3 ? `first ${Math.round(fl[0])} → last ${Math.round(fl[fl.length - 1])} ms` : undefined });
+  if (fl.length) out.push({ key: 'flight', label: 'Air time', value: `${Math.round(mean(fl))} ms`, raw: mean(fl), note: fl.length >= 3 ? `first ${Math.round(fl[0])} → last ${Math.round(fl[fl.length - 1])} ms` : undefined });
   // angles at each touchdown
   const at = (t: number) => { const i = Math.max(0, Math.min(tr.frames.length - 1, Math.round(t * tr.fps))); return tr.frames[i]?.k ?? null; };
   const trunk: number[] = [], shin: number[] = [];
@@ -120,11 +120,21 @@ export function zoneStats(tr: PoseTrack, steps: Step[], z: ZoneWindow, dir: 1 | 
     if (dir && kn.v > 0.4 && an.v > 0.4) shin.push(deg(Math.atan2(dir * (kn.x - an.x) * tr.w, (an.y - kn.y) * tr.h)));
   }
   const trend = (xs: number[], u: string) => (xs.length >= 3 ? `first ${r1(xs[0])}${u} → last ${r1(xs[xs.length - 1])}${u}` : undefined);
-  if (trunk.length) out.push({ key: 'trunk', label: 'Trunk lean at touchdown', value: `${r1(mean(trunk))}°`, note: trend(trunk, '°') });
-  if (shin.length) out.push({ key: 'shin', label: 'Shin angle at touchdown', value: `${r1(mean(shin))}°`, note: trend(shin, '°') });
+  if (trunk.length) out.push({ key: 'trunk', label: 'Trunk lean at touchdown', value: `${r1(mean(trunk))}°`, raw: mean(trunk), note: trend(trunk, '°') });
+  if (shin.length) out.push({ key: 'shin', label: 'Shin angle at touchdown', value: `${r1(mean(shin))}°`, raw: mean(shin), note: trend(shin, '°') });
   const fa = st.map((s) => s.footAheadPct).filter((x): x is number => x != null);
-  if (fa.length) out.push({ key: 'footAhead', label: 'Foot ahead of hip at touchdown', value: `${r1(mean(fa))}% of height`, note: 'negative = behind the hip' });
+  if (fa.length) out.push({ key: 'footAhead', label: 'Foot ahead of hip at touchdown', value: `${r1(mean(fa))}% of height`, raw: mean(fa), note: 'negative = behind the hip' });
   const kn = st.map((s) => s.kneeAtStrike).filter((x): x is number => x != null);
-  if (kn.length) out.push({ key: 'knee', label: 'Knee angle at touchdown', value: `${r1(mean(kn))}°` });
+  if (kn.length) out.push({ key: 'knee', label: 'Knee angle at touchdown', value: `${r1(mean(kn))}°`, raw: mean(kn) });
+  return out;
+}
+
+/** Zone numbers as saved measurements: zone1_steps, zone1_contactMs, zone2_timeS, zone2_avgSpeed … */
+const DATA_KEY: Record<string, string> = { time: 'timeS', steps: 'steps', stepLen: 'stepLengthM', rate: 'stepRate', contact: 'contactMs', flight: 'flightMs', trunk: 'trunkDeg', shin: 'shinDeg', footAhead: 'footAheadPct', knee: 'kneeDeg' };
+export function zoneData(z: ZonePlan, stats: ZoneStat[]): Record<string, number> {
+  const n = z.id.slice(1), out: Record<string, number> = {};
+  for (const x of stats) if (x.raw != null && Number.isFinite(x.raw) && DATA_KEY[x.key]) out[`zone${n}_${DATA_KEY[x.key]}`] = +x.raw.toFixed(3);
+  const time = stats.find((x) => x.key === 'time')?.raw;
+  if (time) out[`zone${n}_avgSpeed`] = +((z.toM - z.fromM) / time).toFixed(3);
   return out;
 }

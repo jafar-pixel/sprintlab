@@ -14,6 +14,7 @@ import type { FlowReport } from './analysis';
 import { parseHeight } from './analysis';
 import type { ProvenFlow } from './useProvenFlow';
 import { GatesPanel } from './GatesPanel';
+import { LaneStation, StationsToday, ZonesView } from './LaneStation';
 import { TestMapView } from './testMaps';
 import { useAthleteContext } from './context';
 import { BodyCheckMap } from './BodyCheckMap';
@@ -558,6 +559,7 @@ function ResultBody({ r, seek, family }: { r: FlowReport; seek?: (f: number) => 
           <SplitsTable splits={r.splits} />
         </div>
       )}
+      <ZonesView zones={r.zones} />
       {r.reps && r.reps.length > 1 && <RepBars reps={r.reps} />}
       <MetricTable r={rest} />
 
@@ -741,6 +743,8 @@ function Testing({ f, s }: { f: ProvenFlow; s: Session }) {
           <span className="font-display text-[15px] text-zinc-100 leading-snug">{t.name}</span>
           <span className="text-[11px] text-zinc-500">{t.kind === 'body' ? 'One camera, side-on to the lane, about 7 m away' : cam.where}</span>
         </div>
+        <StationsToday plan={s.plan} current={s.current} names={(id) => testById(id).name} goTo={(i) => session.goTo(i)} />
+        <LaneStation testId={t.id} videoEl={f.videoEl} hasVideo={f.hasVideo} loadClip={f.loadClip} reason={f.rulesReason} onSaved={f.remeasure} />
         {t.kind !== 'body' && <Station s={s} testId={t.id} />}
         {s.syncError && <span className="text-[11px] text-amber-300 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {s.syncError}</span>}
 
@@ -1156,6 +1160,7 @@ function FinalReport({ s }: { s: Session }) {
             <StatTiles metrics={r.metrics.slice(0, 3)} family={fam} />
             <Benchmarks testId={id} data={r.data} cohort={s.cohort} />
             {r.splits && r.splits.length > 0 && <SplitsChart splits={r.splits} />}
+            <ZonesView zones={r.zones} />
             {r.reps && r.reps.length > 1 && <RepBars reps={r.reps} />}
             <MetricTable r={{ ...r, metrics: r.metrics.slice(3) }} />
           </div>

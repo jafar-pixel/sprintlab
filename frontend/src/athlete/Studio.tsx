@@ -107,6 +107,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   // the lane's real-world fit: every cone the coach tapped, perspective included
   // A lane from the old two-tap tools (fewer than 5 cones) breaks the rules for every clip: no times or distances from it.
   const legacyLane = !!calib && (!calib.marks || calib.marks.length < 5);
+  /** Timing lines and times only on a real lane (every cone): never from the old two-tap tools. */
+  const realLane = !!calib && !!calib.marks && calib.marks.length >= 5;
   const laneFit = useMemo(() => (calib ? fitLane(calib.marks?.length ? calib.marks : [{ x: calib.pts[0][0], y: calib.pts[0][1], m: 0 }, { x: calib.pts[1][0], y: calib.pts[1][1], m: calib.meters }]) : null), [calib]);
   type StepEdits = { added: { t: number; side: 'L' | 'R'; x?: number; y?: number }[]; removed: number[]; manualOnly?: boolean };
   const [stepEdits, setStepEdits] = useState<StepEdits>({ added: [], removed: [] });
@@ -453,7 +455,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     } catch (e) { setPoseMsg(`Pose failed: ${(e as Error).message}`); return null; }
   };
 
-  const timingRes = useMemo(() => (gtrack && timing.finishX != null && !legacyLane ? timingOf(gtrack, timing) : null), [gtrack, timing, legacyLane]);
+  const timingRes = useMemo(() => (gtrack && timing.finishX != null && realLane ? timingOf(gtrack, timing) : null), [gtrack, timing, realLane]);
   const speeds = useMemo(() => (track ? speedSeries(track, follows ? null : scale?.mPerPx ?? null) : []), [track, scale, follows]);
   useEffect(() => {
     const n = notes.find((x) => x.title === '__timing');
@@ -551,7 +553,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         }
         if (track && L.showCoM) drawCoM(ctx, track, v.currentTime, W, H);
         const sh = track ? shiftAt(track, v.currentTime) : { x: 0, y: 0 };
-        if (!L.legacyLane && (L.timing.finishX != null || L.timing.startX != null)) { ctx.save(); ctx.translate(sh.x * W, sh.y * H); drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null); ctx.restore(); }
+        if (L.calib?.marks && L.calib.marks.length >= 5 && !L.legacyLane && (L.timing.finishX != null || L.timing.startX != null)) { ctx.save(); ctx.translate(sh.x * W, sh.y * H); drawGates(ctx, L.timing, W, H, L.timingRes, L.calib ? L.calib.pts[0][1] : null); ctx.restore(); }
         const cc = C.current, b = bRef.current;
         if (cc.cmp && b && b.readyState >= 1) {
           if (cc.locked) {

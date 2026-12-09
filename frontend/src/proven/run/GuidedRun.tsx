@@ -1,7 +1,7 @@
 // PROVEN guided assessment: the administered process, one step at a time, full screen.
 // Check-in → screening → every station (setup → explain → practice → record → result → rest)
 // → close. The Lab workspace stays behind it as the analysis engine and is only shown on request.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { session, useSession } from '../session';
 import type { Gate, Readiness, Session } from '../session';
 import { useFlowFromStore } from '../flowStore';
@@ -11,6 +11,7 @@ import { dose, scoreOf, useProtocols, SCREEN_ITEMS, SCREEN_FALLBACK, CUE_SCALE }
 import { STATION_CUES, SCREEN_CUES, READINESS_SAY } from '../cues';
 import { linkRecording, openSession, saveAssessment, saveScreens, syncAttempts, syncSession, useCloud } from '../cloud';
 import { uploadVideo } from '../../athlete/api';
+import { laneSetup, reloadStations, StationSetup, stationsFor, useStations, ZonesView } from '../LaneStation';
 import type { Me } from '../../athlete/api';
 
 /** Every recording saves itself: coach's private library, filed under the athlete (their Videos tab). */
@@ -246,7 +247,21 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
 }
 
 // ── 3. Stations ────────────────────────────────────────────────────────────
-type StationStep = 'setup' | 'explain' | 'practice' | 'record' | 'result' | 'rest';
+type StationStep = 'setup' | 'lane' | 'explain' | 'practice' | 'record' | 'result' | 'rest';
+
+/** The tablet's camera, live, for taking the station's cone picture (same settings as the attempts). */
+function LiveCamera({ onVideo }: { onVideo: (v: HTMLVideoElement | null) => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let stream: MediaStream | null = null, live = true;
+    void navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 120 } } })
+      .then(async (s) => { if (!live) { s.getTracks().forEach((t) => t.stop()); return; } stream = s; const v = ref.current!; v.srcObject = s; await v.play(); onVideo(v); })
+      .catch((e) => setErr(`Camera not available: ${(e as Error).message}`));
+    return () => { live = false; stream?.getTracks().forEach((t) => t.stop()); onVideo(null); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{err && <div className="fixed bottom-4 left-4 right-4 z-[60] rounded-lg bg-red-950 text-red-200 px-3 py-2">{err}</div>}<video ref={ref} muted playsInline className="fixed -left-[9999px] w-px h-px" /></>;
+}
 
 function Station(p: { onWorkspace: () => void; onExit: () => void }) {
   const s = useSession();
@@ -260,6 +275,9 @@ function Station(p: { onWorkspace: () => void; onExit: () => void }) {
   const [step, setStep] = useState<StationStep>(attempts.length ? 'rest' : 'setup');
   const [checks, setChecks] = useState<number[]>([]);
   const [clip, setClip] = useState<string | null>(null);
+  const lane = laneSetup(t.id);
+  const laneStations = stationsFor(useStations(), t.id);
+  const [cam, setCam] = useState<HTMLVideoElement | null>(null);
   const cloud = useCloud();
   const [now, setNow] = useState(Date.now());
   // New station → start at its setup.
@@ -282,9 +300,27 @@ function Station(p: { onWorkspace: () => void; onExit: () => void }) {
         </button>
       ))}
       {isBody && <div className="text-[13px] text-[#8A9AB5]">No cones? Tick it anyway: height then comes from the athlete’s profile and is marked as not measured.</div>}
+      {lane && (laneStations.length ? (
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-4 py-3">
+          <span className="text-emerald-300 text-[18px]">✓</span>
+          <span className="flex-1 text-[15px]">Lane set up: {laneStations[0].name}</span>
+          <button type="button" onClick={() => setStep('lane')} className="text-[14px] text-[#8A9AB5] underline">Set up again</button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/50 bg-amber-950/30 px-4 py-3">
+          <span className="text-[15px] text-amber-100">Set up the lane: with the camera on the tripod and the cones out, take the camera’s view and tap every cone with its distance. Times, distances and zones are measured on it.</span>
+          <button type="button" onClick={() => setStep('lane')} className={BTN2}>Set up the lane</button>
+        </div>
+      ))}
       <button type="button" disabled={checks.length < setup.length} onClick={() => setStep(isBody ? 'explain' : 'explain')} className={BTN}>Station is set</button>
       <button type="button" onClick={() => { if (confirm(`Skip ${title} today?`)) { session.skip(t.id); void syncSession(session.get()); } }} className="text-[14px] text-[#8A9AB5] underline">Skip this station today</button>
     </Shell>
+  );
+  if (step === 'lane' && lane) return (
+    <>
+      <LiveCamera onVideo={setCam} />
+      <StationSetup setup={lane} testId={t.id} videoEl={() => cam} hasVideo={!!cam} loadClip={() => undefined} onClose={() => setStep('setup')} onSaved={() => { void reloadStations().then(() => setStep('setup')); }} />
+    </>
   );
   if (step === 'explain') return (
     <Shell stage={stage} title={title} {...p}>
@@ -415,6 +451,7 @@ function Result({ f, s, title, stage, clip, testId, onRetake, onKept, onWorkspac
           </div>
         ))}
       </div>
+      <ZonesView zones={r.zones} />
       {r.flags.length > 0 && (
         <div className="flex flex-col gap-1.5">
           {r.flags.slice(0, 4).map((x, k) => <div key={k} className={`rounded-lg px-3 py-2 text-[14px] ${x.level === 'error' ? 'bg-red-950/60 text-red-200' : 'bg-amber-950/50 text-amber-100'}`}>{x.message}</div>)}

@@ -221,15 +221,46 @@ export function sprintLabSteps(tr0: PoseTrack): FootStep[] {
   const MIN = 0.35; // SprintLab's keypoint score threshold
   const col = (i: number) => tr.frames.map((f) => (f.k && (f.k[i * 3 + 2] ?? 0) >= MIN ? { x: f.k[i * 3] * w, y: f.k[i * 3 + 1] * h } : null));
   const com = tr.frames.map((f) => (f.k && f.k[23 * 3 + 2] >= MIN && f.k[24 * 3 + 2] >= MIN ? { x: ((f.k[69] + f.k[72]) / 2) * w, y: ((f.k[70] + f.k[73]) / 2) * h } : null));
-  const left = detectContacts(col(29), col(31), fps, 'left', com, [], null);
-  const right = detectContacts(col(30), col(32), fps, 'right', com, left, null);
   const Hraw = tr.frames.map((f) => (f.k ? heightPx(f.k, w, h) : null));
   const win = Math.max(3, Math.round(fps * 0.5));
   const Hat = (i: number) => med(Hraw.slice(Math.max(0, i - win), i + win + 1).filter((x): x is number => x != null && x > 0));
-  const steps: FootStep[] = [...left, ...right].sort((a, b) => a.contactFrame - b.contactFrame).map((c) => ({
+  // The ground where it is at each moment: a following / tilting camera, or an athlete coming toward
+  // the camera, moves the ground up and down the picture. Each foot is measured against the ground
+  // around that moment (and the body's size then), so one clip-wide floor doesn't miss or invent steps.
+  const low = tr.frames.map((f) => { if (!f.k) return null; let y = -1; for (const i of [29, 30, 31, 32]) if ((f.k[i * 3 + 2] ?? 0) >= MIN) y = Math.max(y, f.k[i * 3 + 1] * h); return y >= 0 ? y : null; });
+  // ground samples = the planted moments: the lowest foot point is at its lowest for ±0.12 s around it
+  const rad = Math.max(2, Math.round(fps * 0.12));
+  const gs: [number, number][] = [];
+  for (let i = 0; i < low.length; i++) {
+    const y = low[i];
+    if (y == null) continue;
+    let top = -Infinity;
+    for (let j = Math.max(0, i - rad); j <= Math.min(low.length - 1, i + rad); j++) { const v = low[j]; if (v != null && v > top) top = v; }
+    if (y >= top - 0.5) gs.push([i, y]);
+  }
+  // the ground through the clip: joined from one planted moment to the next
+  const ground: (number | null)[] = low.map((_, i) => {
+    if (!gs.length) return null;
+    if (i <= gs[0][0]) return gs[0][1];
+    if (i >= gs[gs.length - 1][0]) return gs[gs.length - 1][1];
+    let a = 0, b = gs.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (gs[m][0] <= i) a = m; else b = m; }
+    const [i0, y0] = gs[a], [i1, y1] = gs[b];
+    return i1 === i0 ? y0 : y0 + ((y1 - y0) * (i - i0)) / (i1 - i0);
+  });
+  const Hall = Hraw.filter((x): x is number => x != null && x > 0);
+  const Hmed = Hall.length ? med(Hall) : NaN;
+  const g0 = med(ground.filter((x): x is number => x != null));
+  const level = (i: number, y: number) => { const g = ground[i], Hl = Hat(i); if (g == null || !Number.isFinite(g0)) return y; const sc = Number.isFinite(Hmed) && Number.isFinite(Hl) && Hl > 0 ? Hmed / Hl : 1; return g0 + (y - g) * sc; };
+  const colL = (i: number) => col(i).map((p, j) => (p ? { x: p.x, y: level(j, p.y) } : null));
+  const left = detectContacts(colL(29), colL(31), fps, 'left', com, [], null);
+  const right = detectContacts(colL(30), colL(32), fps, 'right', com, left, null);
+  // where the foot landed, in the picture as filmed
+  const site = (frame: number, foot: 'left' | 'right') => { const hh = col(foot === 'left' ? 29 : 30)[frame], tt = col(foot === 'left' ? 31 : 32)[frame]; return hh && tt ? (hh.y > tt.y ? hh : tt) : hh ?? tt ?? { x: 0, y: 0 }; };
+  const steps: FootStep[] = [...left, ...right].sort((a, b) => a.contactFrame - b.contactFrame).map((c) => { const p = site(c.contactFrame, c.foot); return {
     i: c.contactFrame, t: tr.frames[c.contactFrame]?.t ?? c.contactFrame / fps, side: c.foot === 'left' ? 'L' : 'R',
-    contactMs: Math.round(c.contactTime * 1000), x: c.contactSite.x / w, y: c.contactSite.y / h, H: Hat(c.contactFrame), issue: null,
-  }));
+    contactMs: Math.round(c.contactTime * 1000), x: p.x / w, y: p.y / h, H: Hat(c.contactFrame), issue: null,
+  }; });
   steps.forEach((s, j) => {
     const p = steps[j - 1];
     if (!p) return;

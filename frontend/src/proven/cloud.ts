@@ -109,7 +109,7 @@ export async function saveAssessment(s: Session, heightM: number | null): Promis
     app: 'PROVEN Lab', version: 1, startedAt: s.startedAt, localId: s.id,
     tests: done.map((id) => {
       const r = s.results[id].report;
-      return { id, name: r.testName, clip: s.results[id].clip, metrics: r.metrics, flags: r.flags, limiters: r.limiters, splits: r.splits ?? null, reps: r.reps ?? null, steps: r.steps };
+      return { id, name: r.testName, clip: s.results[id].clip, metrics: r.metrics, flags: r.flags, limiters: r.limiters, splits: r.splits ?? null, reps: r.reps ?? null, steps: r.steps, zones: r.zones ?? null };
     }),
     skipped: s.skipped,
   };
@@ -209,7 +209,7 @@ function measurementRows(sessionId: string, athleteId: string, testId: string, r
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
     if (/Frame$/.test(k)) continue; // video positions, not measurements
     const gate = k.startsWith('gate_');
-    const rule = ruled && (k.startsWith('rule_') || RULE_BEST.has(k));
+    const rule = ruled && (k.startsWith('rule_') || k.startsWith('zone') || RULE_BEST.has(k));
     rows.push({
       session_id: sessionId, attempt_id: attemptId, athlete_id: athleteId, exercise_key: testId, metric: k, value: v, unit: unitOf(k.replace(/^gate_/, '').replace(/^rule_/, '')),
       source: gate ? 'timing_gate' : rule ? 'calibrated_video' : 'video_ai', device: gate ? 'PROVEN camera gates' : rule ? 'PROVEN rules · station lane' : 'PROVEN Lab',

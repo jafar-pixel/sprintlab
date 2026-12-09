@@ -4,7 +4,10 @@
 // data under the keys the protocol's best-attempt rule reads, so the best attempt follows the rules.
 import type { PoseTrack } from '../athlete/pose';
 import { fitLane } from '../athlete/lanecal';
-import { stepsOf } from '../athlete/analysis';
+import { stepsOf, travelDirection } from '../athlete/analysis';
+import type { LaneFit } from '../athlete/lanecal';
+import { runWindow } from '../athlete/steps';
+import { ZONE_DEFS, zoneData, zoneRange, zoneStats, zoneWindows, zonesFor, type ZoneId, type ZoneStat } from '../athlete/zones';
 import { setupForDrill, type TestSetup } from '../athlete/testSetups';
 import { measureTest, type TestResult } from '../athlete/testMeasure';
 import { greyFrame, loadStations, shiftMarks, unpackGrey, viewMatch, type Station } from '../athlete/station';
@@ -29,7 +32,28 @@ export function labTrack(getKeypoints: (f: number) => KP[] | null | undefined, t
   return { fps, w, h, frames, model: 'proven-lab-wholebody' };
 }
 
-export interface RuleRun { setup: TestSetup; station: Station | null; match: number | null; result: TestResult | null; reason: string | null; data: Record<string, number>; invalid: boolean }
+/** One Speed Development zone of an attempt: where it is in the clip and its numbers. */
+export interface ZoneOut { id: ZoneId; name: string; color: string; range: string; window: string | null; note: string | null; stats: ZoneStat[] }
+export interface RuleRun { setup: TestSetup; station: Station | null; match: number | null; result: TestResult | null; reason: string | null; data: Record<string, number>; invalid: boolean; zones: ZoneOut[] }
+
+/** The attempt's zones (sprint tests): split at the lane's zone lines, or the run as one block without a lane. */
+export function zonesOf(setup: TestSetup, track: PoseTrack, fit: LaneFit | null): { zones: ZoneOut[]; data: Record<string, number> } {
+  const plan = zonesFor(setup);
+  if (!plan.length || setup.kind === 'screen') return { zones: [], data: {} };
+  const steps = stepsOf(track);
+  const laneOk = !!fit && fit.n >= 5 && fit.grade !== 'check';
+  const wins = zoneWindows({ plan, tr: track, fit: laneOk ? fit : null, setup, run: runWindow(steps), cuts: [] });
+  const dir = travelDirection(track);
+  const data: Record<string, number> = {};
+  const zones = wins.map((z) => {
+    const stats = zoneStats(track, steps, z, dir, laneOk);
+    Object.assign(data, zoneData(z, stats));
+    const d = ZONE_DEFS[z.id];
+    const note = z.t0 == null || z.t1 == null ? (laneOk ? 'Not fully in view in this clip.' : 'Set up the station to split the run into zones.') : null;
+    return { id: z.id, name: d.name, color: d.color, range: zoneRange(z), window: z.t0 != null && z.t1 != null ? `${z.t0.toFixed(2)}–${z.t1.toFixed(2)} s` : null, note, stats };
+  });
+  return { zones, data };
+}
 
 /** Keys the protocols' best-attempt rules read (proven_protocols.best_metric). */
 function bestKeys(s: TestSetup, r: TestResult): Record<string, number> {
@@ -52,7 +76,8 @@ function bestKeys(s: TestSetup, r: TestResult): Record<string, number> {
 export async function measureByRules(testId: string, track: PoseTrack, video: HTMLVideoElement | null): Promise<RuleRun | null> {
   const setup = setupForDrill(testId);
   if (!setup) return null; // vertical jumps, screens: not measured on a lane
-  const base: RuleRun = { setup, station: null, match: null, result: null, reason: null, data: {}, invalid: false };
+  const base: RuleRun = { setup, station: null, match: null, result: null, reason: null, data: {}, invalid: false, zones: [] };
+  const noLane = () => { const z = zonesOf(setup, track, null); return { zones: z.zones, data: z.data }; };
   if (setup.kind === 'screen') {
     // screens: rep counts from joint angles, no station or lane
     const result = measureTest(track, null, setup, []);
@@ -60,8 +85,8 @@ export async function measureByRules(testId: string, track: PoseTrack, video: HT
   }
   const all = await loadStations().catch(() => [] as Station[]);
   const mine = all.filter((s) => s.ref && (s.test === testId || setup.drills.includes(s.test ?? '')));
-  if (!mine.length) return { ...base, reason: `No station saved for ${setup.name}. Set the lane on a calibration clip in Studio (every cone) and tap Save + station.` };
-  if (!video || video.readyState < 2) return { ...base, reason: 'The video is not ready to compare with the station.' };
+  if (!mine.length) return { ...base, ...noLane(), reason: `No station saved for ${setup.name}. Set up the station for this test: tap every cone with its distance.` };
+  if (!video || video.readyState < 2) return { ...base, ...noLane(), reason: 'The video is not ready to compare with the station.' };
   const cur = greyFrame(video);
   let best: { st: Station; dx: number; dy: number; score: number } | null = null;
   for (const st of mine) {
@@ -69,9 +94,10 @@ export async function measureByRules(testId: string, track: PoseTrack, video: HT
     const m = viewMatch(unpackGrey(st.ref.data), cur.g, cur.w, cur.h, null);
     if (!best || m.score > best.score) best = { st, ...m };
   }
-  if (!best || best.score < 0.6) return { ...base, match: best?.score ?? null, reason: 'The camera view does not match the saved station: the tripod moved or this is another setup. Recalibrate the station.' };
+  if (!best || best.score < 0.6) return { ...base, ...noLane(), match: best?.score ?? null, reason: 'The camera view does not match the saved station: the tripod moved or this is another setup. Recalibrate the station.' };
   const fit = fitLane(shiftMarks(best.st, best.dx, best.dy));
   const result = measureTest(track, fit, setup, stepsOf(track));
   const invalid = !!result?.issues.some((x) => /not a valid|past 15 yd|over the takeoff line|not a continuous/i.test(x));
-  return { ...base, station: best.st, match: best.score, result, data: result ? bestKeys(setup, result) : {}, invalid };
+  const z = zonesOf(setup, track, fit);
+  return { ...base, station: best.st, match: best.score, result, data: { ...(result ? bestKeys(setup, result) : {}), ...z.data }, invalid, zones: z.zones };
 }

@@ -155,6 +155,8 @@ export function useProvenFlow(a: FlowArgs) {
   const attemptKey = `${testId}:${sess.attempts?.[testId]?.length ?? 0}`;
   const lastTest = useRef(attemptKey);
   const lastAutoClip = useRef(clipKey);
+  /** Setting up a station: the clip on screen is the cone view, not an attempt. */
+  const [stationMode, setStationMode] = useState(false);
   useEffect(() => {
     if (attemptKey !== lastTest.current) {
       lastTest.current = attemptKey;
@@ -263,11 +265,13 @@ export function useProvenFlow(a: FlowArgs) {
   // Self-advancing: a clip loaded (or recorded) for the test that is up is
   // analyzed straight away; no Start button.
   useEffect(() => {
+    // a cone-view clip for a station is never analysed as an attempt
+    if (stationMode && clipKey) { lastAutoClip.current = clipKey; return; }
     if (sess.stage !== 'testing' || phase !== 'setup' || !canStart || !clipKey || markingStation) return;
     if (clipKey === lastAutoClip.current) return;
     lastAutoClip.current = clipKey;
     kickOff();
-  }, [sess.stage, phase, canStart, clipKey, markingStation, kickOff]);
+  }, [sess.stage, phase, canStart, clipKey, markingStation, kickOff, stationMode]);
 
   // ── Analysis done → AI sets scale, lines, direction, first movement ─────
   // Works from the raw pose, because SprintLab computes nothing until it has
@@ -565,6 +569,8 @@ export function useProvenFlow(a: FlowArgs) {
 
   // ── PROVEN Measurement Rules: the attempt measured on its station's calibrated lane ──
   const [ruleRun, setRuleRun] = useState<RuleRun | null>(null);
+  /** Bumped when a station is saved: the attempt is measured again on it. */
+  const [rulesKey, setRulesKey] = useState(0);
   useEffect(() => {
     setRuleRun(null);
     if (phase !== 'report' || !baseReport || !a.totalFrames || !a.poseFrameW) return;
@@ -575,10 +581,11 @@ export function useProvenFlow(a: FlowArgs) {
     }, 50);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, !!baseReport, test.id, a.totalFrames, a.fps, a.poseFrameW]);
+  }, [phase, !!baseReport, test.id, a.totalFrames, a.fps, a.poseFrameW, rulesKey]);
   const report: FlowReport | null = useMemo(() => {
     if (!baseReport || !ruleRun) return baseReport;
     const r: FlowReport = { ...baseReport, metrics: [...baseReport.metrics], flags: [...baseReport.flags], data: { ...baseReport.data } };
+    if (ruleRun.zones.length) { r.zones = ruleRun.zones; for (const [k, v] of Object.entries(ruleRun.data)) if (k.startsWith('zone')) r.data[k] = v; }
     if (ruleRun.reason) { r.flags.unshift({ level: 'check', message: `Rules: ${ruleRun.reason}` }); return r; }
     const res = ruleRun.result;
     if (res) {
@@ -679,6 +686,13 @@ export function useProvenFlow(a: FlowArgs) {
     hasVideo: !!a.video,
     videoTitle: a.video?.title ?? null,
     loadClip: a.onLoadClip,
+    /** The clip on screen (station setup takes its picture). */
+    videoEl: () => a.videoEl?.() ?? null,
+    /** Measure the attempt again (after a station is saved). */
+    remeasure: () => setRulesKey((k) => k + 1),
+    /** Why the rules could not measure this attempt (no station, view does not match). */
+    rulesReason: ruleRun?.reason ?? null,
+    setStationMode,
   };
 }
 

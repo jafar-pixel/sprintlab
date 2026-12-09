@@ -1,3 +1,4 @@
+import type { ZoneOut } from './rules';
 // PROVEN Flow analysis: pure functions on SprintLab's own outputs
 // (CoM track, merged ground contacts, joint series). Mirrors SprintLab's
 // CoMTab timing math so the report matches what the telemetry panel shows.
@@ -252,6 +253,8 @@ export interface FlowReport {
   reps?: { n: number; frame: number; contactMs: number | null; flightMs: number; heightCm: number; rsi: number | null }[];
   /** Raw numbers for saving to the athlete record. */
   data: Record<string, number | null>;
+  /** Sprint tests: the Speed Development zones of this rep and their numbers. */
+  zones?: ZoneOut[];
 }
 
 export interface ReportInput {
