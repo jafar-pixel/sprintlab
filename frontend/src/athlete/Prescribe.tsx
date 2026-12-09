@@ -11,6 +11,7 @@ import { activeProgram, saveProgram } from './profile';
 import { QUALITIES, qualityValues } from './Overview';
 import type { PlanWeek, Program } from './training';
 import { Panel, Tag } from './ui';
+import { DrillLink } from './DrillCard';
 
 export interface Rx { name: string; dose: string; why: string; fault?: string }
 interface Guide { fault_keys: string[]; doses: Record<string, string> | null; exercise_library: { name: string; category: string | null } | null; status: string }
@@ -103,7 +104,7 @@ export function Prescribe({ athleteId, onPlan }: { athleteId: string; onPlan: ()
               <div className="flex items-center gap-2"><Tag tone="red">!</Tag><span className="text-[14px] font-bold text-white">{f.name}</span><span className="text-[11px] text-[#8A9AB5]">Impact {f.impact}</span></div>
               <ul className="mt-1 ml-1 text-[12px] text-[#B8C4D8] list-disc list-inside">
                 <li>Goal: fix {f.causes.find((c) => c.key === f.cause)?.label.toLowerCase() ?? f.name.toLowerCase()}</li>
-                <li>Drills: {f.rx.length ? f.rx.map((r) => `${r.name} (${r.dose})`).join(', ') : 'no library drill for this yet — add one in the plan'}</li>
+                <li>Drills: {f.rx.length ? f.rx.map((r, k) => <span key={r.name}>{k > 0 && ', '}<DrillLink name={r.name} /> ({r.dose})</span>) : 'none in the library yet — add one in the plan'}</li>
               </ul>
             </div>
           ))}

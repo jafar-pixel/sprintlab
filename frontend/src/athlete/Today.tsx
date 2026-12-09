@@ -9,6 +9,7 @@ import { BLUE, Btn, Card, Label, ORANGE } from './ui';
 import { CardView, useCards } from './Cards';
 import { SensorBar } from './SensorBar';
 import type { SensorSummary } from './sensors';
+import { DrillLink } from './DrillCard';
 
 export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, drillName: string) => void }) {
   const athleteId = me.athlete?.id;
@@ -79,7 +80,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
           <Card key={i} className="flex flex-col gap-2">
             <div className="flex items-start gap-2">
               <div className="flex-1">
-                <div className="text-sm font-semibold">{b.name}</div>
+                <DrillLink name={b.name} className="text-sm font-semibold" />
                 {b.dose && <div className="text-xs text-[#FF9A4A]">{b.dose}</div>}
                 {b.note && <div className="text-[11px] text-[#8A9AB5] mt-0.5">{b.note}</div>}
               </div>

@@ -10,6 +10,7 @@ import { DrillMap, GroupTiles, groupsFor, mapForFaults } from '../proven/testMap
 import type { Me } from './api';
 import { FAULT_MUSCLES } from './muscles';
 import { Btn, Card, Label, Segmented } from './ui';
+import { DrillLink } from './DrillCard';
 
 interface K { id: string; kind: string; title: string; url: string | null; source: string | null; published_at: string | null; summary: string | null; takeaway: string | null;
   method_tags: string[]; fault_keys: string[]; evidence_level: string | null; youth_safe: boolean | null; metrics: Record<string, number> | null; status: string; coach_note: string | null }
@@ -147,7 +148,7 @@ export function Knowledge({ me }: { me: Me }) {
         <Card key={g.exercise_library_id} className="flex flex-col gap-1.5">
           <div className="flex items-start gap-2">
             <div className="flex-1">
-              <div className="text-sm font-semibold">{g.exercise_library?.name}</div>
+              <DrillLink name={g.exercise_library?.name ?? ''} className="text-sm font-semibold" />
               <div className="text-[11px] text-[#8A9AB5]">{g.exercise_library?.category?.replace(/_/g, ' ')} · {g.methods.join(', ')}</div>
             </div>
             <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${g.status === 'coach_approved' ? 'text-[#FF9A4A] bg-proven/15' : 'text-zinc-400 bg-zinc-800'}`}>{g.status === 'coach_approved' ? 'Approved' : 'Draft'}</span>

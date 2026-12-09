@@ -9,6 +9,7 @@ import type { Growth, Me, Video } from './api';
 import { betterOf } from './metrics';
 import { BLUE, CYAN, Card, Label, ORANGE, fmtDate, plural } from './ui';
 import { GuideCards } from './Cards';
+import { DrillLink } from './DrillCard';
 
 const KEY_METRICS: Record<string, { key: string; label: string; unit: string; digits: number }[]> = {
   start10: [{ key: 'gate_total', label: '40 yd', unit: 's', digits: 2 }, { key: 'gate_split0_10', label: '10 yd', unit: 's', digits: 2 }],
@@ -125,7 +126,7 @@ export function Path({ me }: { me: Me }) {
                   const n = videos.filter((v) => v.drill === d.key).length;
                   return (
                     <div key={d.key} className="flex items-center gap-2 text-xs">
-                      <span className="flex-1 text-zinc-200">{d.name}</span>
+                      <DrillLink name={d.name} className="flex-1 text-zinc-200" />
                       {d.fault && <span className="text-[10px] text-orange-300/80 truncate max-w-[40%]">{d.fault}</span>}
                       <span className={`tabular-nums ${n ? 'text-[#FF9A4A]' : 'text-zinc-600'}`}>{n} 🎥</span>
                     </div>
