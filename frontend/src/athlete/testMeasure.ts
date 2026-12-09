@@ -333,3 +333,80 @@ export function measureTest(tr: PoseTrack, fit: LaneFit | null, s: TestSetup | n
   }
 }
 export { r as round2 };
+
+// ── several cameras, one run ─────────────────────────────────────────────────
+export interface RunPart { tr: PoseTrack; fit: LaneFit; steps: Step[]; label: string }
+
+/** Every whole-unit mark a part's hips cross, with the time (its own clock). */
+function crossTable(p: RunPart, s: TestSetup): Map<number, number> {
+  const h = hipMeters(p.tr, p.fit);
+  const dir = runDir(h);
+  const seen = h.filter((v): v is number => v != null);
+  const out = new Map<number, number>();
+  if (!seen.length) return out;
+  // only what this camera can see: inside its calibrated cones (± a quarter unit)
+  const cones = p.fit.residuals.map((r) => r.m);
+  const span = [Math.min(...cones) - 0.25 * UNIT_M[s.unit], Math.max(...cones) + 0.25 * UNIT_M[s.unit]];
+  const inView = (m: number) => m >= span[0] && m <= span[1];
+  const lo = Math.ceil(fromMeters(s, Math.max(Math.min(...seen), span[0]))), hi = Math.floor(fromMeters(s, Math.min(Math.max(...seen), span[1])));
+  for (let v = lo; v <= hi; v++) { const t = crossing(p.tr, h, toMeters(s, v), dir); if (t != null) out.set(v, t); }
+  for (const m of s.marks) { if (!inView(toMeters(s, m.at))) continue; const t = crossing(p.tr, h, toMeters(s, m.at), dir); if (t != null) out.set(m.at, t); }
+  return out;
+}
+
+/**
+ * Join the cameras of one run (rules: "Joining cameras"). Parts are in run order. Each part's clock is
+ * moved onto the first camera's by the marks both it and the camera before it see (median offset).
+ */
+export function joinRun(parts: RunPart[], s: TestSetup): TestResult & { offsets: number[] } {
+  const out: TestResult & { offsets: number[] } = { results: [], issues: [], times: [], offsets: [0] };
+  if (parts.length < 2) return { ...out, issues: ['Pick at least two cameras of the same run.'] };
+  const tables = parts.map((p) => crossTable(p, s));
+  const joined = new Map<number, number>(tables[0]);
+  for (let i = 1; i < parts.length; i++) {
+    const shared = [...tables[i].keys()].filter((v) => tables[i - 1].has(v));
+    if (!shared.length) return { ...out, issues: [`${parts[i].label} shares no mark with ${parts[i - 1].label}: the cameras' sections must overlap at a mark (e.g. both see 10 yd).`] };
+    const prevOff = out.offsets[i - 1];
+    const off = med(shared.map((v) => tables[i - 1].get(v)! + prevOff - tables[i].get(v)!));
+    out.offsets.push(off);
+    for (const [v, t] of tables[i]) if (!joined.has(v)) joined.set(v, t + off);
+  }
+  // the clock starts at first movement, seen by the camera that sees the start
+  const startMark = s.marks.find((m) => m.kind === 'start');
+  let t0: number | null = null, from = '';
+  if (s.kind !== 'fly' && startMark) {
+    const h0 = hipMeters(parts[0].tr, parts[0].fit);
+    t0 = firstMovement(parts[0].tr, h0, runDir(h0));
+    from = 'first movement';
+  }
+  if (t0 == null && s.kind === 'fly' && joined.has(0)) { t0 = joined.get(0)!; from = 'gate 1'; }
+  if (t0 == null) return { ...out, issues: ['The start is not seen by the first camera: put the camera that sees the start first.'] };
+  out.times.push({ t: t0, label: from });
+  // steps from every camera on the one clock; overlapping cameras see some steps twice: keep one
+  const steps: Step[] = [];
+  parts.forEach((p, i) => p.steps.forEach((x) => {
+    const t = x.t + out.offsets[i];
+    if (!steps.some((y) => y.side === x.side && Math.abs(y.t - t) < 0.06)) steps.push({ ...x, t });
+  }));
+  steps.sort((a, b) => a.t - b.t);
+  const splits = s.marks.filter((m) => (m.kind === 'split' || m.kind === 'finish' || m.kind === 'brake' || m.kind === 'stop') && !(s.unit !== 'm' && m.label.endsWith(' m')))
+    .filter((m) => joined.has(m.at)).sort((a, b) => a.at - b.at);
+  let prevT = t0, prevAt = s.kind === 'fly' ? 0 : (startMark?.at ?? 0);
+  for (const m of splits) {
+    const t = joined.get(m.at)!;
+    if (t <= prevT) continue;
+    const st = steps.filter((x) => x.t >= prevT && x.t < t);
+    const dist = (m.at - prevAt) * UNIT_M[s.unit];
+    out.results.push({ label: `${prevAt === (startMark?.at ?? 0) && s.kind !== 'fly' ? 'Start' : prevAt} → ${m.at} ${s.unit}`, value: `${(t - prevT).toFixed(2)} s`, raw: t - prevT, note: `${(dist / (t - prevT)).toFixed(2)} m/s · ${st.length} steps` });
+    out.times.push({ t, label: m.label });
+    prevT = t; prevAt = m.at;
+  }
+  const metric = s.marks.find((m) => s.unit !== 'm' && m.label.endsWith(' m'));
+  if (metric && joined.has(metric.at)) out.results.unshift({ label: `Start → ${metric.label}`, value: `${(joined.get(metric.at)! - t0).toFixed(2)} s`, raw: joined.get(metric.at)! - t0 });
+  const last = splits.filter((m) => joined.get(m.at)! > t0).pop();
+  if (last) out.results.unshift({ label: s.kind === 'fly' ? 'Fly time' : `Time to ${last.at} ${s.unit}`, value: `${(joined.get(last.at)! - t0).toFixed(2)} s`, raw: joined.get(last.at)! - t0, note: `${parts.length} cameras joined` });
+  const contacts = steps.filter((x) => x.t >= t0! && x.contactMs != null).map((x) => x.contactMs!);
+  if (contacts.length >= 2) out.results.push({ label: 'Contact time', value: `${Math.round(med(contacts))} ms`, note: `median of ${contacts.length} steps, all cameras` });
+  out.results.push({ label: 'Steps', value: `${steps.filter((x) => x.t >= t0! && x.t <= prevT).length}`, note: 'all cameras, no step counted twice' });
+  return out;
+}

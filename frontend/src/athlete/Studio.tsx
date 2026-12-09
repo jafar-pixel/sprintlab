@@ -16,11 +16,11 @@ import type { AthleteRow, Me, Video } from './api';
 import { fitLane, GRADE_TEXT, type Mark } from './lanecal';
 import { SETUPS, NO_GRID, setupById, setupForDrill } from './testSetups';
 import { drawTestGrid } from './gridOverlay';
-import { measureTest } from './testMeasure';
+import { joinRun, measureTest, type RunPart } from './testMeasure';
 import { greyFrame, loadStations, packGrey, saveStation, shiftMarks, unpackGrey, viewMatch, type Station } from './station';
 import { SERVER_MODEL, serverReachable, trackClipServer } from './serverPose';
 import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
-import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
+import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, stepsOf, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
 import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, drawStyled, speedSeries, timingOf } from './labtools';
 import type { Timing, TimingResult, ViewMode } from './labtools';
@@ -146,6 +146,40 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const testSteps = useMemo(() => (testWin ? steps.filter((x) => x.t >= testWin[0] - 0.05 && x.t <= testWin[1] + 0.05) : steps), [steps, testWin]);
   const stride = useMemo(() => (gtrack ? strideOf(gtrack, testSteps, follows ? null : scale) : null), [gtrack, testSteps, scale, follows]);
   const mTest = useMemo(() => (gtrack && testWin ? measure({ ...gtrack, frames: gtrack.frames.map((f) => (f.t >= testWin[0] && f.t <= testWin[1] ? f : { ...f, k: null })) }, heightM) : null), [gtrack, testWin, heightM]);
+  // ── several cameras, one run: the other cameras' clips of the same rep ──
+  const [joinIds, setJoinIds] = useState<string[]>([]);
+  const [joinPick, setJoinPick] = useState<Video[] | null>(null);
+  const [joinParts, setJoinParts] = useState<{ id: string; part: RunPart | null; why?: string }[]>([]);
+  useEffect(() => { const n = notes.find((x) => x.title === '__join'); try { setJoinIds(n?.body ? JSON.parse(n.body) : []); } catch { setJoinIds([]); } }, [notes]);
+  useEffect(() => {
+    let on = true;
+    void Promise.all(joinIds.map(async (id) => {
+      try {
+        const [tr, ns] = await Promise.all([loadPose(id), listNotes(id)]);
+        const c = ns.find((x) => x.title === '__calibration');
+        let marks: Mark[] = [];
+        try { const j = JSON.parse(c?.body ?? ''); marks = Array.isArray(j.marks) ? j.marks : []; } catch { /* old lane */ }
+        if (!tr) return { id, part: null, why: 'no pose yet: open it in Studio once' };
+        if (marks.length < 5) return { id, part: null, why: 'its lane needs 5+ cones' };
+        const g = groundTrack(tr), fit = fitLane(marks)!;
+        return { id, part: { tr: g, fit, steps: stepsOf(g), label: `clip ${id.slice(0, 4)}` } };
+      } catch (e) { return { id, part: null, why: (e as Error).message }; }
+    })).then((x) => on && setJoinParts(x));
+    return () => { on = false; };
+  }, [joinIds]);
+  const joined = useMemo(() => {
+    if (!setup || !gtrack || !laneFit || !joinParts.length || joinParts.some((p) => !p.part)) return null;
+    const parts: RunPart[] = [{ tr: gtrack, fit: laneFit, steps, label: 'this clip' }, ...joinParts.map((p) => p.part!)];
+    parts.sort((a, b) => Math.min(...a.fit.residuals.map((r) => r.m)) - Math.min(...b.fit.residuals.map((r) => r.m)));
+    return joinRun(parts, setup);
+  }, [setup, gtrack, laneFit, steps, joinParts]);
+  const saveJoin = (ids: string[]) => { setJoinIds(ids); void replaceHidden('__join', { body: JSON.stringify(ids) }).catch((e) => setErr((e as Error).message)); };
+  const openJoin = async () => {
+    try {
+      const all = await listVideos(me, 'all');
+      setJoinPick(all.filter((v) => v.id !== video.id && v.drill === video.drill && (!video.athlete_id || v.athlete_id === video.athlete_id)));
+    } catch (e) { setErr((e as Error).message); }
+  };
   const laneIssue = laneCk.find((c) => c.level === 'error')?.message ?? (stride ? implausible(stride) : null);
   const laneWarn = laneCk.filter((c) => c.level === 'warn').map((c) => c.message);
   const allNumbers = useMemo(() => {
@@ -1477,6 +1511,36 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                           <figure key={g.id} className="flex flex-col gap-1"><img src={`data:image/webp;base64,${g.image_webp}`} alt={g.title} className="w-full rounded-md border border-[#1C2A42]" /><figcaption className="text-[10px] text-zinc-400">{g.title}{g.description ? ` — ${g.description}` : ''}</figcaption></figure>
                         ))}</div>
                       </details>
+                    )}
+                    {setup.cameras.length > 1 && (
+                      <div className="flex flex-col gap-2 rounded-lg border border-[#2A3A56] p-2">
+                        <div className="flex items-center gap-2 text-[12px]"><b>Cameras of this run</b><span className="text-[#8A9AB5]">{1 + joinIds.length} of {setup.cameras.length}</span>
+                          <button type="button" onClick={() => void openJoin()} className="ml-auto h-7 px-3 rounded-md border border-[#00E5FF] text-[#7DF3FF] text-[11px] font-bold">Join cameras</button></div>
+                        {joinPick && (
+                          <div className="flex flex-col gap-1 max-h-48 overflow-auto">
+                            {!joinPick.length && <div className="text-[11px] text-zinc-400">No other clips of this athlete and test.</div>}
+                            {joinPick.map((v) => (
+                              <label key={v.id} className="flex items-center gap-2 text-[11px]">
+                                <input type="checkbox" checked={joinIds.includes(v.id)} onChange={(e) => saveJoin(e.target.checked ? [...joinIds, v.id] : joinIds.filter((x) => x !== v.id))} className="accent-[#00E5FF]" />
+                                {v.title || drillName(v.drill)} · {new Date(v.created_at).toLocaleString()}
+                              </label>
+                            ))}
+                            <button type="button" onClick={() => setJoinPick(null)} className="self-end text-[11px] text-zinc-400">Done</button>
+                          </div>
+                        )}
+                        {joinParts.filter((p) => !p.part).map((p) => <div key={p.id} className="text-[11px] text-amber-300">⚠ Clip {p.id.slice(0, 4)}: {p.why}</div>)}
+                        {joined && (
+                          <>
+                            {joined.results.length > 0 && (
+                              <table className="w-full text-[12px]"><tbody>
+                                {joined.results.map((x) => <tr key={x.label} className="border-t border-[#1C2A42]"><td className="py-1 text-zinc-300">{x.label}</td><td className="py-1 text-right font-mono font-bold text-white">{x.value}</td><td className="py-1 pl-2 text-[10px] text-[#8A9AB5]">{x.note ?? ''}</td></tr>)}
+                              </tbody></table>
+                            )}
+                            {joined.issues.map((x) => <div key={x} className="text-[11px] text-amber-300">⚠ {x}</div>)}
+                            <div className="text-[10px] text-[#8A9AB5]">Joined on the marks neighbouring cameras both see; each camera keeps its own lane calibration.</div>
+                          </>
+                        )}
+                      </div>
                     )}
                     <div className="text-[10px] text-[#8A9AB5]">Measured by PROVEN Measurement Rules v1: times from first movement or mark crossings (hip centre), distances on the calibrated lane. Invalid trials say why.</div>
                   </>

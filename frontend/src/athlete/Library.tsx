@@ -1,7 +1,7 @@
 // Video libraries: my private library, PROVEN Public, and (coaches) clips athletes shared.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { analysesFor, deleteVideo, drillName, listVideos, loadPose, savePhoneAnalysis, updateVideo, usePrescribed, videoUrl } from './api';
+import { analysesFor, deleteVideo, drillName, listVideos, loadPose, savePhoneAnalysis, seedGrids, updateVideo, usePrescribed, videoUrl } from './api';
 import { measure, trackClip } from './pose';
 import type { PoseTrack } from './pose';
 import type { Analysis, AthleteRow, Me, Scope, Video } from './api';
@@ -10,6 +10,8 @@ import { Btn, Card, Clip, LibraryChip, Segmented, StatusChip, fmtDate } from './
 import { BulkUpload } from './BulkUpload';
 
 export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes = [] }: { me: Me; onCompare: (v: Video) => void; onAnalyze?: (v: Video) => void; onAdd?: () => void; refreshKey: number; athletes?: AthleteRow[] }) {
+  // field grid images: a coach's first visit after an update puts any missing ones in the database
+  useEffect(() => { if (me.role !== 'athlete') void seedGrids(); }, [me.role]);
   const isAthlete = me.role === 'athlete';
   const scopes: { id: Scope; label: string }[] = isAthlete
     ? [{ id: 'mine', label: 'My library' }, { id: 'public', label: 'PROVEN Public' }]
