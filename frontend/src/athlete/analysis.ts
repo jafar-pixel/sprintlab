@@ -5,7 +5,7 @@
 
 import { anglesOf, footStrikes } from './pose';
 import type { PoseTrack } from './pose';
-import { cleanTrack, plantedSteps } from './steps';
+import { cleanTrack, sprintLabSteps } from './steps';
 
 export interface Step { t: number; side: 'L' | 'R'; contactMs: number | null; footAheadPct: number | null; kneeAtStrike: number | null; x: number | null; y: number | null; manual?: boolean; issue?: string | null }
 export interface Finding {
@@ -102,8 +102,8 @@ export function cameraFollows(tr: PoseTrack, steps: Step[]): boolean {
 /** Per-step events: which foot, ground contact time, foot placement ahead of the hip, knee bend at touchdown. */
 export function stepsOf(raw: PoseTrack): Step[] {
   const tr = cleanTrack(raw).tr;
-  // Planted feet first: a foot that stands still on the ground after travelling (static camera).
-  const planted = plantedSteps(tr);
+  // Footsteps the SprintLab way (same engine as the PROVEN Lab), on the cleaned, ground-fixed track.
+  const planted = sprintLabSteps(tr);
   if (planted.length >= 2) {
     const H = bodyH(tr), dir = travelDirection(tr);
     return planted.map((p) => {

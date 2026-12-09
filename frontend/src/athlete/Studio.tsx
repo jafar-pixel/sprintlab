@@ -18,6 +18,7 @@ import { SETUPS, NO_GRID, setupById, setupForDrill } from './testSetups';
 import { drawTestGrid } from './gridOverlay';
 import { measureTest } from './testMeasure';
 import { greyFrame, loadStations, packGrey, saveStation, shiftMarks, unpackGrey, viewMatch, type Station } from './station';
+import { SERVER_MODEL, serverReachable, trackClipServer } from './serverPose';
 import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, strideOf } from './analysis';
 import type { Finding, Step, StrideSummary } from './analysis';
@@ -383,9 +384,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     if (!url) return;
     setPoseMsg('Tracking pose…');
     try {
-      const tr = await trackClip(url, (p) => setPoseMsg(`Tracking everyone… ${Math.round(p * 100)}%`));
+      // Same engine as the PROVEN Lab (SprintLab whole-body pose on AiQ); the phone pose only when AiQ can't be reached.
+      const server = await serverReachable();
+      const tr = server
+        ? await trackClipServer(url, (p) => setPoseMsg(`SprintLab pose on AiQ… ${Math.round(p * 100)}%`))
+        : await trackClip(url, (p) => setPoseMsg(`AiQ not reachable — phone pose (preview)… ${Math.round(p * 100)}%`));
       setTrack(tr); setPoseOn(true); setPoseMsg(null);
-      void keepPeople(tr);
+      if (!server) void keepPeople(tr);
       if (isCoach || video.uploaded_by === me.profileId) {
         try { await savePhoneAnalysis(me, { id: video.id, athlete_id: athleteId }, tr, measure(tr, heightM)); onChanged?.(); } catch { /* numbers still shown */ }
       }
@@ -1440,6 +1445,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                     {SETUPS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                   </select>
                 </div>
+                {track && track.model !== SERVER_MODEL && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 text-[12px] text-amber-100">
+                    This clip was tracked with the phone pose, not the SprintLab pose the PROVEN Lab uses.
+                    <button type="button" onClick={() => void runPose()} className="ml-auto h-7 px-3 rounded-md bg-amber-400 text-black font-bold">Re-run with SprintLab pose</button>
+                  </div>
+                )}
                 {!setup && NO_GRID.has(video.drill ?? '') && <div className="text-[11px] text-zinc-400">Vertical jumps are measured from flight time, not a grid.</div>}
                 {setup && (
                   <>

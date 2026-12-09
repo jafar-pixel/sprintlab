@@ -6,6 +6,7 @@
 //    contact time = how long it stays planted, position = the median foot spot while planted.
 // 4. Each step says if its distance can be trusted (side-on, same distance from the camera).
 import type { PoseTrack } from './pose';
+import { detectContacts } from '../components/dashboard/useSprintMetrics';
 
 export interface CleanReport { frames: number; dupes: number; rejected: number; swaps: number; filled: number }
 
@@ -203,6 +204,37 @@ export function plantedSteps(tr: PoseTrack): FootStep[] {
     if (!p) return;
     if (s.t - p.t > 0.8) { s.issue = 'gap before this step (a step was missed)'; return; }
     const dx = Math.abs(s.x - p.x) * tr.w, dy = Math.abs(s.y - p.y) * tr.h;
+    if (Math.abs(s.H - p.H) / Math.max(s.H, p.H) > 0.08 || dy > dx * 0.6) s.issue = 'athlete moving toward or away from the camera';
+  });
+  return steps;
+}
+
+/**
+ * Footsteps exactly as SprintLab finds them (the PROVEN Lab engine): for each foot, the lower of heel
+ * and big toe; on the ground while it is in the bottom 10% of that foot's height range; gaps under
+ * 4 frames merged; contacts of 50–600 ms kept. Run on the cleaned, ground-fixed track, so a panning
+ * camera doesn't move the ground. Each step then gets the same measurability check as above.
+ */
+export function sprintLabSteps(tr0: PoseTrack): FootStep[] {
+  const tr = cleanTrack(tr0).tr;
+  const { w, h, fps } = tr;
+  const MIN = 0.35; // SprintLab's keypoint score threshold
+  const col = (i: number) => tr.frames.map((f) => (f.k && (f.k[i * 3 + 2] ?? 0) >= MIN ? { x: f.k[i * 3] * w, y: f.k[i * 3 + 1] * h } : null));
+  const com = tr.frames.map((f) => (f.k && f.k[23 * 3 + 2] >= MIN && f.k[24 * 3 + 2] >= MIN ? { x: ((f.k[69] + f.k[72]) / 2) * w, y: ((f.k[70] + f.k[73]) / 2) * h } : null));
+  const left = detectContacts(col(29), col(31), fps, 'left', com, [], null);
+  const right = detectContacts(col(30), col(32), fps, 'right', com, left, null);
+  const Hraw = tr.frames.map((f) => (f.k ? heightPx(f.k, w, h) : null));
+  const win = Math.max(3, Math.round(fps * 0.5));
+  const Hat = (i: number) => med(Hraw.slice(Math.max(0, i - win), i + win + 1).filter((x): x is number => x != null && x > 0));
+  const steps: FootStep[] = [...left, ...right].sort((a, b) => a.contactFrame - b.contactFrame).map((c) => ({
+    i: c.contactFrame, t: tr.frames[c.contactFrame]?.t ?? c.contactFrame / fps, side: c.foot === 'left' ? 'L' : 'R',
+    contactMs: Math.round(c.contactTime * 1000), x: c.contactSite.x / w, y: c.contactSite.y / h, H: Hat(c.contactFrame), issue: null,
+  }));
+  steps.forEach((s, j) => {
+    const p = steps[j - 1];
+    if (!p) return;
+    if (s.t - p.t > 0.8) { s.issue = 'gap before this step (a step was missed)'; return; }
+    const dx = Math.abs(s.x - p.x) * w, dy = Math.abs(s.y - p.y) * h;
     if (Math.abs(s.H - p.H) / Math.max(s.H, p.H) > 0.08 || dy > dx * 0.6) s.issue = 'athlete moving toward or away from the camera';
   });
   return steps;
