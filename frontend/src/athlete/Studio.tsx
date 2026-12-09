@@ -150,7 +150,6 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [joinIds, setJoinIds] = useState<string[]>([]);
   const [joinPick, setJoinPick] = useState<Video[] | null>(null);
   const [joinParts, setJoinParts] = useState<{ id: string; part: RunPart | null; why?: string }[]>([]);
-  useEffect(() => { const n = notes.find((x) => x.title === '__join'); try { setJoinIds(n?.body ? JSON.parse(n.body) : []); } catch { setJoinIds([]); } }, [notes]);
   useEffect(() => {
     let on = true;
     void Promise.all(joinIds.map(async (id) => {
@@ -205,6 +204,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
 
   // notes, reports, voice-over
   const [notes, setNotes] = useState<VideoNote[]>([]);
+  useEffect(() => { const n = notes.find((x) => x.title === '__join'); try { setJoinIds(n?.body ? JSON.parse(n.body) : []); } catch { setJoinIds([]); } }, [notes]);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [panel, setPanel] = useState<Panel>('measure');
   // SprintLab features

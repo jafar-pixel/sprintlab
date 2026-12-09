@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Guard } from './Guard';
 import { Bell, BookOpen, Camera, ClipboardList, Film, GitCompare, PersonStanding, Search, Upload, UserPlus, Users, Video as VideoIcon } from 'lucide-react';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { listMyAthletes, signIn, signOut, useMe } from './api';
@@ -122,7 +123,7 @@ function Main({ me }: { me: Me }) {
       </div>
     </nav>
   );
-  const studioView = studio && <MapAthlete.Provider value={studio.athlete_id ?? null}><Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} /></MapAthlete.Provider>;
+  const studioView = studio && <MapAthlete.Provider value={studio.athlete_id ?? null}><Guard key={studio.id} onBack={() => setStudio(null)}><Studio me={me} video={studio} athletes={athletes} onClose={() => setStudio(null)} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} /></Guard></MapAthlete.Provider>;
 
   // Athletes: the phone app.
   if (isAthlete) {
