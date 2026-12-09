@@ -63,7 +63,9 @@ const HAVE = new Set(ART_FILES);
 const artUrl = (p: string) => `${import.meta.env.BASE_URL}drillcard/${p}`;
 /** The athlete's age and sex first, then the same sex at other ages, then the other sex. */
 function variants(age: Age, sex: Sex): [Age, Sex][] {
-  const ages = [age, ...(['a1418', 'acol', 'a1113', 'a0810'] as Age[]).filter((a) => a !== age)];
+  // nearest age group first
+  const NEAR: Record<Age, Age[]> = { a0810: ['a0810', 'a1113', 'a1418', 'acol'], a1113: ['a1113', 'a0810', 'a1418', 'acol'], a1418: ['a1418', 'acol', 'a1113', 'a0810'], acol: ['acol', 'a1418', 'a1113', 'a0810'] };
+  const ages = NEAR[age];
   const other: Sex = sex === 'f' ? 'm' : 'f';
   return [...ages.map((a) => [a, sex] as [Age, Sex]), ...ages.map((a) => [a, other] as [Age, Sex])];
 }
