@@ -1,6 +1,10 @@
-// The PROVEN drill artwork in public/drillcard/<slug>/: <slug>_<frame>_<age>_<sex>.webp
-// (frame = start / action / finish …, or seq01, seq02 … for an animated sequence;
-//  age = a0810 · a1113 · a1418 · acol; sex = f · m). Add a file here and to that folder.
+// PROVEN drill-card artwork in public/drillcard/ (age = a0810 · a1113 · a1418 · acol; sex = f · m).
+//   <slug>/<slug>_<frame>_<age>_<sex>.webp      drill art: start / action / finish, or seq01, seq02 … (animated)
+//   athletes/<view>_<age>_<sex>.webp            muscle-map athlete, view = front · back
+//   athletes/<view>_<group>_<age>_<sex>.webp    that athlete's muscle group, white on transparent, same size (lit by role)
+//   muscles/<group>_<age>_<sex>.webp            muscle tile
+// group = glutes · quadriceps · hamstrings · adductors · calves · core · hip_flexors · shins · shoulders_arms · upper_back · chest
+// Add each file to that folder and to this list.
 export const ART_FILES: string[] = [
   'max-velocity-wickets/max-velocity-wickets_start_a1418_f.webp',
   'block-30m-acceleration/block-30m-acceleration_seq01_a1418_f.webp',

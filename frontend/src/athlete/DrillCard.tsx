@@ -1,12 +1,15 @@
-// The PROVEN drill card in the app: the drill's artwork (animated when it has a sequence),
-// the muscles it works (primary / secondary / stabilizer), the limiters it fixes with the cue
-// and the video check, and its progression (easier · this drill · harder).
+// The PROVEN drill card in the app: logo header, the drill and its athlete artwork (animated when it
+// has a sequence), Start / Action / Finish, the muscle map (athlete front and back for every age
+// group and sex, muscles lit by role, muscle tiles), key coaching cues and the progression.
 // Every drill name in the app opens it: Today, Prescribe, Path, Knowledge, the plan editor.
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Flag, Gauge, Play, Timer, Footprints, Layers, Check, X } from 'lucide-react';
 import LIB from './drillLibrary.json';
 import { ART_FILES } from './drillArt';
+import { DRILL_EXTRAS } from './drillExtras';
 import { MuscleMap } from './MuscleMap';
+import { ProvenLockup } from '../proven/brand/ProvenLogo';
 
 export interface LibDrill { name: string; pri: string; cat: string; slug: string; frames: string[]; prim: string[]; sec: string[]; stab: string[]; faults: string[]; reg: string | null; prog: string | null; guide: string | null }
 const DRILLS = LIB as LibDrill[];
@@ -17,16 +20,28 @@ for (const d of DRILLS) { BY_NAME.set(norm(d.name), d); BY_NAME.set(norm(d.slug)
 /** The library drill a name refers to (case, punctuation and the "PROVEN |" prefix ignored). */
 export const findDrill = (name: string | null | undefined): LibDrill | null => (name ? BY_NAME.get(norm(name)) ?? null : null);
 
-// card muscle groups → the app's muscle map
-const GROUP_MUSCLES: Record<string, string[]> = {
-  Glutes: ['gluteus_maximus', 'gluteus_medius'], Quadriceps: ['vastus_lateralis', 'vastus_medialis', 'rectus_femoris'],
-  Hamstrings: ['biceps_femoris', 'semitendinosus'], Adductors: ['adductor_longus_pectineus'], Calves: ['gastrocnemius', 'soleus'],
-  Core: ['rectus_abdominis', 'external_obliques'], 'Hip Flexors*': ['rectus_femoris', 'sartorius', 'tensor_fasciae_latae'],
-  'Shins*': ['extensor_digitorum_longus'], 'Shoulders & Arms*': ['deltoids', 'biceps_brachii', 'triceps_brachii'],
-  'Upper Back*': ['trapezius_upper', 'teres_major', 'latissimus_dorsi'], 'Chest*': ['pectoralis_major'],
+// ── muscle groups ────────────────────────────────────────────────────────────
+interface Group { key: string; label: string; lib: string; muscles: string[] }
+const GROUPS: Group[] = [
+  { key: 'glutes', label: 'Glutes', lib: 'Glutes', muscles: ['gluteus_maximus', 'gluteus_medius'] },
+  { key: 'quadriceps', label: 'Quadriceps', lib: 'Quadriceps', muscles: ['vastus_lateralis', 'vastus_medialis', 'rectus_femoris'] },
+  { key: 'hamstrings', label: 'Hamstrings', lib: 'Hamstrings', muscles: ['biceps_femoris', 'semitendinosus'] },
+  { key: 'adductors', label: 'Adductors', lib: 'Adductors', muscles: ['adductor_longus_pectineus'] },
+  { key: 'calves', label: 'Calves', lib: 'Calves', muscles: ['gastrocnemius', 'soleus'] },
+  { key: 'core', label: 'Core', lib: 'Core', muscles: ['rectus_abdominis', 'external_obliques'] },
+  { key: 'hip_flexors', label: 'Hip Flexors', lib: 'Hip Flexors*', muscles: ['rectus_femoris', 'sartorius', 'tensor_fasciae_latae'] },
+  { key: 'shins', label: 'Shins', lib: 'Shins*', muscles: ['extensor_digitorum_longus'] },
+  { key: 'shoulders_arms', label: 'Shoulders & Arms', lib: 'Shoulders & Arms*', muscles: ['deltoids', 'biceps_brachii', 'triceps_brachii'] },
+  { key: 'upper_back', label: 'Upper Back', lib: 'Upper Back*', muscles: ['trapezius_upper', 'teres_major', 'latissimus_dorsi'] },
+  { key: 'chest', label: 'Chest', lib: 'Chest*', muscles: ['pectoralis_major'] },
+];
+type Role = 'primary' | 'secondary' | 'stabilizer';
+const ROLE: Record<Role, { name: string; color: string; what: string; detail: string }> = {
+  primary: { name: 'Primary', color: '#FF7A1A', what: 'Main driver of force', detail: 'drive, extension, power' },
+  secondary: { name: 'Secondary', color: '#00E5FF', what: 'Supports the movement', detail: 'control, assist, transfer' },
+  stabilizer: { name: 'Stabilizer', color: '#2D7BFF', what: 'Provides alignment and balance', detail: 'posture, control, force efficiency' },
 };
-const muscles = (groups: string[]) => [...new Set(groups.flatMap((g) => GROUP_MUSCLES[g] ?? []))];
-const label = (g: string) => g.replace('*', '');
+const roleOf = (d: LibDrill, g: Group): Role | null => (d.prim.includes(g.lib) ? 'primary' : d.sec.includes(g.lib) ? 'secondary' : d.stab.includes(g.lib) ? 'stabilizer' : null);
 
 const FAULT: Record<string, [string, string, string]> = {
   popping_up: ['Popping up', 'Push back, not up', 'Trunk rise'], long_contact: ['Long ground contact', 'Punch the ground', 'Ground contact (ms)'],
@@ -35,6 +50,7 @@ const FAULT: Record<string, [string, string, string]> = {
   trunk_control: ['Trunk control', 'Brace and stay tall', 'Trunk angle'], arm_swing: ['Arm swing', 'Drive the arms', 'Arm swing range'], left_right: ['Left–right difference', 'Even both sides', 'Left vs right'],
 };
 
+// ── age group, sex and artwork ───────────────────────────────────────────────
 type Age = 'a0810' | 'a1113' | 'a1418' | 'acol';
 type Sex = 'f' | 'm';
 const AGES: [Age, string][] = [['a0810', '8–10'], ['a1113', '11–13'], ['a1418', '14–18'], ['acol', 'College / adult']];
@@ -43,27 +59,39 @@ export function ageGroup(dob: string | null | undefined): Age | null {
   const y = (Date.now() - new Date(dob).getTime()) / (365.25 * 864e5);
   return !Number.isFinite(y) ? null : y < 11 ? 'a0810' : y < 14 ? 'a1113' : y < 19 ? 'a1418' : 'acol';
 }
-
 const HAVE = new Set(ART_FILES);
-/** Closest artwork: the athlete's age and sex, then the same sex at other ages, then the other sex. */
+const artUrl = (p: string) => `${import.meta.env.BASE_URL}drillcard/${p}`;
+/** The athlete's age and sex first, then the same sex at other ages, then the other sex. */
 function variants(age: Age, sex: Sex): [Age, Sex][] {
   const ages = [age, ...(['a1418', 'acol', 'a1113', 'a0810'] as Age[]).filter((a) => a !== age)];
   const other: Sex = sex === 'f' ? 'm' : 'f';
   return [...ages.map((a) => [a, sex] as [Age, Sex]), ...ages.map((a) => [a, other] as [Age, Sex])];
 }
-const artUrl = (p: string) => `${import.meta.env.BASE_URL}drillcard/${p}`;
-function artOf(d: LibDrill, age: Age, sex: Sex): { seq: string[]; frames: { fr: string; src: string }[] } {
+function pick(age: Age, sex: Sex, file: (a: Age, x: Sex) => string): string | null {
+  for (const [a, x] of variants(age, sex)) { const p = file(a, x); if (HAVE.has(p)) return artUrl(p); }
+  return null;
+}
+function drillArt(d: LibDrill, age: Age, sex: Sex): { seq: string[]; frames: { fr: string; src: string }[] } {
   for (const [a, x] of variants(age, sex)) {
     const seq: string[] = [];
     for (let n = 1; n <= 40; n++) { const p = `${d.slug}/${d.slug}_seq${String(n).padStart(2, '0')}_${a}_${x}.webp`; if (!HAVE.has(p)) break; seq.push(artUrl(p)); }
     if (seq.length) return { seq, frames: [] };
   }
-  const frames = d.frames.flatMap((fr) => {
-    for (const [a, x] of variants(age, sex)) { const p = `${d.slug}/${d.slug}_${fr}_${a}_${x}.webp`; if (HAVE.has(p)) return [{ fr, src: artUrl(p) }]; }
-    return [];
-  });
-  return { seq: [], frames };
+  return { seq: [], frames: d.frames.flatMap((fr) => { const src = pick(age, sex, (a, x) => `${d.slug}/${d.slug}_${fr}_${a}_${x}.webp`); return src ? [{ fr, src }] : []; }) };
 }
+/** The muscle-map athlete for a view: the figure and one mask per muscle group, from the same age/sex set. */
+function athleteArt(view: 'front' | 'back', age: Age, sex: Sex): { base: string; masks: Record<string, string> } | null {
+  for (const [a, x] of variants(age, sex)) {
+    const p = `athletes/${view}_${a}_${x}.webp`;
+    if (!HAVE.has(p)) continue;
+    const masks: Record<string, string> = {};
+    for (const g of GROUPS) { const m = `athletes/${view}_${g.key}_${a}_${x}.webp`; if (HAVE.has(m)) masks[g.key] = artUrl(m); }
+    return { base: artUrl(p), masks };
+  }
+  return null;
+}
+
+const STEP_ICON: Record<string, typeof Play> = { start: Play, action: Footprints, finish: Flag };
 
 /** A drill name that opens its card (plain text when the drill is not in the library). */
 export function DrillLink({ name, alias, dob, className = '' }: { name: string; /** the drill to open, when the label is not its name */ alias?: string; dob?: string | null; className?: string }) {
@@ -78,15 +106,20 @@ export function DrillLink({ name, alias, dob, className = '' }: { name: string; 
   );
 }
 
+const PANEL = 'rounded-2xl border border-[#2D7BFF]/40 bg-[#050b14]/90 shadow-[0_0_24px_rgba(45,123,255,0.12)_inset]';
+const H2 = ({ a, b }: { a: string; b: string }) => <div className="text-[15px] sm:text-[17px] font-black italic uppercase tracking-wide">{a} <span className="font-normal text-[#c9d6e8]">— {b}</span></div>;
+
 export function DrillCard({ drill: d, dob, onClose, onOpen }: { drill: LibDrill; dob?: string | null; onClose: () => void; onOpen?: (d: LibDrill) => void }) {
   const [age, setAge] = useState<Age>(() => ageGroup(dob) ?? (localStorage.getItem('proven.drillAge') as Age) ?? 'a1418');
   const [sex, setSex] = useState<Sex>(() => (localStorage.getItem('proven.drillSex') as Sex) ?? 'f');
   useEffect(() => { try { localStorage.setItem('proven.drillAge', age); localStorage.setItem('proven.drillSex', sex); } catch { /* private mode */ } }, [age, sex]);
-  const art = useMemo(() => artOf(d, age, sex), [d, age, sex]);
+  const x = DRILL_EXTRAS[d.slug] ?? {};
+  const art = useMemo(() => drillArt(d, age, sex), [d, age, sex]);
   const n = art.seq.length || art.frames.length;
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(0);
-  useEffect(() => { setI(0); }, [d, age, sex]);
+  const [focus, setFocus] = useState<string | null>(null);
+  useEffect(() => { setI(0); setFocus(null); }, [d, age, sex]);
   useEffect(() => {
     if (n < 2) return;
     const ms = art.seq.length ? (i === 0 ? 700 : i === n - 1 ? 1100 : 160) : 1400;
@@ -95,94 +128,146 @@ export function DrillCard({ drill: d, dob, onClose, onOpen }: { drill: LibDrill;
   }, [i, n, art.seq.length, hold]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
 
-  // step buttons: the drill's phases; on a sequence they jump to the matching frame
   const steps = art.seq.length ? d.frames.map((fr, k) => ({ fr, at: d.frames.length === 1 ? 0 : Math.round(((n - 1) * k) / (d.frames.length - 1)) })) : art.frames.map((f, k) => ({ fr: f.fr, at: k }));
-  const activeStep = steps.reduce((b, s, k) => (Math.abs(s.at - i) < Math.abs(steps[b].at - i) ? k : b), 0);
+  const activeStep = steps.length ? steps.reduce((b, s, k) => (Math.abs(s.at - i) < Math.abs(steps[b].at - i) ? k : b), 0) : -1;
   const words = d.name.split(' ');
-  const faults = d.faults.filter((f) => FAULT[f]);
-  const ladder: [string, string, boolean][] = [...(d.reg ? [['Easier', d.reg, false] as [string, string, boolean]] : []), ['This drill', d.name, true], ...(d.prog ? [['Harder', d.prog, false] as [string, string, boolean]] : [])];
-  const roles: [string, string, string[]][] = [['Primary', '#FF7A1A', d.prim], ['Secondary', '#00E5FF', d.sec], ['Stabilizer', '#2D7BFF', d.stab]];
+  const chips = [d.pri === 'P1' ? 'Primary' : d.pri === 'P2' ? 'Secondary' : d.pri, ...(d.guide ? d.guide.split(/\s+·\s+(?=Zone)/).map((s) => s.replace(/\s*·\s*/, ': ')) : [])];
+  const groups = GROUPS.map((g) => ({ g, role: roleOf(d, g) })).filter((r) => r.role);
+  const lit = (role: Role) => groups.filter((r) => r.role === role && (!focus || r.g.key === focus)).flatMap((r) => r.g.muscles);
+  const cues: [string, string][] = x.cues ?? d.faults.filter((f) => FAULT[f]).map((f) => [FAULT[f][0], `“${FAULT[f][1]}” · video check: ${FAULT[f][2]}`]);
+  const ladder: { t: string; nm: string; me: boolean; icon: typeof Play; open: LibDrill | null }[] = [
+    ...(x.base || d.reg ? [{ t: 'Base', nm: x.base ?? d.reg!, me: false, icon: Layers, open: x.base ? null : findDrill(d.reg) }] : []),
+    { t: 'Main Drill', nm: d.name, me: true, icon: Gauge, open: null },
+    ...(x.advanced || d.prog ? [{ t: 'Advanced', nm: x.advanced ?? d.prog!, me: false, icon: Timer, open: x.advanced ? null : findDrill(d.prog) }] : []),
+  ];
+  const fig = (['front', 'back'] as const).map((v) => ({ v, a: athleteArt(v, age, sex) }));
+  const tile = (g: Group) => pick(age, sex, (a, s) => `muscles/${g.key}_${a}_${s}.webp`);
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] bg-black/80 flex items-start justify-center overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-3xl h-fit shrink-0 my-0 sm:my-6 bg-[#03060b] sm:rounded-2xl border border-[#00E5FF]/30 shadow-[0_0_40px_rgba(0,229,255,0.12)] p-4 sm:p-6 flex flex-col gap-4 text-[#eaf4ff]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="text-[11px] tracking-wider text-[#8fa6c0] uppercase">{d.cat}</div>
-            <div className="text-[26px] sm:text-[32px] leading-none font-black italic uppercase">
+    <div className="fixed inset-0 z-[70] bg-black/85 flex items-start justify-center overflow-y-auto" onClick={onClose}>
+      <div className="w-full max-w-4xl h-fit shrink-0 sm:my-6 bg-[radial-gradient(ellipse_at_70%_0%,rgba(45,123,255,0.18),transparent_60%),#02050a] sm:rounded-2xl border border-[#2D7BFF]/40 p-4 sm:p-6 flex flex-col gap-4 text-[#eaf4ff]" onClick={(e) => e.stopPropagation()}>
+        {/* header: logo | category */}
+        <div className="flex items-center gap-4 border-b border-[#2D7BFF]/30 pb-3">
+          <ProvenLockup height={34} theme="dark" />
+          <span className="h-8 w-px bg-[#8fa6c0]/50 rotate-12" />
+          <span className="text-[15px] sm:text-[18px] tracking-[0.25em] uppercase text-[#dfe8f5]">{d.cat}</span>
+          <button type="button" onClick={onClose} className="ml-auto h-10 w-10 rounded-full border border-[#8fa6c0]/50 grid place-items-center text-white hover:border-white cursor-pointer" aria-label="Close"><X className="w-5 h-5" /></button>
+        </div>
+
+        {/* hero: title, description, chips, age/sex — and the drill art */}
+        <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-3 items-center">
+          <div className="flex flex-col gap-3">
+            <div className="text-[30px] sm:text-[42px] leading-[0.95] font-black italic uppercase">
               {words.length > 1 ? <>{words.slice(0, -1).join(' ')} <span className="text-[#FF7A1A]">{words[words.length - 1]}</span></> : <span className="text-[#FF7A1A]">{d.name}</span>}
             </div>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              <span className={`text-[11px] px-2.5 py-1 rounded-full border ${d.pri === 'P1' ? 'border-[#FF7A1A] text-[#FF7A1A]' : 'border-[#00E5FF]/40'}`}>{d.pri} priority</span>
-              {d.guide && <span className="text-[11px] px-2.5 py-1 rounded-full border border-[#00E5FF]/40">{d.guide}</span>}
+            {x.desc && <div className="text-[15px] text-[#dfe8f5]">{x.desc}</div>}
+            <div className="flex flex-wrap gap-2">
+              {chips.map((c, k) => <span key={c} className={`text-[13px] px-3 py-1 rounded-full border ${k === 0 ? 'border-[#FF7A1A] text-[#FF9A4A] bg-[#FF7A1A]/10' : 'border-[#8fa6c0]/60'}`}>{c}</span>)}
+            </div>
+            <div className="flex gap-2">
+              <select value={age} onChange={(e) => setAge(e.target.value as Age)} className="h-10 rounded-lg bg-[#02060c] border border-[#8fa6c0]/50 px-3 text-[15px]">{AGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select value={sex} onChange={(e) => setSex(e.target.value as Sex)} className="h-10 rounded-lg bg-[#02060c] border border-[#8fa6c0]/50 px-3 text-[15px]"><option value="f">Female</option><option value="m">Male</option></select>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="h-9 w-9 rounded-full border border-[#2A3A56] text-zinc-300 hover:text-white cursor-pointer" aria-label="Close">✕</button>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <select value={age} onChange={(e) => setAge(e.target.value as Age)} className="h-9 rounded-lg bg-[#02060c] border border-[#00E5FF]/35 px-2 text-sm">{AGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select value={sex} onChange={(e) => setSex(e.target.value as Sex)} className="h-9 rounded-lg bg-[#02060c] border border-[#00E5FF]/35 px-2 text-sm"><option value="f">Female</option><option value="m">Male</option></select>
-        </div>
-
-        {n > 0 && (
-          <div>
-            <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_92%,rgba(0,229,255,0.22),transparent_55%),#02060c]">
+          {n > 0 && (
+            <div className="relative aspect-[4/3] rounded-xl overflow-hidden">
               {(art.seq.length ? art.seq : art.frames.map((f) => f.src)).map((src, k) => (
-                <img key={src} src={src} alt={`${d.name} ${k + 1}`} className={`absolute inset-[4%] w-[92%] h-[92%] object-contain object-bottom ${k === i ? 'opacity-100' : 'opacity-0'} ${art.seq.length ? '' : 'transition-opacity duration-300'}`} />
+                <img key={src} src={src} alt={`${d.name} ${k + 1}`} className={`absolute inset-0 w-full h-full object-contain object-bottom ${k === i ? 'opacity-100' : 'opacity-0'} ${art.seq.length ? '' : 'transition-opacity duration-300'}`} />
               ))}
-              {art.seq.length > 1 && <div className="absolute left-[8%] right-[8%] bottom-[3%] h-[3px] rounded bg-[#00E5FF]/20"><div className="h-full rounded bg-[#FF7A1A] shadow-[0_0_10px_#FF7A1A]" style={{ width: `${(i / (n - 1)) * 100}%` }} /></div>}
             </div>
-            {steps.length > 1 && (
-              <div className="flex gap-2 mt-2">
-                {steps.map((s, k) => (
-                  <button key={s.fr} type="button" onClick={() => { setI(s.at); setHold(Date.now() + 2500); }} className={`flex-1 h-10 rounded-lg border text-[12px] capitalize cursor-pointer ${k === activeStep ? 'border-[#FF7A1A] text-white bg-[#FF7A1A]/10 shadow-[0_0_14px_rgba(255,122,0,0.4)]' : 'border-[#00E5FF]/35 text-[#8fa6c0]'}`}>{s.fr}</button>
-                ))}
-              </div>
-            )}
+          )}
+        </div>
+
+        {steps.length > 0 && (
+          <div className="grid grid-cols-3 gap-3">
+            {(['start', 'action', 'finish'] as const).map((name) => {
+              const k = steps.findIndex((s) => s.fr === name);
+              const Icon = STEP_ICON[name];
+              const on = k >= 0 && k === activeStep;
+              return (
+                <button key={name} type="button" disabled={k < 0} onClick={() => { setI(steps[k].at); setHold(Date.now() + 2500); }}
+                  className={`h-12 sm:h-14 rounded-xl border flex items-center justify-center gap-2 text-[16px] sm:text-[19px] font-bold capitalize cursor-pointer disabled:opacity-35 disabled:cursor-default ${on ? 'border-[#FF7A1A] bg-gradient-to-b from-[#FF7A1A]/30 to-[#FF7A1A]/5 shadow-[0_0_18px_rgba(255,122,0,0.45)]' : 'border-[#8fa6c0]/50'}`}>
+                  <Icon className={`w-5 h-5 ${on ? 'text-[#FF7A1A] fill-[#FF7A1A]' : ''}`} /> {name}
+                </button>
+              );
+            })}
           </div>
         )}
 
-        <section className="rounded-xl border border-[#00E5FF]/25 bg-[#060d16] p-4">
-          <div className="text-[11px] tracking-wider text-[#8fa6c0] uppercase mb-3">What it works — the why</div>
-          <div className="flex flex-col sm:flex-row gap-4 items-center">
-            <MuscleMap target={muscles(d.prim)} support={muscles([...d.sec, ...d.stab])} height={200} legend={false} />
-            <div className="flex-1 flex flex-col gap-2 w-full">
-              {roles.filter(([, , g]) => g.length).map(([r, c, g]) => (
-                <div key={r}>
-                  <div className="text-[11px] font-bold" style={{ color: c }}>{r}</div>
-                  <div className="flex flex-wrap gap-1 mt-0.5">{g.map((m) => <span key={m} className="text-[12px] px-2 py-0.5 rounded-full border" style={{ borderColor: `${c}80` }}>{label(m)}</span>)}</div>
-                </div>
-              ))}
+        {/* muscle map */}
+        <section className={`${PANEL} p-3 sm:p-4 flex flex-col gap-3`}>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <H2 a="Muscle map" b="what it trains" />
+            <span className="ml-auto text-[12px] text-[#c9d6e8]">Tap a muscle to see it on the athlete.</span>
+          </div>
+          <div className="grid md:grid-cols-[auto_minmax(0,1fr)] gap-4 items-center">
+            <div className="flex justify-center gap-2">
+              {fig.every((f) => f.a)
+                ? fig.map(({ v, a }) => (
+                  <div key={v} className="relative h-[300px] aspect-[1/2.4]">
+                    <img src={a!.base} alt={`Athlete ${v}`} className="absolute inset-0 w-full h-full object-contain" />
+                    {groups.filter((r) => a!.masks[r.g.key] && (!focus || r.g.key === focus)).map((r) => (
+                      <div key={r.g.key} className="absolute inset-0 mix-blend-screen" style={{
+                        background: ROLE[r.role!].color, opacity: 0.85, WebkitMaskImage: `url("${a!.masks[r.g.key]}")`, maskImage: `url("${a!.masks[r.g.key]}")`,
+                        WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center',
+                        filter: r.role === 'primary' ? 'drop-shadow(0 0 6px #FF7A1A)' : undefined,
+                      }} />
+                    ))}
+                  </div>
+                ))
+                : <MuscleMap target={lit('primary')} support={[...lit('secondary'), ...lit('stabilizer')]} height={240} legend={false} />}
             </div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+              {groups.map(({ g, role }) => {
+                const r = ROLE[role!];
+                const src = tile(g);
+                const on = focus === g.key;
+                return (
+                  <button key={g.key} type="button" onClick={() => setFocus(on ? null : g.key)}
+                    className={`rounded-xl border-2 overflow-hidden flex flex-col items-center justify-end text-center aspect-[4/5] cursor-pointer bg-[#03070d] ${on ? 'scale-[1.04]' : ''}`}
+                    style={{ borderColor: r.color, boxShadow: `0 0 ${on ? 22 : 12}px ${r.color}66` }}>
+                    {src ? <img src={src} alt="" className="w-full flex-1 min-h-0 object-cover" /> : <span className="flex-1 w-full" style={{ background: `radial-gradient(circle at 50% 45%, ${r.color}55, transparent 65%)` }} />}
+                    <span className="text-[11px] font-extrabold uppercase leading-tight px-1 pt-1 break-words">{g.label}</span>
+                    <span className="mb-1.5 mt-0.5 text-[10px] px-2 rounded-full border" style={{ borderColor: r.color, color: r.color }}>{r.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-[auto_1fr_1fr_1fr] gap-3 items-center rounded-xl border border-[#2D7BFF]/30 px-3 py-2">
+            <span className="text-[14px] font-black italic uppercase">Muscle role key</span>
+            {(Object.keys(ROLE) as Role[]).map((k) => (
+              <div key={k} className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-md shrink-0" style={{ background: ROLE[k].color, boxShadow: `0 0 10px ${ROLE[k].color}` }} />
+                <div className="leading-tight"><div className="text-[13px] font-extrabold uppercase">{ROLE[k].name}</div><div className="text-[11px] text-[#c9d6e8]">{ROLE[k].what}<br />({ROLE[k].detail})</div></div>
+              </div>
+            ))}
           </div>
         </section>
 
+        {/* coaching cues · progression */}
         <div className="grid sm:grid-cols-2 gap-4">
-          {faults.length > 0 && (
-            <section className="rounded-xl border border-[#00E5FF]/25 bg-[#060d16] p-4 flex flex-col gap-2">
-              <div className="text-[11px] tracking-wider text-[#8fa6c0] uppercase">Limiters it fixes — the what</div>
-              {faults.map((f) => (
-                <div key={f} className="rounded-lg border border-[#00E5FF]/20 bg-[#040a12] px-3 py-2">
-                  <div className="text-sm font-bold flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-[#FF7A1A] shadow-[0_0_8px_#FF7A1A]" />{FAULT[f][0]}</div>
-                  <div className="text-[12px] text-[#8fa6c0]">Cue: “{FAULT[f][1]}” · video check: {FAULT[f][2]}</div>
+          {cues.length > 0 && (
+            <section className={`${PANEL} p-3 sm:p-4 flex flex-col gap-2`}>
+              <H2 a="Key coaching cues" b="the what" />
+              {cues.map(([t, c]) => (
+                <div key={t} className="flex items-center gap-3 rounded-xl border border-[#8fa6c0]/35 bg-[#02060c] px-3 py-2">
+                  <span className="w-7 h-7 rounded-full bg-[#FF7A1A] grid place-items-center shrink-0 shadow-[0_0_10px_rgba(255,122,0,0.6)]"><Check className="w-4 h-4 text-black" strokeWidth={3} /></span>
+                  <div className="leading-tight"><div className="text-[15px] font-bold">{t}</div><div className="text-[13px] text-[#dfe8f5]">{c}</div></div>
                 </div>
               ))}
             </section>
           )}
           {ladder.length > 1 && (
-            <section className="rounded-xl border border-[#00E5FF]/25 bg-[#060d16] p-4 flex flex-col gap-2">
-              <div className="text-[11px] tracking-wider text-[#8fa6c0] uppercase">Progression — the how</div>
-              {ladder.map(([t, nm, me]) => {
-                const next = me ? null : findDrill(nm);
-                return (
-                  <button key={t} type="button" disabled={!next || !onOpen} onClick={() => next && onOpen?.(next)}
-                    className={`text-left rounded-lg border px-3 py-2 ${me ? 'border-[#FF7A1A] bg-[#FF7A1A]/5 shadow-[0_0_14px_rgba(255,122,0,0.3)]' : 'border-[#00E5FF]/20'} ${next && onOpen ? 'cursor-pointer hover:border-[#00E5FF]/60' : 'cursor-default'}`}>
-                    <div className="text-[11px] text-[#8fa6c0]">{t}</div>
-                    <div className="text-sm font-bold">{nm}</div>
-                  </button>
-                );
-              })}
+            <section className={`${PANEL} p-3 sm:p-4 flex flex-col gap-2`}>
+              <H2 a="Progression" b="the how" />
+              {ladder.map(({ t, nm, me, icon: Icon, open }) => (
+                <button key={t} type="button" disabled={!open || !onOpen} onClick={() => open && onOpen?.(open)}
+                  className={`flex items-center gap-3 text-left rounded-xl border px-3 py-2.5 ${me ? 'border-[#FF7A1A] bg-[#FF7A1A]/10 shadow-[0_0_18px_rgba(255,122,0,0.35)]' : 'border-[#8fa6c0]/35'} ${open && onOpen ? 'cursor-pointer hover:border-[#00E5FF]/70' : 'cursor-default'}`}>
+                  <span className="w-10 h-10 rounded-full border border-[#8fa6c0]/50 grid place-items-center shrink-0"><Icon className="w-5 h-5" /></span>
+                  <div className="leading-tight"><div className="text-[13px] text-[#c9d6e8]">{t}</div><div className={`font-bold ${me ? 'text-[19px]' : 'text-[16px]'}`}>{nm}</div></div>
+                </button>
+              ))}
             </section>
           )}
         </div>
