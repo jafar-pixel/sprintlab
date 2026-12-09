@@ -1456,7 +1456,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   <>
                     <div className="text-[11px] text-zinc-400">{setup.attempts} · best: {setup.best}</div>
                     {legacyLane && <div className="text-[12px] text-amber-300">This clip's lane is from the old two-tap setup ({calib?.marks?.length ?? 2} marks, the rules need 5+). Its times and distances are not used: tap 📏 Lane and tap every cone.</div>}
-                    {!calib && <div className="text-[12px] text-amber-300">Set the lane on this clip (📏 Lane, every cone with its distance) to measure it by the rules.</div>}
+                    {!calib && setup.kind !== 'screen' && <div className="text-[12px] text-amber-300">Set the lane on this clip (📏 Lane, every cone with its distance) to measure it by the rules.</div>}
                     {testRes?.results.length ? (
                       <table className="w-full text-[12px]">
                         <tbody>

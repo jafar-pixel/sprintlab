@@ -6,6 +6,7 @@ import type { TestSetup } from './testSetups';
 import { UNIT_M, fromMeters, toMeters } from './testSetups';
 import { cleanTrack, footPx } from './steps';
 import type { Step } from './analysis';
+import { countScreen } from './reps';
 
 export interface Result { label: string; value: string; unit?: string; raw?: number; note?: string }
 export interface TestResult { results: Result[]; issues: string[]; times: { t: number; label: string }[] }
@@ -266,13 +267,38 @@ export function measureContBroad(tr: PoseTrack, fit: LaneFit, s: TestSetup): Tes
   return out;
 }
 
+/** Standing height: 1 s standing still (hips moving under 10 cm/s), nose to the lowest heel × 1.07, in metres from the lane's scale where the athlete stands. */
+export function standingHeight(tr: PoseTrack, fit: LaneFit): { m: number; t: number } | null {
+  const h = hipMeters(tr, fit);
+  const win = Math.round(tr.fps);
+  for (let i = 0; i + win < h.length; i += Math.max(1, Math.round(tr.fps / 10))) {
+    const seg = h.slice(i, i + win);
+    if (seg.some((v) => v == null)) continue;
+    const xs = seg as number[];
+    if (Math.max(...xs) - Math.min(...xs) > 0.1) continue;
+    const hs: number[] = [];
+    for (let j = i; j < i + win; j++) {
+      const k = tr.frames[j].k; if (!k || vis(k, 0) < 0.3) continue;
+      const heel = Math.max(...[29, 30, 27, 28].filter((q) => vis(k, q) > 0.3).map((q) => k[q * 3 + 1]));
+      if (!Number.isFinite(heel)) continue;
+      const x = (k[69] + k[72]) / 2, d = 0.01;
+      const mPerPx = Math.abs(fit.toM(x + d) - fit.toM(x)) / (d * tr.w);
+      hs.push((heel - k[1]) * tr.h * mPerPx * 1.07);
+    }
+    if (hs.length >= win / 2) { const m = med(hs); if (m > 0.9 && m < 2.3) return { m, t: tr.frames[i].t }; }
+  }
+  return null;
+}
+
 /** Walk / jog 10 m: time, speed, steps, cadence. */
 export function measureWalk(tr: PoseTrack, fit: LaneFit, s: TestSetup, steps: Step[]): TestResult {
   const out: TestResult = { results: [], issues: [], times: [] };
   const h = hipMeters(tr, fit);
   const dir = runDir(h);
+  const ht = standingHeight(tr, fit);
+  if (ht) out.results.push({ label: 'Standing height', value: `${Math.round(ht.m * 100)} cm`, raw: ht.m, note: `${Math.floor(ht.m / 0.3048)}′${Math.round((ht.m / 0.0254) % 12)}″ · nose to heel × 1.07, scaled by the lane` });
   const a = crossing(tr, h, toMeters(s, 0), dir), b = crossing(tr, h, toMeters(s, 10), dir, a ?? -Infinity);
-  if (a == null || b == null) return { ...out, issues: ['The hips must cross both 0 and 10 m in this clip.'] };
+  if (a == null || b == null) return { ...out, issues: [...out.issues, 'The hips must cross both 0 and 10 m in this clip for the walk time.'] };
   const st = stepsIn(steps, a, b);
   out.times.push({ t: a, label: '0 m' }, { t: b, label: '10 m' });
   out.results.push({ label: '10 m time', value: `${(b - a).toFixed(2)} s`, raw: b - a, note: `${(10 / (b - a)).toFixed(2)} m/s` });
@@ -283,6 +309,16 @@ export function measureWalk(tr: PoseTrack, fit: LaneFit, s: TestSetup, steps: St
 /** Measure a clip against its setup. Needs a lane with at least 5 cones (rule). */
 export function measureTest(tr: PoseTrack, fit: LaneFit | null, s: TestSetup | null, steps: Step[]): TestResult | null {
   if (!s) return null;
+  if (s.kind === 'screen' && s.screen) {
+    // screens count reps from joint angles: no lane needed
+    const r = countScreen(s.screen, tr);
+    return {
+      results: [{ label: 'Result', value: r.complete ? 'complete' : 'incomplete', note: r.summary },
+        ...r.reps.map((x) => ({ label: `Rep ${x.n}${x.side ? ` (${x.side === 'L' ? 'left' : 'right'})` : ''}`, value: x.pass ? 'pass' : 'fail', raw: x.pass ? 1 : 0, note: [...x.fails, ...x.notChecked].join(' · ') }))],
+      issues: [...(r.complete ? [] : [`Incomplete: ${r.required}${r.perSide ? ' per side' : ''} reps required.`]), ...(r.view === 'side' && r.reps.some((x) => x.notChecked.length) ? ['Some checks need the front view: record the screen from the front as well.'] : [])],
+      times: r.reps.map((x) => ({ t: x.t, label: `rep ${x.n}${x.side ? ` ${x.side}` : ''}` })),
+    };
+  }
   if (!fit) return { results: [], issues: ['Set the lane first: tap every cone with its distance.'], times: [] };
   if (fit.n < 5) return { results: [], issues: [`The lane has ${fit.n} cones; the rules need at least 5 per camera. Add the cones in between.`], times: [] };
   if (fit.grade === 'check') return { results: [], issues: ['A cone is off by more than 15 cm: fix the lane before results show.'], times: [] };

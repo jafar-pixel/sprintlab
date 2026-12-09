@@ -42,7 +42,8 @@ function bestKeys(s: TestSetup, r: TestResult): Record<string, number> {
   if (s.kind === 'cod') put('totalS', get(/^Total time/));
   if (s.kind === 'broad') put('distanceM', get(/^Distance/));
   if (s.kind === 'contBroad') put('totalDistanceM', get(/^Total distance/));
-  if (s.kind === 'walk') put('walk10S', get(/^10 m time/));
+  if (s.kind === 'walk') { put('walk10S', get(/^10 m time/)); put('standingHeightM', get(/^Standing height/)); }
+  if (s.kind === 'screen') { const reps = r.results.filter((x) => x.label.startsWith('Rep ')); put('repsTotal', reps.length); put('repsPass', reps.filter((x) => x.value === 'pass').length); }
   for (const x of r.results) if (x.raw != null && Number.isFinite(x.raw)) out[`rule_${x.label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`] = +x.raw.toFixed(3);
   return out;
 }
@@ -52,6 +53,11 @@ export async function measureByRules(testId: string, track: PoseTrack, video: HT
   const setup = setupForDrill(testId);
   if (!setup) return null; // vertical jumps, screens: not measured on a lane
   const base: RuleRun = { setup, station: null, match: null, result: null, reason: null, data: {}, invalid: false };
+  if (setup.kind === 'screen') {
+    // screens: rep counts from joint angles, no station or lane
+    const result = measureTest(track, null, setup, []);
+    return { ...base, result, data: result ? bestKeys(setup, result) : {} };
+  }
   const all = await loadStations().catch(() => [] as Station[]);
   const mine = all.filter((s) => s.ref && (s.test === testId || setup.drills.includes(s.test ?? '')));
   if (!mine.length) return { ...base, reason: `No station saved for ${setup.name}. Set the lane on a calibration clip in Studio (every cone) and tap Save + station.` };

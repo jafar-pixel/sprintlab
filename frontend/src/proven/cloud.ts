@@ -204,7 +204,7 @@ function measurementRows(sessionId: string, athleteId: string, testId: string, r
   const rows: Record<string, unknown>[] = [];
   // Numbers measured by PROVEN Measurement Rules on a calibrated station lane
   const ruled = Object.keys(r.data ?? {}).some((k) => k.startsWith('rule_'));
-  const RULE_BEST = new Set(['total', 'stopDistanceM', 'entrySpeedMs', 'totalS', 'distanceM', 'totalDistanceM', 'walk10S']);
+  const RULE_BEST = new Set(['total', 'stopDistanceM', 'entrySpeedMs', 'totalS', 'distanceM', 'totalDistanceM', 'walk10S', 'standingHeightM', 'repsTotal', 'repsPass']);
   for (const [k, v] of Object.entries(r.data ?? {})) {
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
     if (/Frame$/.test(k)) continue; // video positions, not measurements

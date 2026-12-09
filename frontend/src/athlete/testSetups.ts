@@ -3,7 +3,7 @@
 // `originM` places that origin on the calibrated lane (metres from the lane's 0 cone).
 
 export type SetupUnit = 'yd' | 'm' | 'ft';
-export type SetupKind = 'sprint' | 'accelDecel' | 'fly' | 'cod' | 'broad' | 'contBroad' | 'vertical' | 'walk';
+export type SetupKind = 'sprint' | 'accelDecel' | 'fly' | 'cod' | 'broad' | 'contBroad' | 'vertical' | 'walk' | 'screen';
 export type MarkKind = 'start' | 'split' | 'finish' | 'turn' | 'brake' | 'stop' | 'takeoff' | 'runin';
 
 export interface SetupMark { at: number; label: string; kind: MarkKind }
@@ -17,6 +17,7 @@ export interface TestSetup {
   marks: SetupMark[]; zones: SetupZone[]; cameras: SetupCamera[];
   attempts: string; best: string; invalid: string[];
   drills: string[];         // clip test keys this setup applies to
+  screen?: 'scr_ohs' | 'scr_sls' | 'scr_hip' | 'scr_wall' | 'scr_ankle';
 }
 
 export const UNIT_M: Record<SetupUnit, number> = { yd: 0.9144, m: 1, ft: 0.3048 };
@@ -92,6 +93,19 @@ export const SETUPS: TestSetup[] = [
     attempts: '1 walk, 1 jog', best: '—', invalid: ['Not at steady pace through the 10 m (start 2 m before 0, finish 2 m past 10)'], drills: ['body'],
   },
 ];
+
+
+const screen = (id: TestSetup['screen'] & string, name: string, attempts: string, invalid: string[]): TestSetup => ({
+  id, name: `Screen · ${name}`, kind: 'screen', unit: 'm', originM: 0, length: 0, labelEvery: 1, tickEvery: 1,
+  marks: [], zones: [], cameras: [{ name: 'Camera 1', from: 0, to: 0, at: 0 }], attempts, best: 'Every rep scored pass or fail', invalid, drills: [id], screen: id,
+});
+SETUPS.push(
+  screen('scr_ohs', 'Overhead squat', '3 reps; front and side views', ['Fewer than 3 reps (incomplete)']),
+  screen('scr_sls', 'Single-leg squat', '3 reps per leg; front and side views', ['Fewer than 3 reps per leg (incomplete)']),
+  screen('scr_hip', 'Hip flexion knee raise', '3 per side; front and side views', ['Fewer than 3 per side (incomplete)']),
+  screen('scr_wall', 'Wall drill (sprint position)', '3 per side; side view', ['Fewer than 3 per side (incomplete)']),
+  screen('scr_ankle', 'Knee-to-wall ankle mobility', '3 per side; side view', ['Fewer than 3 per side (incomplete)']),
+);
 
 export const setupById = (id: string | null | undefined) => SETUPS.find((s) => s.id === id) ?? null;
 export const setupForDrill = (drill: string | null | undefined) => SETUPS.find((s) => drill && s.drills.includes(drill)) ?? null;
