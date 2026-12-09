@@ -136,12 +136,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const follows = useMemo(() => (track && !track.camera?.x ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
   const [laneTilt, setLaneTilt] = useState(0); // how far the finish tap was off level (camera not side-on)
   const scale = useMemo(() => { if (legacyLane) return null; const sc = gtrack ? scaleFrom(gtrack, calib, heightM) : null; return sc && calib && laneFit ? { ...sc, toM: laneFit.toM } : sc; }, [gtrack, calib, heightM, laneFit, legacyLane]);
-  const stride = useMemo(() => (gtrack ? strideOf(gtrack, steps, follows ? null : scale) : null), [gtrack, steps, scale, follows]);
   // Checks before any distance is shown: a usable lane, and results a human can produce.
   const laneCk = useMemo(() => (gtrack && calib ? laneChecks(gtrack, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters }, laneTilt, heightM) : []), [gtrack, calib, laneTilt, heightM]);
   const testRes = useMemo(() => (gtrack && setup ? measureTest(gtrack, laneFit, setup, steps) : null), [gtrack, laneFit, setup, steps]);
   // Joint numbers (knee, hip, trunk) are measured inside the test — first event to last — not over the whole clip.
   const testWin = useMemo(() => (testRes && testRes.times.length >= 2 ? [Math.min(...testRes.times.map((x) => x.t)), Math.max(...testRes.times.map((x) => x.t))] as [number, number] : null), [testRes]);
+  // Step count, step and stride length, step rate: only the steps inside the test once it is measured.
+  const testSteps = useMemo(() => (testWin ? steps.filter((x) => x.t >= testWin[0] - 0.05 && x.t <= testWin[1] + 0.05) : steps), [steps, testWin]);
+  const stride = useMemo(() => (gtrack ? strideOf(gtrack, testSteps, follows ? null : scale) : null), [gtrack, testSteps, scale, follows]);
   const mTest = useMemo(() => (gtrack && testWin ? measure({ ...gtrack, frames: gtrack.frames.map((f) => (f.t >= testWin[0] && f.t <= testWin[1] ? f : { ...f, k: null })) }, heightM) : null), [gtrack, testWin, heightM]);
   const laneIssue = laneCk.find((c) => c.level === 'error')?.message ?? (stride ? implausible(stride) : null);
   const laneWarn = laneCk.filter((c) => c.level === 'warn').map((c) => c.message);
@@ -1492,7 +1494,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   )}
                   {laneWarn.map((w, i) => <div key={i} className="text-[11px] text-amber-300">⚠ {w}</div>)}
                   <div className="grid grid-cols-3 gap-2">
-                    <Big label="Steps" value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
+                    <Big label={testWin ? "Steps in the test" : "Steps (whole clip)"} value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
                     <Big label="Step length" value={stride.stepM != null && !laneIssue ? `${stride.stepM} m` : '—'} sub="foot to next foot" />
                     <Big label="Stride length" value={stride.strideM != null && !laneIssue ? `${stride.strideM} m` : '—'} sub={!laneIssue && (stride.strideL != null || stride.strideR != null) ? `L ${stride.strideL ?? '—'} · R ${stride.strideR ?? '—'}` : 'same foot to same foot'} />
                     <Big label="Step rate" value={stride.stepRateHz != null ? `${stride.stepRateHz}/s` : '—'} sub={stride.stepRateHz != null ? `${Math.round(stride.stepRateHz * 60)} steps/min` : ''} />
