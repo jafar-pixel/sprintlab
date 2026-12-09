@@ -21,6 +21,7 @@ import { greyFrame, loadStations, packGrey, saveStation, shiftMarks, unpackGrey,
 import { SERVER_MODEL, serverReachable, trackClipServer } from './serverPose';
 import { groundTrack, shiftAt, toGround, toScreen, trackCamera } from './camera';
 import { analyzeClip, cameraFollows, manualStep, mergeSteps, scaleFrom, stepsOf, strideOf } from './analysis';
+import { followsInWindow, runWindow } from './steps';
 import type { Finding, Step, StrideSummary } from './analysis';
 import { EMPTY_TIMING, VIEW_MODES, darkStage, drawCoM, drawGates, drawGrid, drawStyled, speedSeries, timingOf } from './labtools';
 import type { Timing, TimingResult, ViewMode } from './labtools';
@@ -134,7 +135,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const steps = useMemo(() => (track && ca ? mergeSteps(ca.steps, stepEdits.added.map((a) => manualStep(gtrack!, a.t, a.side, a.x != null && a.y != null ? { x: a.x, y: a.y } : null)), stepEdits.removed, stepEdits.manualOnly) : []), [track, ca, stepEdits]);
   // a panning / following camera: footprints only at their moment, and no step lengths (the ground moves in the picture)
   // with the camera path known the pan is taken out, so the ground stays put and lengths can be measured
-  const follows = useMemo(() => (track && !track.camera?.x ? cameraFollows(track, steps) || !!track.camera?.moving : false), [track, steps]);
+  // The run inside the clip, found from the footsteps (short contacts, close together) — no lane needed, any athlete.
+  const runWin = useMemo(() => runWindow(steps), [steps]);
+  const follows = useMemo(() => (track && !track.camera?.x ? cameraFollows(track, steps) || !!track.camera?.moving || (!!runWin && followsInWindow(track, runWin[0], runWin[1])) : false), [track, steps, runWin]);
   const [laneTilt, setLaneTilt] = useState(0); // how far the finish tap was off level (camera not side-on)
   const scale = useMemo(() => { if (legacyLane) return null; const sc = gtrack ? scaleFrom(gtrack, calib, heightM) : null; return sc && calib && laneFit ? { ...sc, toM: laneFit.toM } : sc; }, [gtrack, calib, heightM, laneFit, legacyLane]);
   // Checks before any distance is shown: a usable lane, and results a human can produce.
@@ -143,9 +146,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   // Joint numbers (knee, hip, trunk) are measured inside the test — first event to last — not over the whole clip.
   const testWin = useMemo(() => (testRes && testRes.times.length >= 2 ? [Math.min(...testRes.times.map((x) => x.t)), Math.max(...testRes.times.map((x) => x.t))] as [number, number] : null), [testRes]);
   // Step count, step and stride length, step rate: only the steps inside the test once it is measured.
-  const testSteps = useMemo(() => (testWin ? steps.filter((x) => x.t >= testWin[0] - 0.05 && x.t <= testWin[1] + 0.05) : steps), [steps, testWin]);
+  // Before the test is measured, the run found from the footsteps: standing and walking are never counted.
+  const win = testWin ?? runWin;
+  const testSteps = useMemo(() => (win ? steps.filter((x) => x.manual || (x.t >= win[0] - 0.05 && x.t <= win[1] + 0.05)) : steps), [steps, win]);
   const stride = useMemo(() => (gtrack ? strideOf(gtrack, testSteps, follows ? null : scale) : null), [gtrack, testSteps, scale, follows]);
-  const mTest = useMemo(() => (gtrack && testWin ? measure({ ...gtrack, frames: gtrack.frames.map((f) => (f.t >= testWin[0] && f.t <= testWin[1] ? f : { ...f, k: null })) }, heightM) : null), [gtrack, testWin, heightM]);
+  const mTest = useMemo(() => (gtrack && win ? measure({ ...gtrack, frames: gtrack.frames.map((f) => (f.t >= win[0] && f.t <= win[1] ? f : { ...f, k: null })) }, heightM) : null), [gtrack, win, heightM]);
   // ── several cameras, one run: the other cameras' clips of the same rep ──
   const [joinIds, setJoinIds] = useState<string[]>([]);
   const [joinPick, setJoinPick] = useState<Video[] | null>(null);
@@ -496,7 +501,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
   }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
   const S = useRef({ legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
-  S.current = { legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
+  S.current = { legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps: testSteps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -1259,7 +1264,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           {showSteps && steps.length > 0 && (
             <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-2.5 py-1 text-center leading-tight">
               <div className="text-[9px] uppercase tracking-wider text-zinc-400">Steps</div>
-              <div className="text-xl font-extrabold">{steps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-[#8A9AB5]">/{steps.length}</span></div>
+              <div className="text-xl font-extrabold">{testSteps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-[#8A9AB5]">/{testSteps.length}</span></div>
             </div>
           )}
           {cur && poseOn && (
@@ -1426,8 +1431,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           ) : (
             <>
               <Card>
-                <Label>{testWin ? `Measured during the test (${testWin[0].toFixed(2)}–${testWin[1].toFixed(2)} s)` : 'Measured over the whole clip'}</Label>
-                {!testWin && <div className="text-[11px] text-amber-300 mt-1">These cover the whole clip — standing, walking and the run together. Pick the test and set the lane to measure only the test.</div>}
+                <Label>{testWin ? `Measured during the test (${testWin[0].toFixed(2)}–${testWin[1].toFixed(2)} s)` : runWin ? `Measured during the run (${runWin[0].toFixed(2)}–${runWin[1].toFixed(2)} s, found from the steps)` : 'Measured over the whole clip'}</Label>
+                {!testWin && !runWin && <div className="text-[11px] text-amber-300 mt-1">No run found in this clip, so these cover the whole clip. Pick the test and set the lane to measure only the test.</div>}
+                {!testWin && runWin && <div className="text-[11px] text-zinc-400 mt-1">Standing and walking are left out ({steps.length - testSteps.length} of {steps.length} foot contacts). Set the lane to time the test itself.</div>}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
                   {Object.entries(allNumbers).filter(([k]) => !['duration_s'].includes(k)).map(([k, val]) => {
                     const info = metricInfo(k);
@@ -1569,7 +1575,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   )}
                   {laneWarn.map((w, i) => <div key={i} className="text-[11px] text-amber-300">⚠ {w}</div>)}
                   <div className="grid grid-cols-3 gap-2">
-                    <Big label={testWin ? "Steps in the test" : "Steps (whole clip)"} value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
+                    <Big label={testWin ? "Steps in the test" : runWin ? "Steps in the run" : "Steps (whole clip)"} value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
                     <Big label="Step length" value={stride.stepM != null && !laneIssue ? `${stride.stepM} m` : '—'} sub="foot to next foot" />
                     <Big label="Stride length" value={stride.strideM != null && !laneIssue ? `${stride.strideM} m` : '—'} sub={!laneIssue && (stride.strideL != null || stride.strideR != null) ? `L ${stride.strideL ?? '—'} · R ${stride.strideR ?? '—'}` : 'same foot to same foot'} />
                     <Big label="Step rate" value={stride.stepRateHz != null ? `${stride.stepRateHz}/s` : '—'} sub={stride.stepRateHz != null ? `${Math.round(stride.stepRateHz * 60)} steps/min` : ''} />

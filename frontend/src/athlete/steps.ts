@@ -239,3 +239,36 @@ export function sprintLabSteps(tr0: PoseTrack): FootStep[] {
   });
   return steps;
 }
+
+/**
+ * The run inside a clip, from the footsteps alone (no lane needed), for any athlete.
+ * Running steps are short contacts (≤ 0.32 s) close together (≤ 0.55 s apart); walking and standing are not.
+ * The run is the longest chain of running steps (at least 4), plus up to 2 longer braking steps right after it.
+ * Returns [first step time, last step time] or null when there is no run.
+ */
+export function runWindow(steps: { t: number; contactMs: number | null }[]): [number, number] | null {
+  const s = [...steps].sort((a, b) => a.t - b.t);
+  const fast = (x: { contactMs: number | null }) => x.contactMs == null || x.contactMs <= 320;
+  let best: [number, number] | null = null, a = -1;
+  const close = (i: number) => { if (a < 0) return; const n = i - a; if (n >= 4 && (!best || n > best[1] - best[0] + 1)) best = [a, i - 1]; a = -1; };
+  for (let i = 0; i < s.length; i++) {
+    const ok = fast(s[i]) && (a < 0 || s[i].t - s[i - 1].t <= 0.55);
+    if (!ok) close(i);
+    if (fast(s[i]) && a < 0) a = i;
+  }
+  close(s.length);
+  if (!best) return null;
+  let [i0, i1] = best as [number, number];
+  // braking steps: longer contacts, still close together
+  for (let k = 0; k < 2 && i1 + 1 < s.length && s[i1 + 1].t - s[i1].t <= 0.6 && (s[i1 + 1].contactMs ?? 0) <= 450; k++) i1++;
+  return [s[i0].t, s[i1].t];
+}
+
+/** The camera followed the athlete during [a, b]: the hips barely move across the picture while steps happen. */
+export function followsInWindow(tr: { w: number; frames: { t: number; k: number[] | null }[] }, a: number, b: number): boolean {
+  const xs = tr.frames.filter((f) => f.t >= a && f.t <= b && f.k && f.k[23 * 3 + 2] > 0.4 && f.k[24 * 3 + 2] > 0.4).map((f) => (f.k![69] + f.k![72]) / 2);
+  if (xs.length < 5) return false;
+  const sorted = [...xs].sort((p, q) => p - q);
+  const span = sorted[Math.floor(sorted.length * 0.9)] - sorted[Math.floor(sorted.length * 0.1)];
+  return span < 0.2;
+}
