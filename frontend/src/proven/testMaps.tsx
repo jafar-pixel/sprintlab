@@ -6,6 +6,7 @@ import { bestOnly } from './cloud';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { sb } from './cloud';
 import { FAULTS as FAULT_MUSCLES } from './faults';
+import { computeStatus, groupKeyOf, useMuscleStatus, type GroupStatus, type GroupKey } from './muscleStatus';
 
 export interface TestMap {
   test_id: string; map_key: string; title: string; image_path: string;
@@ -157,9 +158,15 @@ export function limiterGroups(faults: string[]): Set<string> {
 export function TestMapView({ testId, compact = false, data, faults }: { testId: string; compact?: boolean; data?: Record<string, number | null | undefined> | null; faults?: string[] }) {
   const m = useTestMap(testId);
   const [big, setBig] = useState(false);
+  const athlete = useMuscleStatus(useContext(MapAthlete));
   if (!m) return null;
   const live = data ? liveFocus(testId, data) : [];
-  const weak = limiterGroups(faults ?? []);
+  // this test's own result when there is one, otherwise the athlete's latest assessment
+  const status: Partial<Record<GroupKey, GroupStatus>> = data ? computeStatus((faults ?? []).map((f) => ({ fault_key: f })), { [testId]: data }) : athlete?.groups ?? {};
+  const stOf = (g: string) => { const k = groupKeyOf(g); return k ? status[k]?.status ?? null : null; };
+  const weak = new Set([...limiterGroups(faults ?? [])].concat([...m.primary_groups, ...m.secondary_groups].filter((g) => stOf(g) === 'limiter').map((g) => g.split(' (')[0])));
+  const strong = new Set([...m.primary_groups, ...m.secondary_groups].filter((g) => stOf(g) === 'strength').map((g) => g.split(' (')[0]));
+  const shown = !!data || !!athlete;
   const groups = [
     ...m.primary_groups.map((g) => ({ g, role: 'primary' as const })),
     ...m.secondary_groups.map((g) => ({ g, role: 'secondary' as const })),
@@ -172,10 +179,11 @@ export function TestMapView({ testId, compact = false, data, faults }: { testId:
       {groups.some((x) => x.tile) && (
         <div className="grid gap-1.5 grid-cols-6">
           {groups.filter((x) => x.tile).map(({ g, role, tile }, i) => (
-            <div key={g} className={`relative rounded-md overflow-hidden border transition-colors duration-700 ${!data ? 'border-zinc-700' : weak.has(g.split(' (')[0]) ? 'border-red-500 proven-pulse-limiter' : role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
+            <div key={g} className={`relative rounded-md overflow-hidden border transition-colors duration-700 ${!shown ? 'border-zinc-700' : weak.has(g.split(' (')[0]) ? 'border-red-500 proven-pulse-limiter' : strong.has(g.split(' (')[0]) ? 'border-[#2BFF88] proven-pulse-strength' : role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
               <Glowing src={`${tile}.webp`} alt={g} delay={i * 0.25} pending={!data} />
-              {weak.has(g.split(' (')[0]) && <span className="absolute top-0.5 left-0.5 right-0.5 text-center text-[8px] font-extrabold tracking-wider bg-red-600/90 text-white rounded-sm">LIMITER</span>}
-              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${!data ? 'text-zinc-500' : weak.has(g.split(' (')[0]) ? 'text-red-300' : role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
+              {shown && weak.has(g.split(' (')[0]) && <span className="absolute top-0.5 left-0.5 right-0.5 text-center text-[8px] font-extrabold tracking-wider bg-red-600/90 text-white rounded-sm">LIMITER</span>}
+              {shown && !weak.has(g.split(' (')[0]) && strong.has(g.split(' (')[0]) && <span className="absolute top-0.5 left-0.5 right-0.5 text-center text-[8px] font-extrabold tracking-wider bg-[#2BFF88] text-black rounded-sm">STRENGTH</span>}
+              <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${!shown ? 'text-zinc-500' : weak.has(g.split(' (')[0]) ? 'text-red-300' : strong.has(g.split(' (')[0]) ? 'text-[#2BFF88]' : role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{g.split(' (')[0]}</div>
             </div>
           ))}
         </div>
@@ -242,14 +250,17 @@ export function groupsFor(target: string[] = [], support: string[] = []): { name
 
 /** Glowing muscle-group tiles from Coach Jafar's artwork. */
 export function GroupTiles({ groups, mapKey = 'sprint-40yd' }: { groups: { name: string; role: 'primary' | 'secondary' }[]; mapKey?: string }) {
+  const athlete = useMuscleStatus(useContext(MapAthlete));
   const items = groups.map((x) => ({ ...x, tile: tileFor(mapKey, x.name) })).filter((x) => x.tile);
+  const stOf = (n: string) => { const k = groupKeyOf(n); return k ? athlete?.groups[k]?.status ?? null : null; };
   if (!items.length) return null;
   return (
     <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(6, Math.max(3, items.length))}, minmax(0, 1fr))` }}>
       {items.map(({ name, role, tile }, i) => (
-        <div key={name} className={`rounded-md overflow-hidden border ${role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
+        <div key={name} className={`relative rounded-md overflow-hidden border ${stOf(name) === 'limiter' ? 'border-red-500 proven-pulse-limiter' : stOf(name) === 'strength' ? 'border-[#2BFF88] proven-pulse-strength' : role === 'primary' ? 'border-[#FF7A00]/70 proven-pulse-primary' : 'border-[#00E5FF]/60 proven-pulse-secondary'}`} style={{ animationDelay: `${i * 0.25}s` }}>
           <Glowing src={`${tile}.webp`} alt={name} delay={i * 0.25} />
-          <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{name}</div>
+          {stOf(name) && <span className={`absolute top-0.5 left-0.5 right-0.5 text-center text-[8px] font-extrabold tracking-wider rounded-sm ${stOf(name) === 'limiter' ? 'bg-red-600/90 text-white' : 'bg-[#2BFF88] text-black'}`}>{stOf(name) === 'limiter' ? 'LIMITER' : 'STRENGTH'}</span>}
+          <div className={`px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-center truncate ${stOf(name) === 'limiter' ? 'text-red-300' : stOf(name) === 'strength' ? 'text-[#2BFF88]' : role === 'primary' ? 'text-[#FFB066]' : 'text-[#7FF3FF]'}`}>{name}</div>
         </div>
       ))}
     </div>

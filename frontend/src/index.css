@@ -221,3 +221,10 @@
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #2A3A56; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: #3B5378; background-clip: padding-box; }
+@keyframes proven-status-limiter { 0%, 100% { opacity: 1; filter: brightness(1); } 50% { opacity: 0.55; filter: brightness(1.6); } }
+.proven-status-limiter { animation: proven-status-limiter 1.2s ease-in-out infinite; }
+@keyframes proven-status-strength { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+.proven-status-strength { animation: proven-status-strength 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .proven-status-limiter, .proven-status-strength { animation: none; } }
+@keyframes proven-tile-strength { 0%, 100% { box-shadow: 0 0 2px rgba(43,255,136,0.4); } 50% { box-shadow: 0 0 14px rgba(43,255,136,0.9), inset 0 0 8px rgba(43,255,136,0.35); } }
+.proven-pulse-strength { animation: proven-tile-strength 2s ease-in-out infinite; }

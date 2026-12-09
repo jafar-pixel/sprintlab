@@ -233,7 +233,7 @@ function Main({ me }: { me: Me }) {
       {studioView}
       {assessOpen && (
         <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-[#070E1A] text-sm text-[#8A9AB5]">Opening Assessment…</div>}>
-          <LabView title="Assessment" onClose={() => setAssessOpen(false)} start={open ? { athleteId: open.id, athlete: `${open.first_name} ${open.last_name}`.trim(), plan: assess?.plan } : assess?.plan ? { athleteId: null, athlete: '', plan: assess.plan } : null} />
+<MapAthlete.Provider value={open?.id ?? null}><LabView title="Assessment" onClose={() => setAssessOpen(false)} start={open ? { athleteId: open.id, athlete: `${open.first_name} ${open.last_name}`.trim(), plan: assess?.plan } : assess?.plan ? { athleteId: null, athlete: '', plan: assess.plan } : null} /></MapAthlete.Provider>
         </Suspense>
       )}
     </div>
