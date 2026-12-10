@@ -209,7 +209,34 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const last = i >= list.length;
   const sc = last ? null : s.screens[list[i].key];
-  const done = !!sc && (!!sc.deferred || SCREEN_ITEMS.every((it) => sc.scores[it.key] != null));
+  const done = !!sc && (!!sc.deferred || !!sc.note?.startsWith('Video review:'));
+  const [result, setResult] = useState<{frames:number;fps:number;coverage:number} | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  useEffect(() => () => { if(video) URL.revokeObjectURL(video); }, [video]);
+  useEffect(() => { setResult(null); setVideo(null); }, [i]);
+  const upload = async (file: File) => {
+    setBusy(true); setErr(null); setResult(null); setVideo(URL.createObjectURL(file));
+    try {
+      const body = new FormData(); body.append('file',file);
+      const response = await fetch('/infer/video',{method:'POST',body});
+      if(!response.ok || !response.body) throw new Error('Video analysis failed');
+      const reader=response.body.getReader(), decoder=new TextDecoder();
+      let buffer='', found=false;
+      const consume=(line:string) => {
+        if(!line.startsWith('data:')) return;
+        const d=JSON.parse(line.slice(5));
+        if(d.type==='error') throw new Error(d.error || 'Pose analysis failed');
+        if(d.type==='result'){
+          const frames=d.frames as number[][], n=Number(d.n_kpts);
+          if(!frames?.length || !n || !d.fps) throw new Error('No usable pose result');
+          const coverage=frames.reduce((sum,row)=>sum+row.slice(0,n*3).filter((v,k)=>k%3===2 && v>=0.5).length,0)/(frames.length*n);
+          setResult({frames:frames.length,fps:d.fps,coverage}); found=true;
+        }
+      };
+      while(true){const chunk=await reader.read();buffer+=decoder.decode(chunk.value,{stream:!chunk.done});const lines=buffer.split('\n');buffer=lines.pop() || '';lines.forEach(consume);if(chunk.done){if(buffer)consume(buffer);break;}}
+      if(!found) throw new Error('No pose result returned');
+    } catch(e){setErr((e as Error).message);} finally {setBusy(false);}
+  };
   const finish = async () => {
     setBusy(true); setErr(null);
     try { await saveScreens(session.get(), SCREEN_ITEMS, Object.fromEntries(list.map((x) => [x.key, x.name]))); session.toTesting(); await syncSession(session.get()); }
@@ -218,10 +245,9 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
   };
   if (last) return (
     <Shell stage="Screening · done" title="Cue responsiveness" {...p}>
-      <div className="text-[15px] text-[#B8C4D8]">Across all six screens: when you gave a cue, how fast did {s.athlete || 'the athlete'} change the movement?</div>
-      <Pick3 value={s.cue} labels={CUE_SCALE} onPick={(v) => session.setCue(v)} />
+      <p>Video screening review complete. Unverified or deferred measurements remain unknown.</p>
       {err && <div className="text-red-400 text-[14px]">{err}</div>}
-      <button type="button" disabled={s.cue == null || busy} onClick={() => void finish()} className={BTN}>{busy ? 'Saving…' : 'Save screening · start the stations'}</button>
+      <button type="button" disabled={busy} onClick={() => void finish()} className={BTN}>{busy ? 'Saving…' : 'Save screening · start the stations'}</button>
       <button type="button" onClick={() => setI(list.length - 1)} className="text-[14px] text-[#8A9AB5]">‹ Back</button>
     </Shell>
   );
@@ -229,20 +255,20 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
   return (
     <Shell stage={`Screen ${i + 1} of ${list.length}`} title={x.name} {...p}>
       <Say>{SCREEN_CUES[x.key] ?? x.setup}</Say>
-      {x.key === 'scr_posture' && <section className="rounded-xl border border-[#2A3A56] p-4">
-        <h3 className="text-lg font-bold text-orange-400">Markerless 3D Bio Scan</h3>
-        <p className="text-sm text-[#8A9AB5]">Reconstruction demo only. Not linked to this athlete. Review the measurements before scoring.</p>
-        <a href="/proven/bioscan" target="_blank" rel="noopener noreferrer" className="inline-block mt-3 rounded-lg bg-orange-600 px-4 py-3 text-white">Open 3D Bio Scan</a>
+      <div className="text-sm text-[#8A9AB5]">{x.setup}</div>
+      <label className="block rounded-xl border border-[#2A3A56] p-4">Upload real athlete video
+        <input type="file" accept="video/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);}} />
+      </label>
+      {video && <video src={video} controls playsInline className="w-full rounded-xl" />}
+      {busy && <p>Analyzing athlete landmarks…</p>}
+      {err && <p className="text-red-400">{err}</p>}
+      {result && <section className="rounded-xl border border-[#2A3A56] p-4">
+        <p>Tracked frames: {result.frames} · FPS: {result.fps.toFixed(1)}</p>
+        <p>Landmark visibility: {(result.coverage*100).toFixed(1)}%</p>
+        <p>Tracking coverage only; not a verified biomechanical finding. Raw video and pose evidence are not yet persisted by this screen.</p>
+        <button type="button" className={BTN} onClick={()=>session.setScreen(x.key,{note:'Video review: '+JSON.stringify(result),deferred:null})}>Confirm tracking review</button>
       </section>}
-      <div className="text-[14px] text-[#8A9AB5]"><span className="text-white">How:</span> {x.setup}{x.focus ? <><br /><span className="text-white">Watch:</span> {x.focus}</> : null}</div>
-      {SCREEN_ITEMS.map((it) => (
-        <div key={it.key} className="flex flex-col gap-1.5">
-          <div className="text-[15px] text-[#B8C4D8]">{it.name}</div>
-          <Pick3 value={sc?.scores[it.key]} labels={it.scale} onPick={(v) => session.setScreen(x.key, { scores: { [it.key]: v }, deferred: null })} />
-        </div>
-      ))}
-      <input value={sc?.note ?? ''} onChange={(e) => session.setScreen(x.key, { note: e.target.value })} placeholder="Note: side, compensation" className="h-12 px-3 rounded-xl bg-[#0D1728] border border-[#2A3A56] text-[15px]" />
-      <button type="button" disabled={!done} onClick={() => setI(i + 1)} className={BTN}>Next screen</button>
+      <button type="button" disabled={!done || busy} onClick={() => setI(i + 1)} className={BTN}>Next screen</button>
       <div className="flex justify-between">
         <button type="button" onClick={() => (i > 0 ? setI(i - 1) : null)} className="text-[14px] text-[#8A9AB5]">{i > 0 ? '‹ Back' : ''}</button>
         <button type="button" onClick={() => { const why = prompt('Why can’t this screen be done today?'); if (why) { session.setScreen(x.key, { deferred: why }); setI(i + 1); } }} className="text-[14px] text-[#8A9AB5] underline">Can’t do it today</button>
