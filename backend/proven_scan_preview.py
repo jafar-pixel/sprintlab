@@ -4,6 +4,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import argparse
 import math
+import re
 from proven_motion_analysis import analyze
 
 def load(project):
@@ -33,12 +34,12 @@ def load(project):
 HTML = """<!doctype html><meta charset="utf-8"><title>PROVEN 3D Lab</title>
 <style>body{background:#10151e;color:#eee;font:16px system-ui;margin:24px}h1{color:#ff8a36}main{display:flex;flex-wrap:wrap;gap:24px}canvas{background:#080d14;width:min(100%,640px);height:auto;border:1px solid #344052}aside{flex:1;min-width:260px}input,select,button{margin:8px;padding:8px}input{width:80%}small{color:#aab4c3}body{margin:0;padding:24px;max-width:1600px;margin:auto}main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}section,aside{background:#151e2a;border:1px solid #303d4d;border-radius:14px;padding:18px;min-width:0;box-sizing:border-box}canvas{width:100%;border-radius:8px}button,select{background:#243347;color:#fff;border:1px solid #536175;border-radius:6px}button{cursor:pointer}th{color:#aab4c3}td{border-bottom:1px solid #344052;padding:5px}#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#stats div{background:#0c131e;padding:12px;border-radius:8px} @media(max-width:850px){main{grid-template-columns:1fr}}</style>
 <h1>PROVEN / 3D BIO SCAN</h1><p>Demo reconstruction · requires review · drag to rotate</p>
-<main><section><div><button id="front">Front</button><button id="side">Side</button><button id="back">Back</button><button id="reset">Reset</button></div><canvas id="view" width="640" height="520"></canvas><br><button id="play">Play</button><input id="time" type="range" min="0" step="1" value="0"><p id="stamp"></p></section><aside><h2>Joint coordinates</h2><select id="joint"></select><h2 id="value"></h2><div id="stats"></div><p id="selection"></p><canvas id="plot" width="400" height="180"></canvas><h3>Recorded bilateral excursion</h3><div id="bilateral"></div><p><small>Raw model coordinates; not verified clinical angles. Landmark skeleton, not a surface mesh.</small></p></aside></main>
+<main><section><div><button id="front">Front</button><button id="side">Side</button><button id="back">Back</button><button id="reset">Reset</button></div><canvas id="view" width="640" height="520"></canvas><br><button id="play">Play</button><input id="time" type="range" min="0" step="1" value="0"><p id="stamp"></p><h3>Camera evidence</h3><div id="cameras"></div><small>Camera recordings use their original timelines; alignment requires review.</small></section><aside><h2>Joint coordinates</h2><select id="joint"></select><h2 id="value"></h2><div id="stats"></div><p id="selection"></p><canvas id="plot" width="400" height="180"></canvas><h3>Recorded bilateral excursion</h3><div id="bilateral"></div><p><small>Raw model coordinates; not verified clinical angles. Landmark skeleton, not a surface mesh.</small></p></aside></main>
 <script>
 fetch('/data').then(r=>r.json()).then(d=>{
 const v=document.querySelector('#view'),c=v.getContext('2d'),s=document.querySelector('#time'),j=document.querySelector('#joint'),p=document.querySelector('#plot'),g=p.getContext('2d');
 const table=document.createElement('table');table.style.cssText='width:100%;text-align:left;font-size:13px;border-spacing:8px';const head=table.insertRow();['Coordinate','Right','Left','Difference'].forEach(x=>{const cell=document.createElement('th');cell.textContent=x;head.append(cell)});Object.entries(d.analysis.bilateral).forEach(([name,a])=>{let row=table.insertRow();[name.replaceAll('_',' '),a.right.excursion.toFixed(1),a.left.excursion.toFixed(1),a.excursion_difference.toFixed(1)+' '+a.unit].forEach(x=>row.insertCell().textContent=x);row.style.cursor='pointer';row.onclick=()=>{j.value=d.motion.columns.indexOf(name+'_r');draw()}});document.querySelector('#bilateral').append(table);
-let yaw=0, pitch=0,drag=false,playing=false,last=0, projected=[], moved=0;
+fetch('/cameras').then(r=>r.json()).then(files=>{for(const file of files){const box=document.createElement('div'),label=document.createElement('p'),video=document.createElement('video');label.textContent=file;video.src='/camera/'+encodeURIComponent(file);video.controls=true;video.preload='metadata';video.style.width='100%';box.append(label,video);document.querySelector('#cameras').append(box)}});let yaw=0, pitch=0,drag=false,playing=false,last=0, projected=[], moved=0;
 const edges=[['Head','Neck'],['Neck','Hip'],['Neck','RShoulder'],['Neck','LShoulder'],['RShoulder','RElbow'],['RElbow','RWrist'],['LShoulder','LElbow'],['LElbow','LWrist'],['Hip','RHip'],['Hip','LHip'],['RHip','RKnee'],['RKnee','RAnkle'],['LHip','LKnee'],['LKnee','LAnkle'],['RAnkle','RBigToe'],['LAnkle','LBigToe']];
 s.max=d.frames.length-1;d.motion.columns.forEach((n,i)=>{if(i){let o=new Option(n,i);j.add(o)}});
 function draw(){let f=d.frames[+s.value],pts=f.points.filter(Boolean);if(!pts.length)return;
@@ -60,8 +61,40 @@ if __name__ == "__main__":
     parser.add_argument("--port",type=int,default=3105)
     args=parser.parse_args()
     data=json.dumps(load(args.project),allow_nan=False).encode()
+    cameras = {p.name:p for p in (args.project / "pose").glob("*_pose.mp4") if p.is_file()}
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            from urllib.parse import unquote
+            if self.path == "/cameras":
+                body=json.dumps(sorted(cameras)).encode()
+                self.send_response(200);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body);return
+            if self.path.startswith("/camera/"):
+                path=cameras.get(unquote(self.path[len("/camera/"):]))
+                if path is None:
+                    self.send_error(404);return
+                size=path.stat().st_size
+                start,end=0,size-1
+                requested=self.headers.get("Range")
+                if requested:
+                    match=re.fullmatch(r"bytes=(\d+)-(\d*)",requested)
+                    if not match:
+                        self.send_error(416);return
+                    start=int(match[1]);end=min(end,int(match[2])) if match[2] else end
+                    if start>end:
+                        self.send_error(416);return
+                self.send_response(206 if requested else 200)
+                self.send_header("Content-Type","video/mp4")
+                self.send_header("Accept-Ranges","bytes")
+                self.send_header("Content-Length",str(end-start+1))
+                if requested:self.send_header("Content-Range",f"bytes {start}-{end}/{size}")
+                self.end_headers()
+                with path.open("rb") as stream:
+                    stream.seek(start);remaining=end-start+1
+                    while remaining:
+                        chunk=stream.read(min(65536,remaining))
+                        if not chunk:break
+                        self.wfile.write(chunk);remaining-=len(chunk)
+                return
             if self.path not in ("/","/data"):
                 self.send_error(404);return
             body=data if self.path=="/data" else HTML.encode()
