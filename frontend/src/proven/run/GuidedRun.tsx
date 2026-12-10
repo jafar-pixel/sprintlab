@@ -34,6 +34,7 @@ async function autosave(coach: { userId: string; profileId: string; name: string
 }
 import { parseHeight } from '../analysis';
 import { Recorder } from './Recorder';
+import { watch } from './liveDetect';
 import type { Segment } from './Recorder';
 
 const BTN = 'h-14 w-full rounded-xl bg-[#FF7A1A] text-black text-[17px] font-black disabled:opacity-40';
@@ -196,6 +197,99 @@ function CheckIn(p: { onWorkspace: () => void; onExit: () => void }) {
   );
 }
 
+
+type ScanPoint = { x: number; y: number; visibility?: number };
+const scanViews = ['Front', 'Right', 'Back', 'Left'] as const;
+type ScanView = typeof scanViews[number];
+type ScanReading = Record<string, number>;
+function MarkerlessScan({ onComplete }: { onComplete: (summary: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [active, setActive] = useState(false);
+  const [error, setError] = useState('');
+  const [pose, setPose] = useState<ScanPoint[]>([]);
+  const [size, setSize] = useState({ w: 640, h: 480 });
+  const [view, setView] = useState<ScanView>('Front');
+  const [results, setResults] = useState<Partial<Record<ScanView, ScanReading>>>({});
+  const [progress, setProgress] = useState(0);
+  const capture = useRef<{ view: ScanView; start: number; rows: ScanReading[] } | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  useEffect(() => {
+    if (!active) return;
+    let alive = true, stream: MediaStream | undefined, stop: (() => void) | undefined;
+    void (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+        if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
+        const v = video.current!;
+        v.srcObject = stream; await v.play();
+        if (!alive) return;
+        setSize({ w: v.videoWidth, h: v.videoHeight });
+        stop = watch(v, true, () => {}, points => {
+          if (!alive) return;
+          setPose(points ?? []);
+          const job = capture.current;
+          if (!job) return;
+          const elapsed = performance.now() - job.start;
+          const good = (i: number) => !!points?.[i] && (points[i].visibility ?? 0) >= .65 && points[i].x > .01 && points[i].x < .99 && points[i].y > .01 && points[i].y < .99;
+          const pt = (i: number) => ({ x: points![i].x * v.videoWidth, y: points![i].y * v.videoHeight });
+          const mid = (a: number, b: number) => ({ x: (pt(a).x + pt(b).x)/2, y: (pt(a).y + pt(b).y)/2 });
+          const vertical = (a: {x:number;y:number}, b: {x:number;y:number}) => Math.atan2(Math.abs(a.x-b.x), Math.abs(a.y-b.y))*180/Math.PI;
+          const level = (a: number,b: number) => Math.atan2(Math.abs(pt(a).y-pt(b).y), Math.abs(pt(a).x-pt(b).x))*180/Math.PI;
+          const row: ScanReading = {};
+          if (job.view === 'Front' || job.view === 'Back') {
+            if ([11,12,23,24,25,26,27,28].every(good)) {
+              row['Shoulder tilt'] = level(11,12); row['Pelvic tilt'] = level(23,24);
+              row['Trunk inclination'] = vertical(mid(11,12),mid(23,24));
+              row['Left shank inclination'] = vertical(pt(25),pt(27)); row['Right shank inclination'] = vertical(pt(26),pt(28));
+            }
+          } else {
+            const ids = job.view === 'Right' ? [12,24,26,28] : [11,23,25,27];
+            if (ids.every(good)) {
+              row['Trunk inclination'] = vertical(pt(ids[0]),pt(ids[1]));
+              row['Shank inclination'] = vertical(pt(ids[2]),pt(ids[3]));
+            }
+          }
+          if (Object.keys(row).length && Object.values(row).every(Number.isFinite)) job.rows.push(row);
+          setProgress(Math.min(100, elapsed/50));
+          if (elapsed >= 5000) {
+            capture.current = null; setCapturing(false);
+            if (job.rows.length < 15) { setError('Insufficient visible landmarks. Reposition and repeat this view.'); return; }
+            const reading: ScanReading = {};
+            for (const k of Object.keys(job.rows[0])) {
+              const a = job.rows.map(r => r[k]).sort((a,b)=>a-b);
+              reading[k] = Math.round(a[Math.floor(a.length/2)]*10)/10;
+            }
+            setResults(old => ({ ...old, [job.view]: reading }));
+          }
+        });
+      } catch (e) { if (alive) { setError((e as Error).message); setActive(false); } }
+    })();
+    return () => { alive = false; stop?.(); stream?.getTracks().forEach(t=>t.stop()); capture.current = null; };
+  }, [active]);
+  const edges = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+  return <div className="rounded-xl border border-[#2A3A56] bg-[#0D1728] p-4 flex flex-col gap-3">
+    <div className="font-black text-xl">Markerless Bio Scan</div>
+    <div className="text-sm text-[#8A9AB5]">Four views · fixed level camera · one athlete · full body visible. Projected 2D angles, not a clinical diagnosis.</div>
+    <div className="grid grid-cols-4 gap-2">{scanViews.map(v=><button type="button" key={v} disabled={capturing} onClick={()=>setView(v)} className={'rounded-lg border p-2 text-sm '+(view===v?'border-[#FF7A1A]':'border-[#2A3A56]')}>{v}{results[v]?' ✓':''}</button>)}</div>
+    {active && <div className="relative bg-black" style={{aspectRatio:size.w/size.h}}>
+      <video ref={video} muted playsInline className="absolute inset-0 w-full h-full object-contain"/>
+      <svg viewBox={`0 0 ${size.w} ${size.h}`} className="absolute inset-0 w-full h-full pointer-events-none">
+        {edges.map(([a,b])=>pose[a]&&pose[b]&&(pose[a].visibility??0)>=.65&&(pose[b].visibility??0)>=.65?<line key={a+'-'+b} x1={pose[a].x*size.w} y1={pose[a].y*size.h} x2={pose[b].x*size.w} y2={pose[b].y*size.h} stroke="#22D3EE" strokeWidth="3"/>:null)}
+        {pose.map((p,i)=>(p.visibility??0)>=.65?<circle key={i} cx={p.x*size.w} cy={p.y*size.h} r="4" fill="#FF7A1A"/>:null)}
+      </svg>
+    </div>}
+    {error && <div role="alert" className="text-red-300 text-sm">{error}</div>}
+    {!active ? <button type="button" className={BTN2} onClick={()=>{setError('');setActive(true);}}>Enable camera</button> : <>
+      <button type="button" className={BTN2} disabled={capturing || !pose.length} onClick={()=>{setError('');setProgress(0);capture.current={view:viewRef.current,start:performance.now(),rows:[]};setCapturing(true);}}> {capturing?`Scanning ${Math.round(progress)}%`:`Capture ${view} · 5 seconds`}</button>
+      <button type="button" className={BTN2} onClick={()=>{setActive(false);setCapturing(false);setPose([]);}}>Stop camera</button>
+    </>}
+    {scanViews.map(v=>results[v]&&<div key={v} className="border-t border-[#2A3A56] pt-2"><div className="font-bold">{v}</div>{Object.entries(results[v]!).map(([k,n])=><div key={k} className="flex justify-between text-sm"><span>{k}</span><span>{n.toFixed(1)}°</span></div>)}</div>)}
+    <button type="button" className={BTN} disabled={capturing || !scanViews.every(v=>results[v])} onClick={()=>{setActive(false);setPose([]);onComplete('Markerless 2D scan (coach-selected views): '+JSON.stringify(results));}}>Accept scan measurements</button>
+  </div>;
+}
+
 // ── 2. Screening: one screen per page ─────────────────────────────────────
 function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
   const s = useSession();
@@ -228,7 +322,7 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
   const x = list[i];
   return (
     <Shell stage={`Screen ${i + 1} of ${list.length}`} title={x.name} {...p}>
-      <Say>{SCREEN_CUES[x.key] ?? x.setup}</Say>
+      <div className="flex flex-col gap-3"><Say>{SCREEN_CUES[x.key] ?? x.setup}</Say>{x.key === 'scr_posture' && <MarkerlessScan onComplete={summary => session.setScreen(x.key, { note: summary })} />}</div>
       <div className="text-[14px] text-[#8A9AB5]"><span className="text-white">How:</span> {x.setup}{x.focus ? <><br /><span className="text-white">Watch:</span> {x.focus}</> : null}</div>
       {SCREEN_ITEMS.map((it) => (
         <div key={it.key} className="flex flex-col gap-1.5">
@@ -236,7 +330,7 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
           <Pick3 value={sc?.scores[it.key]} labels={it.scale} onPick={(v) => session.setScreen(x.key, { scores: { [it.key]: v }, deferred: null })} />
         </div>
       ))}
-      <input value={sc?.note ?? ''} onChange={(e) => session.setScreen(x.key, { note: e.target.value })} placeholder="Note: side, compensation" className="h-12 px-3 rounded-xl bg-[#0D1728] border border-[#2A3A56] text-[15px]" />
+      <input value={sc?.note ?? ''} onChange={(e) => session.setScreen(x.key, { note: e.target.value })} placeholder="Scan evidence and coach notes" className="h-12 px-3 rounded-xl bg-[#0D1728] border border-[#2A3A56] text-[15px]" />
       <button type="button" disabled={!done} onClick={() => setI(i + 1)} className={BTN}>Next screen</button>
       <div className="flex justify-between">
         <button type="button" onClick={() => (i > 0 ? setI(i - 1) : null)} className="text-[14px] text-[#8A9AB5]">{i > 0 ? '‹ Back' : ''}</button>
