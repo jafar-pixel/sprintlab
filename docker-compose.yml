@@ -9,6 +9,7 @@ services:
     volumes:
       # Pose model weights (~440 MB) download once on first start and stay here.
       - proven-models:/root/.cache/rtmlib
+      - ${PROVEN_BIOSCAN_DEMO_DIR:-./bioscan-demo}:/opt/proven-bioscan-demo:ro
     # Athlete-video queue: put SUPABASE_URL and SUPABASE_SERVICE_KEY in a file
     # named .env next to this one (never commit it). Without it the queue is off.
     environment:
