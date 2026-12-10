@@ -229,6 +229,11 @@ function Screening(p: { onWorkspace: () => void; onExit: () => void }) {
   return (
     <Shell stage={`Screen ${i + 1} of ${list.length}`} title={x.name} {...p}>
       <Say>{SCREEN_CUES[x.key] ?? x.setup}</Say>
+      {x.key === 'scr_posture' && <section className="rounded-xl border border-[#2A3A56] p-4">
+        <h3 className="text-lg font-bold text-orange-400">Markerless 3D Bio Scan</h3>
+        <p className="text-sm text-[#8A9AB5]">Reconstruction demo only. Not linked to this athlete. Review the measurements before scoring.</p>
+        <a href="/proven/bioscan" target="_blank" rel="noopener noreferrer" className="inline-block mt-3 rounded-lg bg-orange-600 px-4 py-3 text-white">Open 3D Bio Scan</a>
+      </section>}
       <div className="text-[14px] text-[#8A9AB5]"><span className="text-white">How:</span> {x.setup}{x.focus ? <><br /><span className="text-white">Watch:</span> {x.focus}</> : null}</div>
       {SCREEN_ITEMS.map((it) => (
         <div key={it.key} className="flex flex-col gap-1.5">
