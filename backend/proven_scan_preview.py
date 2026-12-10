@@ -1,0 +1,71 @@
+"""Local-only demo viewer. No athlete records are modified."""
+import json
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import argparse
+import math
+
+def load(project):
+    d = json.loads((project / "proven-motion-demo.json").read_text())
+    files = sorted((project / "pose-3d").glob("*_filt_butterworth.trc"))
+    if len(files) != 1:
+        raise ValueError("Expected one filtered TRC")
+    lines = files[0].read_text().splitlines()
+    i = next(i for i,l in enumerate(lines) if l.startswith("Frame#"))
+    names = lines[i].split("\t")[2::3]
+    names = [n.strip() for n in names if n.strip()]
+    frames = []
+    for line in lines[i+2:]:
+        if not line.strip(): continue
+        cells = line.split("\t")
+        if len(cells) < 2+3*len(names): raise ValueError("Incomplete TRC row")
+        points = []
+        for j in range(len(names)):
+            try:
+                p = [float(v) for v in cells[2+3*j:5+3*j]]
+                points.append(p if all(map(math.isfinite,p)) else None)
+            except ValueError: points.append(None)
+        frames.append({"t":float(cells[1]),"points":points})
+    if not frames: raise ValueError("No trajectories")
+    return {"motion":d["motion"],"units":d["units"],"names":names,"frames":frames}
+
+HTML = """<!doctype html><meta charset="utf-8"><title>PROVEN 3D Lab</title>
+<style>body{background:#10151e;color:#eee;font:16px system-ui;margin:24px}h1{color:#ff8a36}main{display:flex;flex-wrap:wrap;gap:24px}canvas{background:#080d14;width:min(100%,640px);height:auto;border:1px solid #344052}aside{flex:1;min-width:260px}input,select,button{margin:8px;padding:8px}input{width:80%}small{color:#aab4c3}</style>
+<h1>PROVEN / 3D BIO SCAN</h1><p>Demo reconstruction · requires review · drag to rotate</p>
+<main><section><canvas id="view" width="640" height="520"></canvas><br><button id="play">Play</button><input id="time" type="range" min="0" step="1" value="0"><p id="stamp"></p></section><aside><h2>Joint coordinates</h2><select id="joint"></select><h2 id="value"></h2><canvas id="plot" width="400" height="180"></canvas><p><small>Raw model coordinates; not verified clinical angles. Landmark skeleton, not a surface mesh.</small></p></aside></main>
+<script>
+fetch('/data').then(r=>r.json()).then(d=>{
+const v=document.querySelector('#view'),c=v.getContext('2d'),s=document.querySelector('#time'),j=document.querySelector('#joint'),p=document.querySelector('#plot'),g=p.getContext('2d');
+let yaw=0, pitch=0,drag=false,playing=false,last=0;
+const edges=[['Head','Neck'],['Neck','Hip'],['Neck','RShoulder'],['Neck','LShoulder'],['RShoulder','RElbow'],['RElbow','RWrist'],['LShoulder','LElbow'],['LElbow','LWrist'],['Hip','RHip'],['Hip','LHip'],['RHip','RKnee'],['RKnee','RAnkle'],['LHip','LKnee'],['LKnee','LAnkle'],['RAnkle','RBigToe'],['LAnkle','LBigToe']];
+s.max=d.frames.length-1;d.motion.columns.forEach((n,i)=>{if(i){let o=new Option(n,i);j.add(o)}});
+function draw(){let f=d.frames[+s.value],pts=f.points.filter(Boolean);if(!pts.length)return;
+let center=[0,1,2].map(k=>pts.reduce((a,b)=>a+b[k],0)/pts.length);
+let scale=210/Math.max(1e-9,...pts.map(q=>Math.hypot(...q.map((x,k)=>x-center[k]))));
+let xy=f.points.map(q=>{if(!q)return null;let [x,y,z]=q.map((a,k)=>a-center[k]);let a=x*Math.cos(yaw)+z*Math.sin(yaw),b=-x*Math.sin(yaw)+z*Math.cos(yaw);return [320+a*scale,260-(y*Math.cos(pitch)-b*Math.sin(pitch))*scale]});
+c.clearRect(0,0,640,520);c.strokeStyle='#55d6ed';c.lineWidth=3;edges.forEach(([a,b])=>{let A=xy[d.names.indexOf(a)],B=xy[d.names.indexOf(b)];if(A&&B){c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke()}});c.fillStyle='#ff913f';xy.forEach(q=>{if(q){c.beginPath();c.arc(...q,4,0,7);c.fill()}});
+let rows=d.motion.samples,k=+j.value,idx=rows.reduce((best,r,i)=>Math.abs(r[0]-f.t)<Math.abs(rows[best][0]-f.t)?i:best,0),vals=rows.map(r=>r[k]),lo=Math.min(...vals),hi=Math.max(...vals),unit=d.units[d.motion.columns[k]]||'unverified';
+document.querySelector('#stamp').textContent='Frame '+(+s.value+1)+' / '+d.frames.length+' · '+f.t.toFixed(3)+' s';
+document.querySelector('#value').textContent=vals[idx].toFixed(2)+' '+unit;
+g.clearRect(0,0,400,180);g.strokeStyle='#ff913f';g.beginPath();vals.forEach((x,i)=>{let X=10+380*i/(vals.length-1),Y=165-150*(x-lo)/(hi-lo||1);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();g.strokeStyle='#55d6ed';g.beginPath();let X=10+380*idx/(vals.length-1);g.moveTo(X,0);g.lineTo(X,180);g.stroke();}
+s.oninput=j.onchange=draw;v.onpointerdown=e=>{drag=true;v.setPointerCapture(e.pointerId)};v.onpointerup=()=>drag=false;v.onpointermove=e=>{if(drag){yaw+=e.movementX*.01;pitch+=e.movementY*.01;draw()}};document.querySelector('#play').onclick=e=>{playing=!playing;e.target.textContent=playing?'Pause':'Play';last=performance.now()};function tick(t){if(playing&&t-last>=1000/60){s.value=(+s.value+1)%d.frames.length;last=t;draw()}requestAnimationFrame(tick)}draw();requestAnimationFrame(tick);
+});
+</script>"""
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("project",type=Path)
+    parser.add_argument("--port",type=int,default=3105)
+    args=parser.parse_args()
+    data=json.dumps(load(args.project),allow_nan=False).encode()
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path not in ("/","/data"):
+                self.send_error(404);return
+            body=data if self.path=="/data" else HTML.encode()
+            self.send_response(200)
+            self.send_header("Content-Type","application/json" if self.path=="/data" else "text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers();self.wfile.write(body)
+    print(f"PROVEN preview: http://localhost:{args.port}",flush=True)
+    HTTPServer(("127.0.0.1",args.port),Handler).serve_forever()
