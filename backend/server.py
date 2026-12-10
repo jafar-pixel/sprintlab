@@ -203,6 +203,39 @@ async def proven_normalize(file: UploadFile = File(...), camera_fps: float | Non
 # (screens + pose API) lives at one address. Set FRONTEND_DIR to the Vite
 # build output (frontend/dist). API routes above take priority.
 # ---------------------------------------------------------------------------
+# Review-only public demo assets; never mount private athlete directories here.
+from pathlib import Path
+from fastapi import HTTPException
+from fastapi.responses import HTMLResponse, FileResponse
+
+def bioscan_project():
+    root = Path("/opt/proven-bioscan-demo")
+    if not (root / "proven-motion-demo.json").is_file():
+        raise HTTPException(503, "Bio Scan demo assets not installed")
+    return root
+
+@app.get("/proven/bioscan", response_class=HTMLResponse)
+def bioscan_page():
+    from proven_scan_preview import HTML
+    bioscan_project()
+    return HTML
+
+@app.get("/proven/bioscan/data")
+def bioscan_data():
+    from proven_scan_preview import load
+    return load(bioscan_project())
+
+@app.get("/proven/bioscan/cameras")
+def bioscan_cameras():
+    return sorted(p.name for p in (bioscan_project() / "pose").glob("*_pose.mp4"))
+
+@app.get("/proven/bioscan/camera/{name}")
+def bioscan_camera(name: str):
+    files = {p.name:p for p in (bioscan_project() / "pose").glob("*_pose.mp4")}
+    if name not in files:
+        raise HTTPException(404)
+    return FileResponse(files[name], media_type="video/mp4")
+
 FRONTEND_DIR = os.environ.get("FRONTEND_DIR")
 
 if FRONTEND_DIR and os.path.isdir(FRONTEND_DIR):
