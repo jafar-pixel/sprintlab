@@ -4,6 +4,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import argparse
 import math
+from proven_motion_analysis import analyze
 
 def load(project):
     d = json.loads((project / "proven-motion-demo.json").read_text())
@@ -27,21 +28,22 @@ def load(project):
             except ValueError: points.append(None)
         frames.append({"t":float(cells[1]),"points":points})
     if not frames: raise ValueError("No trajectories")
-    return {"motion":d["motion"],"units":d["units"],"names":names,"frames":frames}
+    return {"motion":d["motion"],"units":d["units"],"names":names,"frames":frames,"analysis":analyze(d)}
 
 HTML = """<!doctype html><meta charset="utf-8"><title>PROVEN 3D Lab</title>
 <style>body{background:#10151e;color:#eee;font:16px system-ui;margin:24px}h1{color:#ff8a36}main{display:flex;flex-wrap:wrap;gap:24px}canvas{background:#080d14;width:min(100%,640px);height:auto;border:1px solid #344052}aside{flex:1;min-width:260px}input,select,button{margin:8px;padding:8px}input{width:80%}small{color:#aab4c3}</style>
 <h1>PROVEN / 3D BIO SCAN</h1><p>Demo reconstruction · requires review · drag to rotate</p>
-<main><section><canvas id="view" width="640" height="520"></canvas><br><button id="play">Play</button><input id="time" type="range" min="0" step="1" value="0"><p id="stamp"></p></section><aside><h2>Joint coordinates</h2><select id="joint"></select><h2 id="value"></h2><canvas id="plot" width="400" height="180"></canvas><p><small>Raw model coordinates; not verified clinical angles. Landmark skeleton, not a surface mesh.</small></p></aside></main>
+<main><section><canvas id="view" width="640" height="520"></canvas><br><button id="play">Play</button><input id="time" type="range" min="0" step="1" value="0"><p id="stamp"></p></section><aside><h2>Joint coordinates</h2><select id="joint"></select><h2 id="value"></h2><canvas id="plot" width="400" height="180"></canvas><h3>Recorded bilateral excursion</h3><div id="bilateral"></div><p><small>Raw model coordinates; not verified clinical angles. Landmark skeleton, not a surface mesh.</small></p></aside></main>
 <script>
 fetch('/data').then(r=>r.json()).then(d=>{
 const v=document.querySelector('#view'),c=v.getContext('2d'),s=document.querySelector('#time'),j=document.querySelector('#joint'),p=document.querySelector('#plot'),g=p.getContext('2d');
+const table=document.createElement('table');table.style.cssText='width:100%;text-align:left;font-size:13px;border-spacing:8px';const head=table.insertRow();['Coordinate','Right','Left','Difference'].forEach(x=>{const cell=document.createElement('th');cell.textContent=x;head.append(cell)});Object.entries(d.analysis.bilateral).forEach(([name,a])=>{let row=table.insertRow();[name.replaceAll('_',' '),a.right.excursion.toFixed(1),a.left.excursion.toFixed(1),a.excursion_difference.toFixed(1)+' '+a.unit].forEach(x=>row.insertCell().textContent=x);row.style.cursor='pointer';row.onclick=()=>{j.value=d.motion.columns.indexOf(name+'_r');draw()}});document.querySelector('#bilateral').append(table);
 let yaw=0, pitch=0,drag=false,playing=false,last=0;
 const edges=[['Head','Neck'],['Neck','Hip'],['Neck','RShoulder'],['Neck','LShoulder'],['RShoulder','RElbow'],['RElbow','RWrist'],['LShoulder','LElbow'],['LElbow','LWrist'],['Hip','RHip'],['Hip','LHip'],['RHip','RKnee'],['RKnee','RAnkle'],['LHip','LKnee'],['LKnee','LAnkle'],['RAnkle','RBigToe'],['LAnkle','LBigToe']];
 s.max=d.frames.length-1;d.motion.columns.forEach((n,i)=>{if(i){let o=new Option(n,i);j.add(o)}});
 function draw(){let f=d.frames[+s.value],pts=f.points.filter(Boolean);if(!pts.length)return;
 let center=[0,1,2].map(k=>pts.reduce((a,b)=>a+b[k],0)/pts.length);
-let scale=210/Math.max(1e-9,...pts.map(q=>Math.hypot(...q.map((x,k)=>x-center[k]))));
+let scale=210/Math.max(1e-9,...d.frames.flatMap(frame=>{const ps=frame.points.filter(Boolean);if(!ps.length)return [];const mid=[0,1,2].map(k=>ps.reduce((a,b)=>a+b[k],0)/ps.length);return ps.map(q=>Math.hypot(...q.map((x,k)=>x-mid[k])))}));
 let xy=f.points.map(q=>{if(!q)return null;let [x,y,z]=q.map((a,k)=>a-center[k]);let a=x*Math.cos(yaw)+z*Math.sin(yaw),b=-x*Math.sin(yaw)+z*Math.cos(yaw);return [320+a*scale,260-(y*Math.cos(pitch)-b*Math.sin(pitch))*scale]});
 c.clearRect(0,0,640,520);c.strokeStyle='#55d6ed';c.lineWidth=3;edges.forEach(([a,b])=>{let A=xy[d.names.indexOf(a)],B=xy[d.names.indexOf(b)];if(A&&B){c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke()}});c.fillStyle='#ff913f';xy.forEach(q=>{if(q){c.beginPath();c.arc(...q,4,0,7);c.fill()}});
 let rows=d.motion.samples,k=+j.value,idx=rows.reduce((best,r,i)=>Math.abs(r[0]-f.t)<Math.abs(rows[best][0]-f.t)?i:best,0),vals=rows.map(r=>r[k]),lo=Math.min(...vals),hi=Math.max(...vals),unit=d.units[d.motion.columns[k]]||'unverified';
