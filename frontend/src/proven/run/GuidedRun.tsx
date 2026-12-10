@@ -291,7 +291,7 @@ function LiveCamera({ onVideo }: { onVideo: (v: HTMLVideoElement | null) => void
       .catch((e) => setErr(`Camera not available: ${(e as Error).message}`));
     return () => { live = false; stream?.getTracks().forEach((t) => t.stop()); onVideo(null); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>{err && <div className="fixed bottom-4 left-4 right-4 z-[60] rounded-lg bg-red-950 text-red-200 px-3 py-2">{err}</div>}<video ref={ref} muted playsInline className="fixed -left-[9999px] w-px h-px" /></>;
+  return <>{err && <div className="fixed top-24 left-4 right-4 z-[60] pointer-events-none rounded-lg bg-red-950 text-red-200 px-3 py-2">{err} — use Load clip instead.</div>}<video ref={ref} muted playsInline className="fixed -left-[9999px] w-px h-px" /></>;
 }
 
 function Station(p: { onWorkspace: () => void; onExit: () => void }) {
@@ -309,6 +309,10 @@ function Station(p: { onWorkspace: () => void; onExit: () => void }) {
   const lane = laneSetup(t.id);
   const laneStations = stationsFor(useStations(), t.id);
   const [cam, setCam] = useState<HTMLVideoElement | null>(null);
+  const [laneClip, setLaneClip] = useState<string | null>(null);
+  const [liveLane, setLiveLane] = useState(false);
+  const laneInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if(laneClip) URL.revokeObjectURL(laneClip); }, [laneClip]);
   const cloud = useCloud();
   const [now, setNow] = useState(Date.now());
   // New station → start at its setup.
@@ -349,8 +353,11 @@ function Station(p: { onWorkspace: () => void; onExit: () => void }) {
   );
   if (step === 'lane' && lane) return (
     <>
-      <LiveCamera onVideo={setCam} />
-      <StationSetup setup={lane} testId={t.id} videoEl={() => cam} hasVideo={!!cam} loadClip={() => undefined} onClose={() => setStep('setup')} onSaved={() => { void reloadStations().then(() => setStep('setup')); }} />
+      {liveLane && !laneClip && <LiveCamera onVideo={setCam} />}
+      <input ref={laneInput} type="file" accept="video/*" className="hidden" onChange={e=>{const file=e.target.files?.[0];if(file){setLiveLane(false);setCam(null);setLaneClip(URL.createObjectURL(file));}e.target.value='';}} />
+      {laneClip && <video key={laneClip} src={laneClip} muted playsInline preload="auto" onLoadedData={e=>setCam(e.currentTarget)} className="fixed -left-[9999px] w-px h-px" />}
+      <StationSetup setup={lane} testId={t.id} videoEl={() => cam} hasVideo={!!cam} loadClip={() => laneInput.current?.click()} onClose={() => {setLiveLane(false);setLaneClip(null);setCam(null);setStep('setup');}} onSaved={() => {setLiveLane(false);setLaneClip(null);setCam(null);void reloadStations().then(() => setStep('setup'));}} />
+      <button type="button" className="fixed top-20 right-6 z-[70] rounded-lg bg-[#243347] px-3 py-2 text-white" onClick={()=>{setLaneClip(null);setCam(null);setLiveLane(true);}}>Use live camera instead</button>
     </>
   );
   if (step === 'explain') return (
