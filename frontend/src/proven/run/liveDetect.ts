@@ -48,7 +48,7 @@ export function judge(pose: P[] | undefined, whole: boolean): Seen {
 }
 
 /** Run the check on a live <video> every ~150 ms until stopped. */
-export function watch(video: HTMLVideoElement, whole: boolean, on: (s: Seen) => void): () => void {
+export function watch(video: HTMLVideoElement, whole: boolean, on: (s: Seen) => void, onPose?: (pose: P[] | undefined) => void): () => void {
   let alive = true;
   on({ state: 'loading' });
   void get().then((l) => {
@@ -57,11 +57,11 @@ export function watch(video: HTMLVideoElement, whole: boolean, on: (s: Seen) => 
       if (video.readyState >= 2 && video.videoWidth) {
         const t = Math.max(performance.now(), last + 1);
         last = t;
-        try { on(judge(l.detectForVideo(video, t).landmarks[0] as P[] | undefined, whole)); } catch { /* frame skipped */ }
+        try { const pose = l.detectForVideo(video, t).landmarks[0] as P[] | undefined; on(judge(pose, whole)); onPose?.(pose); } catch { /* frame skipped */ }
       }
       setTimeout(tick, 150);
     };
     tick();
-  }).catch(() => on({ state: 'ok', heightPct: 0 })); // no model: don't block the coach
+  }).catch(() => { if (alive) { on({ state: onPose ? 'none' : 'ok', ...(onPose ? {} : { heightPct: 0 }) } as Seen); onPose?.(undefined); } }); // no model: don't block the coach
   return () => { alive = false; };
 }
