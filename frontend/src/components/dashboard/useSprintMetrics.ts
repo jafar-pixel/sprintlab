@@ -276,7 +276,17 @@ export function useSprintMetrics(
     const rightC = detectContacts(rHeel, rToe, fps, 'right', com, leftC, scaleOps, flipH);
     const contacts = [...leftC, ...rightC].sort(
       (a, b) => a.contactFrame - b.contactFrame,
-    );
+    ).map((event, index, ordered) => {
+      const previous = ordered[index - 1];
+      const dt = previous ? (event.contactFrame - previous.contactFrame) / fps : 0;
+      return {
+        ...event,
+        stepLength: previous && scaleOps && dt > 0
+          ? scaleOps.h(event.contactSite.x - previous.contactSite.x) : null,
+        stepFrequency: dt > 0 ? 1 / dt : null,
+        flightTimeBefore: previous ? Math.max(0, (event.contactFrame - previous.liftFrame) / fps) : 0,
+      };
+    });
 
     const contactTimes = contacts.map((e) => e.contactTime);
     const flightTimes = contacts
@@ -376,7 +386,7 @@ export function useSprintMetrics(
         // Velocity and speed in m/s
         const vx = derivative(sx_m, fps);
         const speed = vx.map(Math.abs);
-        const accel = derivative(speed, fps).map(Math.abs);
+        const accel = derivative(speed, fps);
         // Cumulative horizontal distance travelled
         const distance: number[] = [0];
         for (let i = 1; i < speed.length; i++)
@@ -384,5 +394,5 @@ export function useSprintMetrics(
         return { x, speed, accel, distance };
       })(),
     };
-  }, [getKeypoints, totalFrames, fps, calibration, frameWidth, frameHeight]);
+  }, [getKeypoints, totalFrames, fps, calibration, frameWidth, frameHeight, flipH]);
 }
