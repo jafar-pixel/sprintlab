@@ -45,6 +45,7 @@ export function Recorder({ title, athlete, script, goLine, maxSecs, whole, fileN
   onDone: (file: File) => void;
   onCancel: () => void;
 }) {
+  const [source, setSource] = useState<'choose' | 'camera'>('choose');
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
@@ -72,6 +73,8 @@ export function Recorder({ title, athlete, script, goLine, maxSecs, whole, fileN
 
   // Camera + the live AI check.
   useEffect(() => {
+    if (source !== 'camera') return;
+    setError(null);
     let live = true;
     let unwatch = () => {};
     void (async () => {
@@ -95,7 +98,7 @@ export function Recorder({ title, athlete, script, goLine, maxSecs, whole, fileN
       }
     })();
     return () => { live = false; run.current = 0; unwatch(); streamRef.current?.getTracks().forEach((t) => t.stop()); window.speechSynthesis?.cancel(); };
-  }, [whole]);
+  }, [whole, source]);
 
   const recPause = () => { try { if (recRef.current?.state === 'recording') recRef.current.pause(); } catch { /* not supported */ } };
   const recResume = () => { try { if (recRef.current?.state === 'paused') recRef.current.resume(); } catch { /* not supported */ } };
@@ -192,6 +195,17 @@ export function Recorder({ title, athlete, script, goLine, maxSecs, whole, fileN
         : seen.state === 'loading' ? { t: 'Starting the AI check…', c: 'bg-zinc-700' }
           : { t: `Looking for ${who}…`, c: 'bg-red-700' };
 
+  if (source === 'choose') return (
+    <div className="fixed inset-0 z-[60] bg-[#0D1728] text-white flex flex-col items-center justify-center gap-5 p-6">
+      <h2 className="text-2xl font-bold">{title}</h2>
+      <p>Choose how to capture this assessment attempt.</p>
+      <label className="cursor-pointer rounded-xl bg-orange-600 px-8 py-4 font-bold">Upload existing video
+        <input type="file" accept="video/*" className="sr-only" onChange={e=>{const file=e.target.files?.[0];if(file)onDone(file);}} />
+      </label>
+      <button type="button" className="rounded-xl bg-[#243347] px-8 py-4 font-bold" onClick={()=>setSource('camera')}>Record live video</button>
+      <button type="button" onClick={onCancel}>Cancel</button>
+    </div>
+  );
   return (
     <div className="fixed inset-0 z-[60] bg-black text-white flex flex-col">
       <video ref={videoRef} muted playsInline className="absolute inset-0 w-full h-full object-contain" />
@@ -204,7 +218,7 @@ export function Recorder({ title, athlete, script, goLine, maxSecs, whole, fileN
       </div>
 
       <div className="relative flex-1 flex flex-col items-center justify-start p-4 text-center">
-        {error && <div className="rounded-xl bg-red-950/90 px-4 py-3 text-[16px]">{error}</div>}
+        {error && <div className="rounded-xl bg-red-950/90 px-4 py-3 text-[16px]">{error}<button type="button" className="block mx-auto mt-3 underline" onClick={()=>setSource('choose')}>Choose upload instead</button></div>}
         {!error && phase === 'frame' && upright && (
           <div className="rounded-2xl bg-black/80 px-6 py-5 max-w-sm mt-[20vh]">
             <div className="text-[44px]">⟲</div>
