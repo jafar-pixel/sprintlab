@@ -2,8 +2,9 @@
 //   • Heart rate: the standard Bluetooth Heart Rate service — chest straps (Polar, Garmin,
 //     Wahoo, Coospo…), arm bands, and watches that "broadcast heart rate" (Garmin, Polar,
 //     Coros, Suunto, Amazfit…). Apple Watch does not broadcast on its own.
-//   • Motion: Holyiot 9-axis pucks (nRF52, BLE 5) and other BLE motion sensors, plus the
-//     phone's own motion sensor as a fallback.
+//   • Motion: WitMotion BLE 5.0 sensors (WT9011DCL-BT50, WT901BLECL), Holyiot 9-axis pucks
+//     (nRF52, BLE 5) and other BLE motion sensors, plus the phone's own motion sensor as a
+//     fallback. Two at once: one on the shin, one on the lower back.
 // Bluetooth from a web page works in Chrome on Android, Windows, Mac and ChromeOS, and in
 // the Bluefy browser on iPhone/iPad. Safari on iPhone has no Bluetooth for web pages.
 
@@ -69,7 +70,7 @@ type BT = { requestDevice(o: unknown): Promise<BTDevice> };
 type BTDevice = { name?: string; gatt?: { connect(): Promise<BTServer>; connected: boolean; disconnect(): void }; addEventListener(e: string, f: () => void): void };
 type BTServer = { getPrimaryService(s: string | number): Promise<BTService>; getPrimaryServices(): Promise<BTService[]> };
 type BTService = { uuid: string; getCharacteristic(c: string | number): Promise<BTChar>; getCharacteristics(): Promise<BTChar[]> };
-type BTChar = { uuid: string; properties: { notify: boolean; read: boolean }; startNotifications(): Promise<BTChar>; addEventListener(e: string, f: (ev: Event) => void): void; readValue(): Promise<DataView>; value?: DataView };
+type BTChar = { uuid: string; properties: { notify: boolean; read: boolean; write?: boolean; writeWithoutResponse?: boolean }; startNotifications(): Promise<BTChar>; writeValue?(d: BufferSource): Promise<void>; writeValueWithoutResponse?(d: BufferSource): Promise<void>; addEventListener(e: string, f: (ev: Event) => void): void; readValue(): Promise<DataView>; value?: DataView };
 
 export const bluetooth = (): BT | null => ((navigator as unknown as { bluetooth?: BT }).bluetooth ?? null);
 export const canBluetooth = () => !!bluetooth();
@@ -94,34 +95,68 @@ export async function connectHeartRate(onSample: (bpm: number, rr: number[]) => 
 // subscribe to every notifying characteristic. Each packet is decoded as little-endian
 // int16 accel x,y,z (+ gyro, mag); the raw bytes are kept so the exact Holyiot format
 // can be locked in once a unit is on the bench.
-const IMU_SERVICES = ['6e400001-b5a3-f393-e0a9-e50e24dcca9e', 0xfff0, 0xffe0, 0xfee7, 0x1800, 'battery_service'];
+const IMU_SERVICES = ['6e400001-b5a3-f393-e0a9-e50e24dcca9e', 0xffe5, 0xfff0, 0xffe0, 0xfee7, 0x1800, 'battery_service'];
 
-export function decodeImu(v: DataView, accelScale = 1 / 4096): { g: number; ax: number; ay: number; az: number } | null {
+export interface ImuSample { g: number; ax: number; ay: number; az: number; gx?: number; gy?: number; gz?: number; roll?: number; pitch?: number; yaw?: number }
+
+/** WitMotion BLE 5.0 data frames: 0x55 0x61, then int16 LE accel x,y,z (±16 g), gyro x,y,z
+ *  (±2000 °/s) and angle roll, pitch, yaw (±180°). One notification can hold several frames. */
+export function decodeWitMotion(v: DataView): ImuSample[] {
+  const out: ImuSample[] = [];
+  for (let i = 0; i + 20 <= v.byteLength; ) {
+    if (v.getUint8(i) !== 0x55 || v.getUint8(i + 1) !== 0x61) { i++; continue; }
+    const r = (k: number, full: number) => (v.getInt16(i + 2 + k * 2, true) / 32768) * full;
+    const ax = r(0, 16), ay = r(1, 16), az = r(2, 16);
+    out.push({ g: Math.hypot(ax, ay, az), ax, ay, az, gx: r(3, 2000), gy: r(4, 2000), gz: r(5, 2000), roll: r(6, 180), pitch: r(7, 180), yaw: r(8, 180) });
+    i += 20;
+  }
+  return out;
+}
+const isWitMotion = (v: DataView) => v.byteLength >= 20 && v.getUint8(0) === 0x55 && v.getUint8(1) === 0x61;
+/** WitMotion commands: unlock, output 200 Hz (register 0x03 = 0x0B), save. */
+const WIT_200HZ = [[0xff, 0xaa, 0x69, 0x88, 0xb5], [0xff, 0xaa, 0x03, 0x0b, 0x00], [0xff, 0xaa, 0x00, 0x00, 0x00]];
+
+export function decodeImu(v: DataView, accelScale = 1 / 4096): ImuSample | null {
   if (v.byteLength < 6) return null;
   const ax = v.getInt16(0, true) * accelScale, ay = v.getInt16(2, true) * accelScale, az = v.getInt16(4, true) * accelScale;
   const g = Math.hypot(ax, ay, az);
   return Number.isFinite(g) && g < 32 ? { g, ax, ay, az } : null;
 }
 
-export async function connectMotion(onPacket: (raw: DataView, decoded: ReturnType<typeof decodeImu>) => void, onGone: () => void) {
+export async function connectMotion(onSample: (s: ImuSample, raw: DataView) => void, onGone: () => void) {
   const bt = bluetooth();
   if (!bt) throw new Error('This browser cannot reach Bluetooth. Use Chrome on Android, or the Bluefy browser on iPhone.');
   const dev = await bt.requestDevice({ acceptAllDevices: true, optionalServices: IMU_SERVICES });
   dev.addEventListener('gattserverdisconnected', onGone);
   const server = await dev.gatt!.connect();
   const found: string[] = [];
+  let writer: BTChar | null = null;
+  let kind: 'witmotion' | 'generic' = 'generic';
   for (const s of await server.getPrimaryServices()) {
     for (const c of await s.getCharacteristics().catch(() => [] as BTChar[])) {
       found.push(`${s.uuid}/${c.uuid}${c.properties.notify ? ' (notify)' : ''}`);
+      if (s.uuid.startsWith('0000ffe5') && (c.properties.write || c.properties.writeWithoutResponse)) writer = c;
       if (!c.properties.notify) continue;
       c.addEventListener('characteristicvaluechanged', (e) => {
         const v = (e.target as unknown as BTChar).value;
-        if (v) onPacket(v, decodeImu(v));
+        if (!v) return;
+        if (isWitMotion(v)) { kind = 'witmotion'; for (const x of decodeWitMotion(v)) onSample(x, v); return; }
+        const d = decodeImu(v);
+        if (d) onSample(d, v);
       });
       await c.startNotifications().catch(() => {});
     }
   }
-  return { name: dev.name ?? 'Motion sensor', channels: found, disconnect: () => dev.gatt?.connected && dev.gatt.disconnect() };
+  // WitMotion ships at 10 Hz; ask for 200 Hz, its fastest output.
+  if (writer) {
+    kind = 'witmotion';
+    for (const cmd of WIT_200HZ) {
+      const b = new Uint8Array(cmd);
+      await (writer.writeValueWithoutResponse ? writer.writeValueWithoutResponse(b) : writer.writeValue?.(b))?.catch(() => {});
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  }
+  return { name: dev.name ?? 'Motion sensor', kind: () => kind, channels: found, disconnect: () => dev.gatt?.connected && dev.gatt.disconnect() };
 }
 
 /** The phone's own motion sensor (works on iPhone and Android; iPhone asks permission). */
@@ -140,7 +175,21 @@ export async function startPhoneMotion(onSample: (g: number) => void) {
   return () => window.removeEventListener('devicemotion', h);
 }
 
+/** Lower-back sensor: peak load, and trunk lean while moving measured from how the sensor sat
+ *  while the athlete stood still at the start (so strap orientation does not matter). */
+export interface BackSample { t: number; g: number; pitch?: number }
+export function summarizeBack(s: BackSample[]) {
+  if (s.length < 10) return null;
+  const still = s.slice(0, 40).filter((x) => x.pitch != null && Math.abs(x.g - 1) < 0.08);
+  const base = still.length >= 5 ? still.reduce((a, b) => a + b.pitch!, 0) / still.length : null;
+  const moving = s.filter((x) => x.pitch != null && Math.abs(x.g - 1) > 0.15);
+  const lean = base != null && moving.length ? moving.reduce((a, b) => a + (b.pitch! - base), 0) / moving.length : null;
+  return { peak_g: +Math.max(...s.map((x) => x.g)).toFixed(2), trunk_lean_deg: lean == null ? null : Math.round(Math.abs(lean)) };
+}
+
 export interface SensorSummary {
   hr: ReturnType<typeof summarizeHr>; motion: ReturnType<typeof stepsFromAccel> | null;
+  /** lower-back sensor, when one is worn */
+  back?: ReturnType<typeof summarizeBack>;
   devices: string[]; hr_samples: [number, number][]; // [seconds, bpm] once per second
 }
