@@ -33,7 +33,7 @@ export function pickSession(p: Program, logs: Log[], today = new Date()): Pick |
   const wk = weekOf(p.start_date, p.weeks || weeks.length, today);
   const doneSet = new Set(logs.filter((l) => l.completed_at).map((l) => `${l.week}:${l.session_key}`));
   const dow = DAYS[today.getDay()];
-  const ordered = weeks.filter((w) => w.week >= wk).sort((a, b) => a.week - b.week);
+  const ordered = weeks.filter((w) => w.week >= wk).map((w) => ({ ...w, sessions: w.sessions.filter((x) => x.kind === 'assessment' || x.blocks?.length) })).sort((a, b) => a.week - b.week);
   const thisWeek = ordered[0];
   if (thisWeek) {
     const s = thisWeek.sessions.find((x) => x.day?.toLowerCase().startsWith(dow) && x.kind !== 'assessment');

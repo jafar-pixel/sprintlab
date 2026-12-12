@@ -8,7 +8,7 @@ import type { Log, Program, RepRow } from './training';
 import { BLUE, Btn, Card, Label, ORANGE } from './ui';
 import { CardView, useCards } from './Cards';
 import { SensorBar } from './SensorBar';
-import { MODES, modeOfDrill, type Mode } from './trainingReps';
+import { MODES, defaultDose, modeOfDrill, type Mode } from './trainingReps';
 import type { SensorSummary } from './sensors';
 import { DrillLink, findDrill } from './DrillCard';
 
@@ -44,7 +44,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   const pick = pickSession(program, logs);
   if (!pick) return <Card className="text-sm text-zinc-400">Your program has no sessions yet.</Card>;
   const { week, session, isToday, done } = pick;
-  const total = (program.plan.weeks ?? []).reduce((n, w) => n + w.sessions.filter((s) => s.kind !== 'assessment').length, 0);
+  const total = (program.plan.weeks ?? []).reduce((n, w) => n + w.sessions.filter((s) => s.kind !== 'assessment' && s.blocks?.length).length, 0);
   const completed = logs.filter((l) => l.completed_at).length;
   const repOf = (d: number, r: number) => reps.find((x) => x.week === week.week && x.session_key === session.key && x.drill_index === d && x.rep_index === r);
 
@@ -62,7 +62,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
       <Card className="bg-gradient-to-br from-proven/15 to-transparent">
         <div className="flex items-baseline gap-2">
           <Label>{isToday ? 'Today' : 'Next session'}</Label>
-          <span className="text-[11px] text-[#8A9AB5]">Week {week.week}{week.theme ? ` · ${week.theme}` : ''} · {session.day}</span>
+          <span className="text-[11px] text-[#8A9AB5]">Week {week.week}{week.theme && week.theme !== `Week ${week.week}` ? ` · ${week.theme}` : ''} · {session.day}</span>
         </div>
         <div className="mt-1 text-lg font-bold leading-tight">{session.title}</div>
         <div className="mt-2 h-1.5 rounded-full bg-[#111E33] overflow-hidden">
@@ -77,7 +77,8 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
 
       {session.blocks.map((b, i) => {
         const card = ai.cards?.find((c) => String(c.ref) === String(i));
-        const sets = setsOf(b.dose);
+        const dose = b.dose || defaultDose(b.name, findDrill(b.name)?.cat);
+        const sets = setsOf(dose);
         const isWarmup = /warm-?up/i.test(b.name);
         const bm = modeOf(b.name);
         return (
@@ -85,7 +86,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
             <div className="flex items-start gap-2">
               <div className="flex-1">
                 <DrillLink name={b.name} className="text-sm font-semibold" />
-                {b.dose && <div className="text-xs text-[#FF9A4A]">{b.dose}</div>}
+                {dose && <div className="text-xs text-[#FF9A4A]">{dose}</div>}
                 {b.note && <div className="text-[11px] text-[#8A9AB5] mt-0.5">{b.note}</div>}
                 {session.kind === 'training' && <div className="text-[10px] text-[#5F7396] mt-0.5">Sensors: {bm ? MODES.find((m) => m.key === bm)!.name.toLowerCase() : 'heart rate only'}</div>}
               </div>

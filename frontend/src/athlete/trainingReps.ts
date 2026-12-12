@@ -340,3 +340,13 @@ export function findReps(shin: AccSample[], back: BackSample[], hr: HrSample[], 
   }
   return reps;
 }
+
+const DOSE_BY_MODE: Record<Mode, string> = {
+  sprint: '4 × 20 m', rhythm: '3 × 20 m', plyo: '3 × 10', landing: '3 × 5', agility: '4 × each way',
+  lift: '3 × 6', hold: '3 × 30 s', carry: '3 × 20 m', throw: '3 × 5', conditioning: '4 × 30 s',
+};
+/** Starting dose for a drill the coach added without one. */
+export function defaultDose(name: string | null | undefined, cat?: string | null): string {
+  const m = modeOfDrill(name, cat ?? null);
+  return m ? DOSE_BY_MODE[m] : /warm-?up|mobility/i.test(name ?? '') ? '10 min' : '2 × 10';
+}
