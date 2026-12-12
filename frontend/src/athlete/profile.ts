@@ -40,7 +40,7 @@ export async function poseDone(videoIds: string[]): Promise<Set<string>> {
 export interface History {
   workouts: { week: number; session_key: string; rpe: number | null; notes: string | null; completed_at: string }[];
   sets: { total: number; good: number; needsWork: number };
-  sensors: { created_at: string; devices: string[]; hr: { avg?: number; max?: number; minutes_hard?: number } | null; motion: { steps?: number } | null }[];
+  sensors: { created_at: string; devices: string[]; hr: { avg?: number; max?: number; minutes_hard?: number } | null; motion: { steps?: number; reps?: { step_rate: number | null; tired: boolean }[]; back?: { trunk_lean_deg: number | null } | null } | null }[];
   asks: { role: string; content: string; mode: string | null; created_at: string }[];
   cards: { key: string; kind: string; card: { title?: string; subtitle?: string }; updated_at: string }[];
   assessments: { id: string; session_date: string | null; created_at: string }[];

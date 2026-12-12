@@ -89,11 +89,11 @@ export async function finishSession(p: Program, week: number, sessionKey: string
     { onConflict: 'program_id,week,session_key' },
   );
   if (error) throw error;
-  if (sensors && (sensors.hr || sensors.motion)) {
+  if (sensors && (sensors.hr || sensors.motion || sensors.back)) {
     // Sensor data is a bonus: the session counts even if this table isn't set up yet.
     await sb.from('proven_sensor_sessions').insert({
       athlete_id: p.athlete_id, program_id: p.id, week, session_key: sessionKey,
-      devices: sensors.devices, hr: sensors.hr, motion: sensors.motion, hr_samples: sensors.hr_samples,
+      devices: sensors.devices, hr: sensors.hr, motion: sensors.motion || sensors.back ? { ...(sensors.motion ?? {}), back: sensors.back ?? null } : null, hr_samples: sensors.hr_samples,
     });
   }
 }

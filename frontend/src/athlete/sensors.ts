@@ -50,19 +50,80 @@ export function summarizeHr(s: HrSample[], hrMax: number) {
 
 export interface AccSample { t: number; g: number } // magnitude in g
 
-/** Steps and cadence from acceleration magnitude: peaks above 1.3 g at least 0.22 s apart. */
-export function stepsFromAccel(s: AccSample[]) {
-  if (s.length < 10) return { steps: 0, cadence_spm: null as number | null, peak_g: null as number | null };
+/** Foot strikes: acceleration peaks above 1.3 g at least 0.22 s apart. */
+export function strikeTimes(s: AccSample[]): number[] {
   const peaks: number[] = [];
   let last = -1;
   for (let i = 1; i < s.length - 1; i++) {
     const g = s[i].g;
     if (g > 1.3 && g >= s[i - 1].g && g >= s[i + 1].g && (last < 0 || s[i].t - last > 0.22)) { peaks.push(s[i].t); last = s[i].t; }
   }
+  return peaks;
+}
+
+/** Steps and cadence from acceleration magnitude. */
+export function stepsFromAccel(s: AccSample[]) {
+  if (s.length < 10) return { steps: 0, cadence_spm: null as number | null, peak_g: null as number | null };
+  const peaks = strikeTimes(s);
   // Cadence over the active stretches only (gaps under 1.5 s between steps).
   let active = 0, n = 0;
   for (let i = 1; i < peaks.length; i++) { const d = peaks[i] - peaks[i - 1]; if (d < 1.5) { active += d; n++; } }
   return { steps: peaks.length, cadence_spm: active > 0 ? Math.round((n / active) * 60) : null, peak_g: +Math.max(...s.map((x) => x.g)).toFixed(2) };
+}
+
+/** One rep: a run of at least 4 foot strikes with no gap over 1.5 s. */
+export interface Rep {
+  n: number; set: number; start: number; end: number;
+  steps: number; step_rate: number | null; peak_g: number | null;
+  lean_deg: number | null; hr_start: number | null; hr_peak: number | null;
+  /** step rate below the best rep of the set, in % */
+  drop_pct: number | null; tired: boolean;
+}
+/** Step rate this far below the set's best rep means sprint quality is gone. */
+export const TIRED_DROP_PCT = 6;
+
+export function findReps(shin: AccSample[], back: BackSample[], hr: HrSample[], setStarts: number[] = []): Rep[] {
+  const src: AccSample[] = shin.length >= 10 ? shin : back;
+  const strikes = strikeTimes(src);
+  const runs: number[][] = [];
+  for (const t of strikes) {
+    const cur = runs[runs.length - 1];
+    if (cur && t - cur[cur.length - 1] <= 1.5) cur.push(t); else runs.push([t]);
+  }
+  const still = back.slice(0, 40).filter((x) => x.pitch != null && Math.abs(x.g - 1) < 0.08);
+  const base = still.length >= 5 ? still.reduce((a, b) => a + b.pitch!, 0) / still.length : null;
+  const setOf = (t: number) => setStarts.filter((x) => x <= t).length + 1;
+  const reps: Rep[] = runs.filter((r) => r.length >= 4).map((r, i) => {
+    const start = r[0], end = r[r.length - 1];
+    const inWin = src.filter((x) => x.t >= start - 0.1 && x.t <= end + 0.1);
+    const lean = base == null ? [] : back.filter((x) => x.t >= start && x.t <= end && x.pitch != null && Math.abs(x.g - 1) > 0.15).map((x) => x.pitch! - base);
+    const before = hr.filter((x) => x.t <= start);
+    const during = hr.filter((x) => x.t >= start && x.t <= end + 10);
+    return {
+      n: i + 1, set: setOf(start), start, end, steps: r.length,
+      step_rate: end > start ? Math.round(((r.length - 1) / (end - start)) * 60) : null,
+      peak_g: inWin.length ? +Math.max(...inWin.map((x) => x.g)).toFixed(1) : null,
+      lean_deg: lean.length ? Math.round(Math.abs(lean.reduce((a, b) => a + b, 0) / lean.length)) : null,
+      hr_start: before.length ? before[before.length - 1].bpm : null,
+      hr_peak: during.length ? Math.max(...during.map((x) => x.bpm)) : null,
+      drop_pct: null, tired: false,
+    };
+  });
+  // Fatigue: each rep against the best rep before it in the same set.
+  const best = new Map<number, number>();
+  for (const rp of reps) {
+    if (rp.step_rate == null) continue;
+    const b = best.get(rp.set);
+    if (b != null) { rp.drop_pct = Math.max(0, Math.round(((b - rp.step_rate) / b) * 100)); rp.tired = rp.drop_pct >= TIRED_DROP_PCT; }
+    if (b == null || rp.step_rate > b) best.set(rp.set, rp.step_rate);
+  }
+  return reps;
+}
+
+/** Rest by heart rate: ready when the heart rate is back under the target. */
+export function restState(hr: HrSample[], lastEnd: number, now: number, targetBpm: number) {
+  const bpm = hr.length ? hr[hr.length - 1].bpm : null;
+  return { resting_s: Math.max(0, Math.round(now - lastEnd)), bpm, target: targetBpm, ready: bpm == null ? null : bpm <= targetBpm };
 }
 
 // ── devices ────────────────────────────────────────────────────────────────
@@ -188,7 +249,7 @@ export function summarizeBack(s: BackSample[]) {
 }
 
 export interface SensorSummary {
-  hr: ReturnType<typeof summarizeHr>; motion: ReturnType<typeof stepsFromAccel> | null;
+  hr: ReturnType<typeof summarizeHr>; motion: (ReturnType<typeof stepsFromAccel> & { reps?: Rep[] }) | null;
   /** lower-back sensor, when one is worn */
   back?: ReturnType<typeof summarizeBack>;
   devices: string[]; hr_samples: [number, number][]; // [seconds, bpm] once per second
