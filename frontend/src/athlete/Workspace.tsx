@@ -184,7 +184,7 @@ export function Workspace({ me }: { me: Me }) {
             <span className="my-2 h-px bg-[#1C2A42]" />
             {lowerItems.map(navBtn)}
           </nav>
-          {!collapsed && <div className="mt-auto px-6 py-6 opacity-80"><ProvenLockup height={30} /></div>}
+          {!collapsed && <img src="/brand/movement-intelligence.webp" alt="PROVEN Movement Intelligence" className="mt-auto mx-3 mb-4 rounded-xl border border-[#1C2A42] select-none" draggable={false} />}
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col">

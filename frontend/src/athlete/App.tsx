@@ -40,7 +40,11 @@ function SignIn({ error }: { error: string | null }) {
     try { await signIn(email.trim(), pw); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
-    <div className="flex-1 grid place-items-center p-5">
+    <div className="flex-1 flex flex-col lg:flex-row lg:items-stretch">
+      <div className="relative lg:flex-1 lg:min-h-[calc(100dvh-56px)] bg-[#070E1A]">
+        <img src="/brand/movement-intelligence.webp" alt="PROVEN Movement Intelligence: augmented sports analysis" className="w-full h-full object-contain lg:absolute lg:inset-0" />
+      </div>
+      <div className="grid place-items-center p-5 lg:w-[440px] lg:shrink-0 bg-[#070E1A]">
       <Card className="w-full max-w-sm flex flex-col gap-3 p-5">
         <div className="flex justify-center py-2"><ProvenLockup height={56} /></div>
         <div className="text-lg font-bold">Sign in</div>
@@ -54,6 +58,7 @@ function SignIn({ error }: { error: string | null }) {
         {(err || error) && <div className="text-xs text-orange-400">{err || error}</div>}
         <Btn onClick={() => void go()} disabled={busy || !email || !pw}>{busy ? 'Signing in…' : 'Sign in'}</Btn>
       </Card>
+      </div>
     </div>
   );
 }
