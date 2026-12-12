@@ -24,6 +24,18 @@ const EXPLOIT: Record<string, Rx[]> = {
   decel: [{ name: 'Accel-to-stop', dose: '4 × 10 yd + stop', why: 'keep braking control' }],
   rsi: [{ name: 'Pogo hops', dose: '3 × 15', why: 'keep stiff, quick contacts' }, { name: 'Hurdle hops', dose: '3 × 5', why: 'use reactive strength' }],
 };
+/** Plan with no assessment yet: general speed and power. Order fills Acceleration, Speed, Power days in turn. */
+export const GENERAL: Rx[] = [
+  { name: 'Wall Drill (Knee Drive)', dose: '3 × 8 each', why: 'acceleration posture' },
+  { name: 'A-Skip', dose: '3 × 20 m', why: 'rhythm and front-side mechanics' },
+  { name: 'Pogo Hops', dose: '3 × 15', why: 'quick, stiff ground contacts' },
+  { name: 'Light Sled Sprint (≤10% speed loss)', dose: '4 × 15 m', why: 'push the ground back' },
+  { name: 'Flying 10', dose: '3 × 1', why: 'top speed' },
+  { name: 'Broad Jump (Stick)', dose: '3 × 4', why: 'horizontal power' },
+  { name: 'Split Squat', dose: '3 × 8 each', why: 'single-leg strength' },
+  { name: 'Nordic / Eccentric Hamstring', dose: '2 × 4', why: 'hamstring strength at speed' },
+  { name: 'Single-Leg Hip Thrust', dose: '3 × 8 each', why: 'hip extension' },
+];
 const PHASES = ['Foundation', 'Develop', 'Integrate', 'Validate'];
 
 /** Sets in a dose ("4 × 15 yd" → 4). */
@@ -46,7 +58,7 @@ export function buildPlan(fix: Rx[], exploit: Rx[]): PlanWeek[] {
       const fixHere = fix.filter((_, i) => i % days.length === di || fix.length <= 2);
       const blocks = [
         { name: 'Dynamic warm-up + sprint drills', dose: '12 min' },
-        ...fixHere.slice(0, 3).map((r) => ({ name: r.name, dose: progress(r.dose, week), note: `Fix: ${r.why}` })),
+        ...fixHere.slice(0, 3).map((r) => ({ name: r.name, dose: progress(r.dose, week), note: r.fault ? `Fix: ${r.why}` : r.why })),
         ...(exploit[di % Math.max(1, exploit.length)] ? [{ name: exploit[di % exploit.length].name, dose: progress(exploit[di % exploit.length].dose, week), note: `Exploit: ${exploit[di % exploit.length].why}` }] : []),
       ];
       // Week-3 checkpoint (METHODOLOGY): film one rep of each fix drill at the end of the week's last session; adjust week 4.
@@ -83,13 +95,14 @@ export function Prescribe({ athleteId, onPlan }: { athleteId: string; onPlan: ()
   const create = async () => {
     const fixRx = fix.flatMap((f) => f.rx);
     const exploitRx = strengths.flatMap(({ q }) => EXPLOIT[q.key] ?? []);
-    if (!fixRx.length && !exploitRx.length) { setMsg('Confirm at least one finding (or test a strength) first.'); return; }
+    const general = !fixRx.length && !exploitRx.length;
     const cur: Program | null = await activeProgram(athleteId);
     if (cur && !confirm('Replace the athlete’s current plan with this 4-week block?')) return;
     setBusy(true); setMsg(null);
     try {
       await saveProgram({ id: cur?.id, athlete_id: athleteId, start_date: new Date().toISOString().slice(0, 10), weeks: 4,
-        focus: [...fix.map((f) => f.name.split(',')[0]), ...strengths.map(({ q }) => q.name)].slice(0, 4), plan: { weeks: buildPlan(fixRx, exploitRx) } });
+        focus: general ? ['General speed & power'] : [...fix.map((f) => f.name.split(',')[0]), ...strengths.map(({ q }) => q.name)].slice(0, 4),
+        plan: { weeks: general ? buildPlan(GENERAL, []) : buildPlan(fixRx, exploitRx) } });
       onPlan();
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
@@ -120,6 +133,7 @@ export function Prescribe({ athleteId, onPlan }: { athleteId: string; onPlan: ()
           ))}
         </Panel>
       </div>
+      {!fix.length && !strengths.length && <div className="text-center text-[12px] text-[#B8C4D8]">No assessment yet: this builds a general speed and power plan (wall drills, A-skips, sled, flying sprints, pogos, jumps, single-leg strength). Rebuild it after the assessment to target the athlete's limiters.</div>}
       {msg && <div className="text-xs text-orange-400">{msg}</div>}
       <div className="flex justify-center">
         <button type="button" disabled={busy} onClick={() => void create()} className="h-12 px-8 rounded-lg bg-[#FF7A1A] text-black text-[16px] font-black shadow-[0_0_22px_#FF7A1A66] disabled:opacity-50">{busy ? 'Building…' : 'Create Training Plan →'}</button>
