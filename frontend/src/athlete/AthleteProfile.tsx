@@ -272,7 +272,7 @@ function HistoryView({ athleteId }: { athleteId: string }) {
             {h.sensors.map((s, i) => (
               <li key={i} className="text-xs flex gap-2">
                 <span className="text-[#8A9AB5] w-16 shrink-0">{fmtDate(s.created_at)}</span>
-                <span className="flex-1">{s.hr?.avg ? `avg ${s.hr.avg} bpm, max ${s.hr.max}` : ''}{s.motion?.steps ? ` · ${s.motion.steps} steps` : ''}{s.motion?.reps?.length ? ` · ${s.motion.reps.length} reps, best ${Math.max(...s.motion.reps.map((r) => r.step_rate ?? 0))} steps/min${s.motion.reps.some((r) => r.tired) ? `, ${s.motion.reps.filter((r) => r.tired).length} below pace` : ''}` : ''}{s.motion?.back?.trunk_lean_deg != null ? ` · trunk lean ${s.motion.back.trunk_lean_deg}°` : ''}</span>
+                <span className="flex-1">{s.hr?.avg ? `avg ${s.hr.avg} bpm, max ${s.hr.max}` : ''}{s.motion?.steps ? ` · ${s.motion.steps} steps` : ''}{s.motion?.reps?.length ? ` · ${s.motion.reps.length} reps${s.motion.reps.some((r) => r.step_rate) ? `, best ${Math.max(...s.motion.reps.map((r) => r.step_rate ?? 0))} steps/min` : ''}${s.motion.reps.some((r) => r.tired) ? `, ${s.motion.reps.filter((r) => r.tired).length} below their best` : ''}` : ''}{s.motion?.back?.trunk_lean_deg != null ? ` · trunk lean ${s.motion.back.trunk_lean_deg}°` : ''}</span>
                 <span className="text-[#8A9AB5]">{s.devices.join(', ')}</span>
               </li>
             ))}
