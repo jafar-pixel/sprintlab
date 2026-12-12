@@ -199,7 +199,7 @@ export function SensorsTab({ me, athlete }: { me: Me; athlete: AthleteRow }) {
   const age = athlete.date_of_birth ? Math.floor((Date.now() - new Date(athlete.date_of_birth).getTime()) / (365.25 * 864e5)) : null;
   const save = async () => {
     if (!sum) return;
-    try { await saveSensorSession(athlete.id, sum); setMsg('Saved to the athlete’s history.'); setKey((k) => k + 1); setSum(null); load(); } catch (e) { setMsg((e as Error).message); }
+    try { await saveSensorSession(athlete.id, sum, me.profileId); setMsg('Saved to the athlete’s history.'); setKey((k) => k + 1); setSum(null); load(); } catch (e) { setMsg((e as Error).message); }
   };
   return (
     <div className="grid xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start max-w-6xl">

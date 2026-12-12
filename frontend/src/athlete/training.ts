@@ -82,7 +82,7 @@ export async function logSet(userId: string, p: Program, week: number, sessionKe
   if (error && !/duplicate/i.test(error.message)) throw error;
 }
 
-export async function finishSession(p: Program, week: number, sessionKey: string, rpe: number, notes: string, sensors?: SensorSummary | null) {
+export async function finishSession(p: Program, week: number, sessionKey: string, rpe: number, notes: string, sensors?: SensorSummary | null, recordedBy?: string) {
   if (!sb) return;
   const { error } = await sb.from('proven_workout_logs').upsert(
     { program_id: p.id, athlete_id: p.athlete_id, week, session_key: sessionKey, rpe, notes: notes || null, completed_at: new Date().toISOString() },
@@ -92,17 +92,17 @@ export async function finishSession(p: Program, week: number, sessionKey: string
   if (sensors && (sensors.hr || sensors.motion || sensors.back)) {
     // Sensor data is a bonus: the session counts even if this table isn't set up yet.
     await sb.from('proven_sensor_sessions').insert({
-      athlete_id: p.athlete_id, program_id: p.id, week, session_key: sessionKey,
+      athlete_id: p.athlete_id, program_id: p.id, week, session_key: sessionKey, recorded_by: recordedBy ?? null,
       devices: sensors.devices, hr: sensors.hr, motion: sensors.motion || sensors.back ? { ...(sensors.motion ?? {}), back: sensors.back ?? null } : null, hr_samples: sensors.hr_samples,
     });
   }
 }
 
 /** A sensor session outside a program session (Sensors tab): kept in the athlete's history. */
-export async function saveSensorSession(athleteId: string, sensors: SensorSummary) {
+export async function saveSensorSession(athleteId: string, sensors: SensorSummary, recordedBy: string) {
   if (!sb) return;
   const { error } = await sb.from('proven_sensor_sessions').insert({
-    athlete_id: athleteId, program_id: null, week: null, session_key: 'sensors',
+    athlete_id: athleteId, program_id: null, week: null, session_key: 'sensors', recorded_by: recordedBy,
     devices: sensors.devices, hr: sensors.hr, motion: sensors.motion || sensors.back ? { ...(sensors.motion ?? {}), back: sensors.back ?? null } : null, hr_samples: sensors.hr_samples,
   });
   if (error) throw error;
