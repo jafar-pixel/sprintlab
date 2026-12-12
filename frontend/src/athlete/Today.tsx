@@ -8,8 +8,9 @@ import type { Log, Program, RepRow } from './training';
 import { BLUE, Btn, Card, Label, ORANGE } from './ui';
 import { CardView, useCards } from './Cards';
 import { SensorBar } from './SensorBar';
+import { MODES, defaultDose, modeOfDrill, type Mode } from './trainingReps';
 import type { SensorSummary } from './sensors';
-import { DrillLink } from './DrillCard';
+import { DrillLink, findDrill } from './DrillCard';
 
 export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, drillName: string) => void }) {
   const athleteId = me.athlete?.id;
@@ -21,7 +22,9 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   const [asking, setAsking] = useState<string | null>(null);
   const [openCard, setOpenCard] = useState<number | null>(null);
   const [sensors, setSensors] = useState<SensorSummary | null>(null);
+  const [active, setActive] = useState<{ i: number; name: string; mode: Mode | null; at: number } | null>(null);
 
+  const modeOf = (name: string) => { const d = findDrill(name); return modeOfDrill(d?.name ?? name, d?.cat ?? (/warm-?up|mobility/i.test(name) ? 'Warm-up' : null)); };
   const load = useCallback(async () => {
     if (!athleteId) return;
     try { setState(await loadProgram(athleteId)); } catch (e) { setErr((e as Error).message); }
@@ -41,7 +44,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   const pick = pickSession(program, logs);
   if (!pick) return <Card className="text-sm text-zinc-400">Your program has no sessions yet.</Card>;
   const { week, session, isToday, done } = pick;
-  const total = (program.plan.weeks ?? []).reduce((n, w) => n + w.sessions.filter((s) => s.kind !== 'assessment').length, 0);
+  const total = (program.plan.weeks ?? []).reduce((n, w) => n + w.sessions.filter((s) => s.kind !== 'assessment' && s.blocks?.length).length, 0);
   const completed = logs.filter((l) => l.completed_at).length;
   const repOf = (d: number, r: number) => reps.find((x) => x.week === week.week && x.session_key === session.key && x.drill_index === d && x.rep_index === r);
 
@@ -59,7 +62,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
       <Card className="bg-gradient-to-br from-proven/15 to-transparent">
         <div className="flex items-baseline gap-2">
           <Label>{isToday ? 'Today' : 'Next session'}</Label>
-          <span className="text-[11px] text-[#8A9AB5]">Week {week.week}{week.theme ? ` · ${week.theme}` : ''} · {session.day}</span>
+          <span className="text-[11px] text-[#8A9AB5]">Week {week.week}{week.theme && week.theme !== `Week ${week.week}` ? ` · ${week.theme}` : ''} · {session.day}</span>
         </div>
         <div className="mt-1 text-lg font-bold leading-tight">{session.title}</div>
         <div className="mt-2 h-1.5 rounded-full bg-[#111E33] overflow-hidden">
@@ -68,25 +71,32 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
         <div className="mt-1 text-[11px] text-[#8A9AB5]">{completed} of {total} program sessions done{program.focus?.length ? ` · ${program.focus.join(', ')}` : ''}</div>
       </Card>
 
-      {session.kind === 'training' && !done && <SensorBar onSummary={setSensors} />}
+      {session.kind === 'training' && !done && <SensorBar onSummary={setSensors} drill={active} suggested={modeOf(session.blocks.find((b) => modeOf(b.name))?.name ?? '')} />}
       {ai.busy && !ai.cards && <div className="text-[11px] text-[#FF9A4A] animate-pulse px-1">PROVEN Coach is writing your workout cards…</div>}
       {ai.err && <div className="text-[11px] text-[#8A9AB5] px-1">Workout cards: {ai.err}</div>}
 
       {session.blocks.map((b, i) => {
         const card = ai.cards?.find((c) => String(c.ref) === String(i));
-        const sets = setsOf(b.dose);
+        const dose = b.dose || defaultDose(b.name, findDrill(b.name)?.cat);
+        const sets = setsOf(dose);
         const isWarmup = /warm-?up/i.test(b.name);
+        const bm = modeOf(b.name);
         return (
           <Card key={i} className="flex flex-col gap-2">
             <div className="flex items-start gap-2">
               <div className="flex-1">
                 <DrillLink name={b.name} className="text-sm font-semibold" />
-                {b.dose && <div className="text-xs text-[#FF9A4A]">{b.dose}</div>}
+                {dose && <div className="text-xs text-[#FF9A4A]">{dose}</div>}
                 {b.note && <div className="text-[11px] text-[#8A9AB5] mt-0.5">{b.note}</div>}
+                {session.kind === 'training' && <div className="text-[10px] text-[#5F7396] mt-0.5">Sensors: {bm ? MODES.find((m) => m.key === bm)!.name.toLowerCase() : 'heart rate only'}</div>}
               </div>
               {card && (
                 <button type="button" onClick={() => setOpenCard(openCard === i ? null : i)}
                   className={`h-8 px-2.5 rounded-full border text-[11px] font-semibold ${openCard === i ? 'border-proven bg-proven/20 text-sky-200' : 'border-[#2A3A56] text-[#FF9A4A]'}`}>Why · What · How</button>
+              )}
+              {session.kind === 'training' && !done && (
+                <button type="button" onClick={() => setActive({ i, name: b.name, mode: bm, at: Date.now() })} title="Sensors measure this drill from now"
+                  className={`h-8 px-2.5 rounded-full border text-[11px] ${active?.i === i ? 'border-proven bg-proven/20 text-sky-100 font-semibold' : 'border-[#2A3A56] text-zinc-300'}`}>{active?.i === i ? '● Now' : '▶ Start'}</button>
               )}
               {!isWarmup && session.kind === 'training' && (
                 <button type="button" onClick={() => onRecord(drillKey(b.name), b.name)} className="h-8 px-2.5 rounded-full border border-[#2A3A56] text-[11px] text-zinc-300">● Film</button>

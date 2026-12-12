@@ -31,3 +31,26 @@ describe('sensors', () => {
     expect(decodeImu(v)?.g).toBeCloseTo(1);
   });
 });
+
+import { decodeWitMotion, summarizeBack } from '../sensors';
+describe('WitMotion BLE frames', () => {
+  const frame = (vals: number[]) => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 0x55); b.setUint8(1, 0x61); vals.forEach((x, i) => b.setInt16(2 + i * 2, x, true)); return b; };
+  it('decodes accel (±16 g), gyro (±2000 °/s) and angles (±180°)', () => {
+    const [s] = decodeWitMotion(frame([0, 0, 2048, 16384, 0, 0, 0, 8192, -16384]));
+    expect(s.az).toBeCloseTo(1); expect(s.g).toBeCloseTo(1);
+    expect(s.gx).toBeCloseTo(1000); expect(s.pitch).toBeCloseTo(45); expect(s.yaw).toBeCloseTo(-90);
+  });
+  it('reads every frame in one notification', () => {
+    const a = frame([2048, 0, 0, 0, 0, 0, 0, 0, 0]), b = frame([0, 4096, 0, 0, 0, 0, 0, 0, 0]);
+    const both = new Uint8Array(40); both.set(new Uint8Array(a.buffer), 0); both.set(new Uint8Array(b.buffer), 20);
+    const xs = decodeWitMotion(new DataView(both.buffer));
+    expect(xs).toHaveLength(2); expect(xs[1].g).toBeCloseTo(2);
+  });
+});
+describe('lower-back sensor', () => {
+  it('measures trunk lean from the standing position', () => {
+    const still = Array.from({ length: 20 }, (_, i) => ({ t: i * 0.01, g: 1, pitch: 80 }));
+    const run = Array.from({ length: 40 }, (_, i) => ({ t: 1 + i * 0.01, g: i % 2 ? 2.2 : 0.5, pitch: 80 - 35 }));
+    expect(summarizeBack([...still, ...run])?.trunk_lean_deg).toBe(35);
+  });
+});

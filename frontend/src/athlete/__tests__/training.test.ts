@@ -7,7 +7,7 @@ const P: Program = {
   plan: { weeks: [1, 2, 3, 4].map((w) => ({ week: w, sessions: [
     ...(w === 1 ? [{ key: 'ASSESS', day: 'Assessment appointment', kind: 'assessment', title: 'Baseline', blocks: [] }] : []),
     { key: 'T0', day: 'Saturday', kind: 'training', title: `W${w} Sat`, blocks: [{ name: 'Wall drives', dose: '3×6 each leg' }] },
-    { key: 'T1', day: 'Sunday', kind: 'training', title: `W${w} Sun`, blocks: [] },
+    { key: 'T1', day: 'Sunday', kind: 'training', title: `W${w} Sun`, blocks: [{ name: 'Flying 10', dose: '3×1' }] },
   ] })) },
 };
 const d = (s: string) => { const [y, m, dd] = s.split('-').map(Number); return new Date(y, m - 1, dd, 10); };
@@ -35,5 +35,13 @@ describe("today's training", () => {
     expect(setsOf('4x1, walk back')).toBe(4);
     expect(setsOf('10 min')).toBe(1);
     expect(drillKey('Wall drives (single exchange)')).toBe('plan_wall_drives_single_exchange');
+  });
+});
+
+describe('sessions with no drills', () => {
+  it('are skipped', () => {
+    const p = { ...P, plan: { weeks: P.plan.weeks.map((w) => ({ ...w, sessions: w.sessions.map((s) => s.key === 'T1' ? { ...s, blocks: [] } : s) })) } };
+    const logs = [{ week: 3, session_key: 'T0', rpe: 6, notes: null, completed_at: '2026-11-28T18:00:00Z' }];
+    expect(pickSession(p as never, logs, d('2026-12-01'))?.session.title).toBe('W4 Sat');
   });
 });

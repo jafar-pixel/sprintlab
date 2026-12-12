@@ -41,13 +41,16 @@ import type { PoseTrack } from './pose';
 import { assignVideo, deleteNote, heightFor, listNotes, listReports, reportCards, cardGateNote, runReport, saveNote, saveVoiceover, voiceUrl } from './studio';
 import type { SavedReport, Shape, TimelineEvent, Tool, VideoNote, VideoReport } from './studio';
 import { metricInfo } from './metrics';
+import { ArrowLeftRight, Box, ChevronDown, CirclePlay, Crosshair, DraftingCompass, Grid3x3, Maximize, MoreHorizontal, Pause, PenLine, PersonStanding, Play, Share, SkipBack, SkipForward, User } from 'lucide-react';
+import { AiCoachingCard, MetricsCard, NextStepsCard } from './AnalysisCards';
 import { Btn, Card, Label, Segmented, fmtDate } from './ui';
 
 type Panel = 'measure' | 'findings' | 'ai' | 'notes';
 const fmtT = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 border-red-500/40', fix: 'bg-orange-500/15 text-orange-300 border-orange-500/40', watch: 'bg-sky-500/10 text-[#FF9A4A] border-sky-500/30' };
 
-export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void }) {
+/** `embedded`: drawn inside the Performance Workspace (Analysis tab) instead of over the whole screen. `onPickClip`: the clip menu. */
+export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void }) {
   const isCoach = me.role !== 'athlete';
   const vRef = useRef<HTMLVideoElement>(null);
   const cRef = useRef<HTMLCanvasElement>(null);
@@ -220,6 +223,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const pickMode = (m: ViewMode) => { setViewMode(m); setPoseOn(true); try { localStorage.setItem('proven.viewmode', m); } catch { /* ignore */ } };
   const [showCoM, setShowCoM] = useState(false);
   const [showGrid, setShowGrid] = useState(false);
+  const [drawOpen, setDrawOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
   const panRef = useRef<{ x: number; y: number } | null>(null);
   const [timing, setTiming] = useState<Timing>(EMPTY_TIMING);
@@ -232,7 +239,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [coneDist, setConeDist] = useState('');
   const [laneDist, setLaneDist] = useState(() => { const d = laneDefault(video.title || drillName(video.drill)); return { value: String(d.value), unit: d.unit }; });
   // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
-  const [lab, setLabState] = useState(() => { if (me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
+  const [lab, setLabState] = useState(() => { if (embedded || me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   // ── Speed Development zones: every sprint number belongs to a zone (0–10 m, 10–30 m, …) ──
@@ -958,45 +965,78 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   }, [ca, report]);
 
   const canAssign = isCoach;
+  /** Full screen: the video with its drawings and figure. */
+  const fullScreen = async () => { const el = stageRef.current; if (!el) return; try { if (document.fullscreenElement) await document.exitFullscreen(); else await el.requestFullscreen(); } catch { /* not allowed here */ } };
+  /** Share (or save) this frame: the video picture with the figure and drawings on it. */
+  const shareFrame = async () => {
+    const v = vRef.current, c = cRef.current;
+    if (!v || !c || !v.videoWidth) return;
+    const out = document.createElement('canvas');
+    out.width = v.videoWidth; out.height = v.videoHeight;
+    const ctx = out.getContext('2d')!;
+    try { ctx.drawImage(v, 0, 0, out.width, out.height); } catch { /* tainted */ }
+    ctx.drawImage(c, 0, 0, out.width, out.height);
+    const blob = await new Promise<Blob | null>((r) => out.toBlob(r, 'image/png'));
+    if (!blob) return;
+    const file = new File([blob], `${(shownName || 'clip').replace(/[^a-z0-9]+/gi, '-')}-${fmtT(t).replace(/[:.]/g, '-')}.png`, { type: 'image/png' });
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (nav.canShare?.({ files: [file] })) { try { await nav.share({ files: [file], title: shownName }); return; } catch { /* cancelled */ } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const SEG = (on: boolean) => `h-10 px-4 rounded-xl text-[14px] font-semibold ${on ? 'bg-[#FF7A1A] text-black shadow-[0_0_14px_#FF7A1A55]' : 'bg-[#111E33] text-[#D6DEEB] hover:bg-[#16243C]'}`;
+  const sprintTimingCard = (
+    <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 p-4 flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div className="text-[20px] font-bold text-white">Sprint Timing</div>
+        {timingRes?.time != null && <span className="ml-auto text-xl font-extrabold text-[#2BFF88] tabular-nums">{timingRes.time.toFixed(2)} s{timingRes.speed != null ? <span className="text-xs text-[#8A9AB5] font-semibold"> · {timingRes.speed} m/s</span> : null}</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => saveTiming({ ...timing, mode: timing.mode === 'flying' ? 'static' : 'flying' })} title="Flying or static start" className={SEG(true)}>{timing.mode === 'flying' ? 'Flying Start' : 'Static Start'}</button>
+        <button type="button" onClick={() => saveTiming({ ...timing, dir: 'auto' })} className={`h-10 px-4 rounded-xl text-[14px] font-semibold border ${timing.dir === 'auto' ? 'border-[#FF7A1A] bg-[#111E33] text-white' : 'border-transparent bg-[#111E33] text-[#D6DEEB] hover:bg-[#16243C]'}`}>Auto{timing.dir === 'auto' && timingRes ? ` (${timingRes.dir.toUpperCase()})` : ''}</button>
+        <div className="flex rounded-xl border border-[#2A3A56] overflow-hidden">
+          <span className="h-10 w-10 grid place-items-center text-[#8A9AB5]">⟵</span>
+          {(['ltr', 'rtl'] as const).map((d) => (
+            <button key={d} type="button" onClick={() => saveTiming({ ...timing, dir: d })} className={`h-10 px-4 text-[14px] font-semibold border-l border-[#2A3A56] ${timing.dir === d ? 'bg-[#16243C] text-white shadow-[inset_0_-2px_0_#FF7A1A]' : 'text-[#D6DEEB] hover:bg-[#111E33]'}`}>{d.toUpperCase()}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {timing.mode === 'flying' && <button type="button" onClick={() => setPlacing(placing === 'start' ? null : 'start')} className={`h-10 px-4 rounded-xl border text-[14px] font-semibold ${placing === 'start' ? 'border-[#FF7A1A] text-[#FF9A4A]' : 'border-[#2A3A56] text-[#D6DEEB] hover:bg-[#111E33]'}`}>{timing.startX != null ? 'Move Start Line' : 'Set Start Line'}</button>}
+        <button type="button" onClick={() => setPlacing(placing === 'finish' ? null : 'finish')} className={`h-10 px-4 rounded-xl border text-[14px] font-semibold ${placing === 'finish' ? 'border-[#FF7A1A] text-[#FF9A4A]' : 'border-[#2A3A56] text-[#D6DEEB] hover:bg-[#111E33]'}`}>{timing.finishX != null ? 'Move Finish Line' : 'Set Finish Line'}</button>
+        <label className="flex items-center gap-2 text-[14px] text-[#C9D4E5]">Distance
+          <input inputMode="decimal" value={timing.meters ?? ''} onChange={(e) => saveTiming({ ...timing, meters: Number(e.target.value.replace(',', '.')) || null })} placeholder="10.0" className="w-16 h-10 rounded-lg bg-[#111E33] border border-[#2A3A56] px-2 text-[14px] text-white" /> m
+        </label>
+        {timing.mode === 'static' && (
+          <label className="flex items-center gap-2 text-[14px] text-[#C9D4E5]">Reaction
+            <input inputMode="decimal" value={timing.reaction || ''} onChange={(e) => saveTiming({ ...timing, reaction: Number(e.target.value.replace(',', '.')) || 0 })} placeholder="0.150" className="w-16 h-10 rounded-lg bg-[#111E33] border border-[#2A3A56] px-2 text-[14px] text-white" /> s
+          </label>
+        )}
+        {(timing.startX != null || timing.finishX != null) && <button type="button" onClick={() => saveTiming({ ...EMPTY_TIMING, mode: timing.mode, dir: timing.dir })} className="text-[12px] text-[#8A9AB5] underline">Clear lines</button>}
+      </div>
+      {timingRes && (
+        <div className="text-[12px] text-[#8A9AB5]">
+          {timing.mode === 'static' ? 'First movement' : 'Start line'} {timingRes.start != null ? `${timingRes.start.toFixed(3)} s` : '—'} · finish {timingRes.finish != null ? `${timingRes.finish.toFixed(3)} s` : 'not crossed'}
+          {timingRes.start != null && <button type="button" className="ml-1 text-[#FF9A4A]" onClick={() => jump(timingRes.start!)}>▶</button>}
+          {timingRes.finish != null && <button type="button" className="ml-1 text-[#FF9A4A]" onClick={() => jump(timingRes.finish!)}>▶</button>}
+        </div>
+      )}
+      <div className="text-[11px] text-[#5F7396]">Timed from the centre of mass crossing the lines (camera still, side view). Static: from first movement to the finish line. Flying: from start line to finish line. <button type="button" className="underline" onClick={startLane}>Set the lane</button> for real distances.</div>
+    </div>
+  );
+
   const cur = track ? angles.reduce<typeof angles[number] | null>((best, a) => (!best || Math.abs(a.t - t) < Math.abs(best.t - t) ? a : best), null) : null;
 
   return (
-    <div className="fixed inset-0 z-30 bg-black text-zinc-100 flex flex-col overflow-y-auto lg:overflow-hidden [--stage-h:62vh] lg:[--stage-h:calc(100dvh-270px)]">
+    <div ref={rootRef} className={embedded ? 'relative text-zinc-100 flex flex-col [--stage-h:56vh] xl:[--stage-h:calc(100dvh-420px)]' : 'fixed inset-0 z-30 bg-[#070E1A] text-zinc-100 flex flex-col overflow-y-auto xl:overflow-hidden [--stage-h:56vh] xl:[--stage-h:calc(100dvh-360px)]'}>
       {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM}
         start={video.drill === 'body' ? { athleteId, athlete: athleteId ? (() => { const a = athletes.find((x) => x.id === athleteId); return a ? `${a.first_name} ${a.last_name}`.trim() : ''; })() : '', plan: ['body'] } : null}
         onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
-      <header className="sticky top-0 z-10 flex items-center gap-2 px-3 h-12 bg-black/90 border-b border-[#1C2A42]">
-        <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-[#FF9A4A] font-semibold">‹ Back</button>
-        <div className="flex-1 min-w-0 text-center">
-          {editing ? (
-            <div className="flex items-center gap-1 justify-center">
-              <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Clip name"
-                onKeyDown={(e) => { if (e.key === 'Enter') void saveName(); if (e.key === 'Escape') setEditing(false); }}
-                className="h-7 w-40 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-xs" />
-              <select value={drillDraft} onChange={(e) => setDrillDraft(e.target.value)} className="h-7 rounded-md bg-[#111E33] border border-[#2A3A56] px-1 text-xs">
-                {BASE_DRILLS.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
-                {drillDraft && !BASE_DRILLS.some((d) => d.key === drillDraft) && <option value={drillDraft}>{drillName(drillDraft)}</option>}
-              </select>
-              <button type="button" onClick={() => void saveName()} className="text-xs text-[#FF9A4A] font-semibold px-1">Save</button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => isCoach || video.uploaded_by === me.profileId ? setEditing(true) : undefined} className="text-sm font-bold truncate max-w-full" title="Rename">
-              {shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-[#8A9AB5] text-xs">✎</span>}
-            </button>
-          )}
-          <div className="text-[10px] text-[#8A9AB5]">{fmtDate(video.recorded_on ?? video.created_at)} · Video analysis</div>
-        </div>
-        {isCoach && <ModeSwitch lab={false} onLab={() => { pause(); setLab(true); }} onStudio={() => undefined} />}
-        {canAssign ? (
-          <select value={athleteId ?? ''} className="h-8 max-w-[38%] rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs"
-            onChange={async (e) => { if (e.target.value === '__new') { setNewAth({ first: '', last: '' }); return; } const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
-            <option value="">No athlete</option>
-            <option value="__new">+ New athlete from this clip…</option>
-            {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
-          </select>
-        ) : <span className="w-12" />}
-      </header>
-
+      {!embedded && (
+        <header className="sticky top-0 z-10 flex items-center gap-2 px-4 h-11 bg-[#070E1A]/95 border-b border-[#1C2A42]">
+          <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-[#FF9A4A] font-semibold">‹ Back</button>
+          <span className="text-[12px] text-[#8A9AB5] truncate">Video Analysis</span>
+        </header>
+      )}
       {newAth && (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#0D1728] border-b border-[#1C2A42]">
           <span className="text-[13px] font-semibold text-white">New athlete from this clip</span>
@@ -1013,50 +1053,105 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           <span className="w-full text-[11px] text-[#8A9AB5]">The clip and its analysis go to the new profile. Fill in date of birth, sex and sport from their profile.</span>
         </div>
       )}
-      <div className="w-full max-w-3xl lg:max-w-none mx-auto px-2 lg:px-4 pt-2 pb-10 lg:pb-0 flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-4 lg:items-start">
-        <div className="flex flex-col gap-2 lg:flex-row lg:gap-3 lg:items-start lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
-        {/* tools */}
-        <Card className="order-last lg:order-first flex flex-wrap items-center gap-1.5 p-2 lg:flex-col lg:flex-nowrap lg:items-stretch lg:w-[92px] lg:shrink-0">
-          {!track ? <ToolBtn on={false} onClick={() => void runPose()}>Run pose</ToolBtn> : (
-            <div className="flex flex-wrap gap-1 lg:flex-col">
-              {VIEW_MODES.map((m) => (
-                <ToolBtn key={m.id} on={poseOn && viewMode === m.id} onClick={() => (poseOn && viewMode === m.id ? togglePose() : pickMode(m.id))}>{m.label}</ToolBtn>
-              ))}
+      <div className="w-full mx-auto px-2 xl:px-0 pt-2 pb-10 xl:pb-0 flex flex-col gap-3 xl:grid xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-4 xl:items-start">
+        <div className={`flex flex-col gap-3 min-w-0 ${embedded ? '' : 'xl:h-[calc(100dvh-52px)] xl:overflow-y-auto xl:pb-6 xl:pl-4'}`}>
+        <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 p-2.5 xl:p-3 flex flex-col xl:flex-row gap-3">
+          {/* tools rail */}
+          <div className="flex xl:flex-col gap-1 overflow-x-auto no-scrollbars xl:w-[72px] shrink-0 xl:pt-0.5">
+            {([
+              ['video', 'Video', <CirclePlay key="i" className="w-5 h-5" />, poseOn ? viewMode === 'video' : true, () => (track ? pickMode('video') : setPoseOn(false))],
+              ['skeleton', 'Skeleton', <PersonStanding key="i" className="w-5 h-5" />, poseOn && viewMode === 'skeleton', () => (track ? (poseOn && viewMode === 'skeleton' ? togglePose() : pickMode('skeleton')) : void runPose())],
+              ['body', 'Body', <User key="i" className="w-5 h-5" />, poseOn && viewMode === 'body', () => (track ? (poseOn && viewMode === 'body' ? togglePose() : pickMode('body')) : void runPose())],
+              ['com', 'CoM', <Crosshair key="i" className="w-5 h-5" />, showCoM, () => setShowCoM((x) => !x)],
+              ['grid', 'Grid', <Grid3x3 key="i" className="w-5 h-5" />, showGrid, () => setShowGrid((x) => !x)],
+              ['angle', 'Angle', <DraftingCompass key="i" className="w-5 h-5" />, tool === 'angle', () => setTool(tool === 'angle' ? 'none' : 'angle')],
+              ['draw', 'Draw', <PenLine key="i" className="w-5 h-5" />, drawOpen || (tool !== 'none' && tool !== 'angle'), () => setDrawOpen((x) => !x)],
+              ['more', 'More', <MoreHorizontal key="i" className="w-5 h-5" />, moreOpen, () => setMoreOpen((x) => !x)],
+            ] as [string, string, React.ReactNode, boolean, () => void][]).map(([id, label, icon, on, fn]) => (
+              <button key={id} type="button" onClick={fn}
+                className={`shrink-0 w-[64px] xl:w-full h-[58px] rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${on ? 'bg-[#2D7BFF] text-white shadow-[0_0_16px_#2D7BFF66]' : 'text-[#C9D4E5] hover:bg-[#111E33]'}`}>
+                {icon}{label}
+              </button>
+            ))}
+          </div>
+        <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+        {/* clip header */}
+        <div className="flex items-start gap-2 flex-wrap">
+          <div className="min-w-0 flex-1">
+          {editing ? (
+            <div className="flex items-center gap-1 ">
+              <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Clip name"
+                onKeyDown={(e) => { if (e.key === 'Enter') void saveName(); if (e.key === 'Escape') setEditing(false); }}
+                className="h-7 w-40 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-xs" />
+              <select value={drillDraft} onChange={(e) => setDrillDraft(e.target.value)} className="h-7 rounded-md bg-[#111E33] border border-[#2A3A56] px-1 text-xs">
+                {BASE_DRILLS.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
+                {drillDraft && !BASE_DRILLS.some((d) => d.key === drillDraft) && <option value={drillDraft}>{drillName(drillDraft)}</option>}
+              </select>
+              <button type="button" onClick={() => void saveName()} className="text-xs text-[#FF9A4A] font-semibold px-1">Save</button>
             </div>
+          ) : (
+            <button type="button" onClick={() => isCoach || video.uploaded_by === me.profileId ? setEditing(true) : undefined} className="text-[17px] font-bold truncate max-w-full text-white" title="Rename">
+              Drill: {shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-[#8A9AB5] text-xs">✎</span>}
+            </button>
           )}
-          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
-          <ToolBtn on={showCoM} onClick={() => setShowCoM((x) => !x)}>CoM</ToolBtn>
-          <ToolBtn on={showGrid} onClick={() => setShowGrid((x) => !x)}>Grid</ToolBtn>
-          <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>🎯 Pick athlete</ToolBtn>
-          <ToolBtn on={!!laneStep} onClick={startLane}>📏 Lane</ToolBtn>
-          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
-          {(['pen', 'line', 'arrow', 'circle', 'angle'] as const).map((x) => (
-            <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x === 'angle' ? '∠ Angle' : x[0].toUpperCase() + x.slice(1)}</ToolBtn>
-          ))}
-          <div className="flex flex-wrap gap-1 lg:justify-center">
+            <div className="flex items-center gap-1.5 text-[12px] text-[#8A9AB5] mt-0.5">
+              {fmtDate(video.recorded_on ?? video.created_at)} · Video Analysis
+              {onPickClip && <button type="button" onClick={onPickClip} className="ml-1 inline-flex items-center gap-0.5 text-[#FF9A4A] font-semibold">Clips <ChevronDown className="w-3.5 h-3.5" /></button>}
+            </div>
+          </div>
+        {canAssign ? (
+          <select value={athleteId ?? ''} className="h-9 max-w-[180px] rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs"
+            onChange={async (e) => { if (e.target.value === '__new') { setNewAth({ first: '', last: '' }); return; } const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
+            <option value="">No athlete</option>
+            <option value="__new">+ New athlete from this clip…</option>
+            {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+          </select>
+        ) : null}
+          <button type="button" onClick={() => (cmp ? closeCompare() : void openPicker())}
+            className={`h-10 px-4 rounded-xl border-2 flex items-center gap-2 text-[14px] font-semibold ${cmp ? 'bg-[#FF7A1A] border-[#FF7A1A] text-black' : 'border-[#FF7A1A] text-[#FF9A4A] hover:bg-[#FF7A1A]/10'}`}>
+            <ArrowLeftRight className="w-4 h-4" />{cmp ? 'Close compare' : 'Compare'}
+          </button>
+          {isCoach && (
+            <button type="button" onClick={() => { pause(); setLab(true); }} title="Open this clip in PROVEN Lab"
+              className="h-10 px-3.5 rounded-xl border border-[#2A3A56] flex items-center gap-2 text-[14px] font-semibold text-[#D6DEEB] hover:bg-[#111E33]"><Box className="w-4 h-4" />Lab</button>
+          )}
+          <button type="button" onClick={() => void shareFrame()} title="Share this frame with the drawings"
+            className="h-10 w-11 rounded-xl border border-[#2A3A56] grid place-items-center text-[#D6DEEB] hover:bg-[#111E33]"><Share className="w-4 h-4" /></button>
+        </div>
+        {drawOpen && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#1C2A42] bg-[#0D1728] p-2">
+            {(['pen', 'line', 'arrow', 'circle'] as const).map((x) => (
+              <ToolBtn key={x} on={tool === x} onClick={() => setTool(tool === x ? 'none' : x)}>{x[0].toUpperCase() + x.slice(1)}</ToolBtn>
+            ))}
             {COLORS.map((c) => (
               <button key={c} type="button" onClick={() => setColor(c)} className={`w-6 h-6 rounded-full border-2 ${color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} aria-label="colour" />
             ))}
+            <ToolBtn on={false} onClick={() => setShapes((s) => s.slice(0, -1))}>Undo</ToolBtn>
+            <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
+            {isCoach && (
+              <ToolBtn on={false} onClick={async () => {
+                if (!shapes.length) return;
+                try { await saveNote({ video_id: video.id, kind: 'drawing', t_start: +t.toFixed(3), shapes, title: `Drawing ${fmtT(t)}` }); setShapes([]); await loadSide(); } catch (e) { setErr((e as Error).message); }
+              }}>Save drawing</ToolBtn>
+            )}
+            {isCoach && (recording
+              ? <button type="button" onClick={() => void stopRec()} className="h-8 px-2 rounded-md text-xs font-bold bg-red-600 text-white">■ Stop</button>
+              : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-2 rounded-md text-xs font-bold border border-red-500/60 text-red-300">● Voice-over</button>)}
           </div>
-          <ToolBtn on={false} onClick={() => setShapes((s) => s.slice(0, -1))}>Undo</ToolBtn>
-          <ToolBtn on={false} onClick={clear}>Clear</ToolBtn>
-          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
-          <ToolBtn on={!!cmp} onClick={() => (cmp ? closeCompare() : void openPicker())}>{cmp ? '✕ Compare' : '⇆ Compare'}</ToolBtn>
-          <span className="w-px h-6 bg-zinc-800 mx-1 lg:w-full lg:h-px lg:mx-0 lg:my-1" />
-          {isCoach && (
-            <ToolBtn on={false} onClick={async () => {
-              if (!shapes.length) return;
-              try { await saveNote({ video_id: video.id, kind: 'drawing', t_start: +t.toFixed(3), shapes, title: `Drawing ${fmtT(t)}` }); setShapes([]); await loadSide(); } catch (e) { setErr((e as Error).message); }
-            }}>Save drawing</ToolBtn>
-          )}
-          {isCoach && (recording
-            ? <button type="button" onClick={() => void stopRec()} className="h-8 px-2 rounded-md text-xs font-bold bg-red-600 text-white">■ Stop</button>
-            : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-2 rounded-md text-xs font-bold border border-red-500/60 text-red-300">● Voice</button>)}
-        </Card>
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
+        )}
+        {moreOpen && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#1C2A42] bg-[#0D1728] p-2">
+            {!track && <ToolBtn on={false} onClick={() => void runPose()}>Run pose</ToolBtn>}
+            {track && VIEW_MODES.filter((m) => !['video', 'skeleton', 'body'].includes(m.id)).map((m) => (
+              <ToolBtn key={m.id} on={poseOn && viewMode === m.id} onClick={() => (poseOn && viewMode === m.id ? togglePose() : pickMode(m.id))}>{m.label}</ToolBtn>
+            ))}
+            <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>🎯 Pick athlete</ToolBtn>
+            <ToolBtn on={!!laneStep} onClick={startLane}>📏 Lane</ToolBtn>
+          </div>
+        )}
         {/* stage (+ compare) */}
         <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
-        <div className="relative mx-auto bg-[#0D1728] rounded-lg overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+        <div ref={stageRef} className="relative mx-auto bg-[#0D1728] rounded-xl overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
           <div className="absolute inset-0" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center center' }}>
           {cmp && cmpMode === 'overlay' && cmpUrl && (
             <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-contain z-[1] pointer-events-none"
@@ -1324,37 +1419,36 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         )}
         {poseMsg && <div className="text-[11px] text-[#FF9A4A] text-center">{poseMsg}</div>}
 
-        {/* scrubber with step + finding markers */}
-        <div className="relative px-1">
-          <input type="range" min={0} max={dur || 1} step={0.001} value={t} disabled={!!replaying}
-            onChange={(e) => { pause(); seek(+e.target.value); }} className="w-full accent-[#2D7BFF]" />
-          <div className="relative h-2 -mt-1">
-            {dur > 0 && markers.map((mk, i) => (
-              <button key={i} type="button" onClick={() => jump(mk.t)} title={fmtT(mk.t)}
-                className="absolute top-0 w-1.5 h-2 rounded-sm" style={{ left: `calc(${(100 * mk.t) / dur}% - 3px)`, background: mk.c }} />
-            ))}
+        {/* playback */}
+        <div className="flex items-center gap-1 sm:gap-2 xl:gap-3 px-0 sm:px-1">
+          <button type="button" onClick={() => (playing ? pause() : play())} disabled={!!replaying} aria-label={playing ? 'Pause' : 'Play'} className="w-10 h-10 grid place-items-center text-white hover:text-[#FF9A4A]">
+            {playing ? <Pause className="w-6 h-6" fill="currentColor" /> : <Play className="w-6 h-6" fill="currentColor" />}
+          </button>
+          <button type="button" onClick={() => step(-1)} disabled={!!replaying} aria-label="Back one frame" className="w-8 h-10 grid place-items-center text-[#C9D4E5] hover:text-white"><SkipBack className="w-4 h-4" fill="currentColor" /></button>
+          <button type="button" onClick={() => step(1)} disabled={!!replaying} aria-label="Forward one frame" className="w-8 h-10 grid place-items-center text-[#C9D4E5] hover:text-white"><SkipForward className="w-4 h-4" fill="currentColor" /></button>
+          <span className="font-mono text-[12px] sm:text-[13px] text-[#D6DEEB] whitespace-nowrap tabular-nums">{fmtT(t)}<span className="hidden sm:inline"> / {fmtT(dur)}</span></span>
+          <div className="relative flex-1 min-w-[60px]">
+            <input type="range" min={0} max={dur || 1} step={0.001} value={t} disabled={!!replaying}
+              onChange={(e) => { pause(); seek(+e.target.value); }} className="proven-scrub w-full" style={{ ['--p' as string]: `${dur ? (100 * t) / dur : 0}%` }} />
+            <div className="absolute inset-x-0 -bottom-1.5 h-1.5 pointer-events-none">
+              {dur > 0 && markers.map((mk, i) => (
+                <span key={i} className="absolute top-0 w-1 h-1.5 rounded-sm" style={{ left: `calc(${(100 * mk.t) / dur}% - 2px)`, background: mk.c }} />
+              ))}
+            </div>
           </div>
+          <button type="button" onClick={() => { const r = [0.1, 0.25, 0.5, 1]; setSpeed(r[(r.indexOf(rate) + 1) % r.length]); }} disabled={!!replaying}
+            className="h-9 px-2 sm:px-3 rounded-lg bg-[#111E33] text-[13px] font-semibold tabular-nums shrink-0" title="Playback speed">{rate === 1 ? '1.0' : rate}x</button>
+          <button type="button" onClick={() => void fullScreen()} aria-label="Full screen" className="w-9 h-9 grid place-items-center text-[#C9D4E5] hover:text-white"><Maximize className="w-5 h-5" /></button>
+        </div>
+        <div className="flex justify-between px-2 text-[10px] font-mono text-[#5F7396]">
+          <span>frame {Math.round(t * fps)} / {Math.max(0, Math.round(dur * fps) - 1)}</span><span>{fps} fps · {(1 / fps).toFixed(4)} s/frame</span>
+        </div>
+        </div>
         </div>
 
-        {track && <Tracks dur={dur} t={t} steps={steps} speeds={speeds} findings={(report?.findings ?? []).flatMap((f) => f.times_s)} timing={timingRes} onJump={jump} unit={scale && !follows ? 'm/s' : 'ht/s'} />}
-        <Jog onStep={(n) => step(n)} disabled={!!replaying} />
-        <div className="grid grid-cols-5 gap-1 text-center font-mono">
-          {[['FRAME', `${Math.round(t * fps)} / ${Math.max(0, Math.round(dur * fps) - 1)}`], ['TIMECODE', fmtT(t)], ['DURATION', fmtT(dur)], ['FPS', String(fps)], ['Δ/FRAME', `${(1 / fps).toFixed(4)}s`]].map(([l, v]) => (
-            <div key={l}><div className="text-[9px] tracking-widest text-[#8A9AB5]">{l}</div><div className="text-[11px] text-[#FF9A4A]">{v}</div></div>
-          ))}
-        </div>
-        {/* transport */}
-        <div className="flex items-center gap-1.5 flex-wrap justify-center">
-          <Btn kind="ghost" className="h-10 px-3" onClick={() => step(-1)} disabled={!!replaying}>‹ 1f</Btn>
-          <Btn className="h-10 px-5" onClick={() => (playing ? pause() : play())} disabled={!!replaying}>{playing ? 'Pause' : 'Play'}</Btn>
-          <Btn kind="ghost" className="h-10 px-3" onClick={() => step(1)} disabled={!!replaying}>1f ›</Btn>
-          <span className="font-mono text-xs text-zinc-400 w-20 text-center">{fmtT(t)}</span>
-          {[0.1, 0.25, 0.5, 1].map((r) => (
-            <button key={r} type="button" onClick={() => setSpeed(r)} disabled={!!replaying}
-              className={`h-8 px-2 rounded-md text-xs border ${rate === r ? 'border-proven bg-proven/20 text-white' : 'border-[#1C2A42] text-zinc-400'}`}>{r}×</button>
-          ))}
-        </div>
-
+        {/* timeline */}
+        {track ? <Tracks dur={dur} t={t} steps={steps} speeds={speeds} findings={(report?.findings ?? []).flatMap((f) => f.times_s)} timing={timingRes} onJump={jump} unit={scale && !follows ? 'm/s' : 'ht/s'} />
+          : <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 px-4 py-3 text-[13px] text-[#8A9AB5] flex items-center gap-3">Run pose to see ground contacts, events and speed on the timeline. <Btn className="ml-auto h-9 px-4" onClick={() => void runPose()}>Run pose</Btn></div>}
         {choices && (
           <Card className="flex flex-col gap-2 max-h-72 overflow-y-auto">
             <div className="flex items-center"><Label>Compare with…</Label><button type="button" className="ml-auto text-[11px] text-[#8A9AB5]" onClick={() => setChoices(null)}>Close</button></div>
@@ -1368,10 +1462,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           </Card>
         )}
         {err && <div className="text-xs text-orange-400">{err}</div>}
-        <div className="hidden lg:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · [ ] mark left/right foot · Esc stop drawing</div>
+        <div className="hidden xl:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · [ ] mark left/right foot · Esc stop drawing</div>
         </div>
-        </div>
-        <div className="flex flex-col gap-2 lg:h-[calc(100dvh-56px)] lg:overflow-y-auto lg:pb-6">
+        <div className={`flex flex-col gap-3 ${embedded ? '' : 'xl:h-[calc(100dvh-52px)] xl:overflow-y-auto xl:pb-6 xl:pr-4'}`}>
+          <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />
+          {sprintTimingCard}
+          <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />
+          <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />
 
         {locks.length > 0 && (
           <Card>
@@ -1518,36 +1615,6 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   })}
                 </div>
                 {!heightM && <div className="text-[11px] text-[#8A9AB5] mt-2">Speed needs the athlete’s height — link the clip to an athlete with a height on file.</div>}
-              </Card>
-              <Card className="flex flex-col gap-2">
-                <div className="flex items-center gap-2"><Label>Sprint timing</Label>
-                  {timingRes?.time != null && <span className="ml-auto text-lg font-extrabold text-emerald-300">{timingRes.time.toFixed(2)} s{timingRes.speed != null ? <span className="text-xs text-zinc-400 font-semibold"> · {timingRes.speed} m/s</span> : null}</span>}
-                </div>
-                <div className="flex flex-wrap gap-1.5 items-center">
-                  <Segmented value={timing.mode} onChange={(m) => saveTiming({ ...timing, mode: m })} options={[{ id: 'static', label: 'Static start' }, { id: 'flying', label: 'Flying start' }]} />
-                  <Segmented value={timing.dir} onChange={(d) => saveTiming({ ...timing, dir: d })} options={[{ id: 'auto', label: `Auto${timingRes ? ` (${timingRes.dir.toUpperCase()})` : ''}` }, { id: 'ltr', label: '→ LTR' }, { id: 'rtl', label: '← RTL' }]} />
-                </div>
-                <div className="flex flex-wrap gap-1.5 items-center">
-                  {timing.mode === 'flying' && <ToolBtn on={placing === 'start'} onClick={() => setPlacing(placing === 'start' ? null : 'start')}>{timing.startX != null ? 'Move start line' : 'Set start line'}</ToolBtn>}
-                  <ToolBtn on={placing === 'finish'} onClick={() => setPlacing(placing === 'finish' ? null : 'finish')}>{timing.finishX != null ? 'Move finish line' : 'Set finish line'}</ToolBtn>
-                  <label className="flex items-center gap-1 text-[11px] text-zinc-400">Distance
-                    <input inputMode="decimal" value={timing.meters ?? ''} onChange={(e) => saveTiming({ ...timing, meters: Number(e.target.value.replace(',', '.')) || null })} placeholder="m" className="w-16 h-8 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs text-zinc-100" /> m
-                  </label>
-                  {timing.mode === 'static' && (
-                    <label className="flex items-center gap-1 text-[11px] text-zinc-400">Reaction
-                      <input inputMode="decimal" value={timing.reaction || ''} onChange={(e) => saveTiming({ ...timing, reaction: Number(e.target.value.replace(',', '.')) || 0 })} placeholder="0.150" className="w-16 h-8 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-xs text-zinc-100" /> s
-                    </label>
-                  )}
-                  {(timing.startX != null || timing.finishX != null) && <ToolBtn on={false} onClick={() => saveTiming({ ...EMPTY_TIMING, mode: timing.mode, dir: timing.dir })}>Clear lines</ToolBtn>}
-                </div>
-                {timingRes && (
-                  <div className="text-[11px] text-zinc-400">
-                    {timing.mode === 'static' ? 'First movement' : 'Start line'} {timingRes.start != null ? `${timingRes.start.toFixed(3)} s` : '—'} · finish {timingRes.finish != null ? `${timingRes.finish.toFixed(3)} s` : 'not crossed'}
-                    {timingRes.start != null && <button type="button" className="ml-1 text-[#FF9A4A]" onClick={() => jump(timingRes.start!)}>▶</button>}
-                    {timingRes.finish != null && <button type="button" className="ml-1 text-[#FF9A4A]" onClick={() => jump(timingRes.finish!)}>▶</button>}
-                  </div>
-                )}
-                <div className="text-[10px] text-[#8A9AB5]">Timed from the centre of mass crossing the lines (camera still, side view). Static: from first movement to the finish line. Flying: from start line to finish line.</div>
               </Card>
               <Card className="flex flex-col gap-2 border-[#00E5FF]/40">
                 <div className="flex items-center gap-2">
@@ -1956,32 +2023,41 @@ function Tracks({ dur, t, steps, speeds, findings, timing, onJump, unit }: { dur
   if (!dur) return null;
   const X = (x: number) => (100 * x) / dur;
   const vmax = Math.max(0.01, ...speeds.map((s) => s.v ?? 0));
-  const pts = speeds.filter((s) => s.v != null).map((s) => `${X(s.t)},${30 - (28 * s.v!) / vmax}`).join(' ');
-  const row = 'relative h-5 border-b border-[#1C2A42]';
+  const pts = speeds.filter((s) => s.v != null).map((s) => `${X(s.t)},${34 - (30 * s.v!) / vmax}`).join(' ');
+  const tick = dur > 8 ? 1 : 0.5;
+  const ticks = Array.from({ length: Math.floor(dur / tick) + 1 }, (_, i) => +(i * tick).toFixed(2));
+  const label = 'h-full flex items-center pl-3 text-[13px] font-bold text-[#C9D4E5]';
   return (
-    <div className="rounded-lg border border-[#1C2A42] bg-[#0D1728] overflow-hidden select-none"
-      onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onJump(((e.clientX - r.left - 36) / (r.width - 36)) * dur); }}>
-      <div className="grid grid-cols-[36px_1fr]">
-        <div className="text-[9px] text-[#8A9AB5] font-mono flex flex-col">
-          <span className="h-5 leading-5 pl-1.5 border-b border-[#1C2A42]">GC</span><span className="h-5 leading-5 pl-1.5 border-b border-[#1C2A42]">EV</span><span className="h-8 leading-8 pl-1.5">SPD</span>
+    <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 px-2 pt-2 pb-1 select-none">
+      <div className="grid grid-cols-[52px_1fr] cursor-pointer" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onJump(Math.max(0, Math.min(dur, ((e.clientX - r.left - 52) / (r.width - 52)) * dur))); }}>
+        <div className="flex flex-col">
+          <span className={`${label} h-9`}>GC</span><span className={`${label} h-9`}>EV</span><span className={`${label} h-12`}>SPD</span>
         </div>
-        <div className="relative">
-          <div className={row}>
+        <div className="relative border-l border-[#1C2A42]">
+          <div className="relative h-9">
             {steps.map((s, i) => (
-              <span key={i} className="absolute top-1 h-3 rounded-sm" title={`${s.side} ${s.contactMs ?? '?'} ms`}
-                style={{ left: `${X(s.t)}%`, width: `${Math.max(0.4, X((s.contactMs ?? 100) / 1000))}%`, background: s.side === 'L' ? '#FF7A00' : '#2D9BFF' }} />
+              <span key={i} className="absolute top-2.5 h-3.5 rounded-full" title={`${s.side === 'L' ? 'Left' : 'Right'} · ${s.contactMs ?? '?'} ms`}
+                style={{ left: `${X(s.t)}%`, width: `max(14px, ${X((s.contactMs ?? 100) / 1000)}%)`, background: s.side === 'L' ? '#FF7A1A' : '#2D9BFF' }} />
             ))}
           </div>
-          <div className={row}>
-            {findings.map((x, i) => <span key={`f${i}`} className="absolute top-1.5 w-2 h-2 rotate-45 bg-red-500" style={{ left: `calc(${X(x)}% - 4px)` }} />)}
-            {timing?.start != null && <span className="absolute top-0 h-5 w-0.5 bg-emerald-400" style={{ left: `${X(timing.start)}%` }} />}
-            {timing?.finish != null && <span className="absolute top-0 h-5 w-0.5 bg-red-400" style={{ left: `${X(timing.finish)}%` }} />}
+          <div className="relative h-9">
+            {findings.map((x, i) => <span key={`f${i}`} className="absolute top-3 w-2.5 h-2.5 rotate-45 bg-red-500" style={{ left: `calc(${X(x)}% - 5px)` }} />)}
+            {timing?.start != null && <span className="absolute top-1 h-7 w-0.5 bg-[#2BFF88]" style={{ left: `${X(timing.start)}%` }} />}
+            {timing?.finish != null && <span className="absolute top-1 h-7 w-0.5 bg-red-400" style={{ left: `${X(timing.finish)}%` }} />}
           </div>
-          <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="block w-full h-8">
-            {pts && <polyline points={pts} fill="none" stroke="#00E5FF" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />}
+          <svg viewBox="0 0 100 36" preserveAspectRatio="none" className="block w-full h-12">
+            {pts && <polyline points={pts} fill="none" stroke="#00E5FF" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
           </svg>
-          <span className="absolute right-1 bottom-0.5 text-[9px] text-[#8A9AB5] font-mono">max {vmax.toFixed(2)} {unit}</span>
-          <span className="absolute top-0 bottom-0 w-px bg-sky-400" style={{ left: `${X(t)}%` }} />
+          <span className="absolute right-1 bottom-0.5 text-[10px] text-[#5F7396] font-mono">max {vmax.toFixed(2)} {unit}</span>
+          <span className="absolute -top-1 bottom-0 w-0.5 bg-white pointer-events-none" style={{ left: `${X(t)}%` }}><span className="absolute -top-0.5 -left-[5px] w-3 h-1.5 bg-white" /></span>
+        </div>
+        <span />
+        <div className="relative h-6 border-t border-[#1C2A42]">
+          {ticks.map((x) => (
+            <span key={x} className="absolute top-0 flex flex-col items-center -translate-x-1/2" style={{ left: `${X(x)}%` }}>
+              <span className="w-px h-1.5 bg-[#2A3A56]" /><span className="text-[11px] font-mono text-[#C9D4E5]">{x.toFixed(2)}s</span>
+            </span>
+          ))}
         </div>
       </div>
     </div>

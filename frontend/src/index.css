@@ -228,3 +228,7 @@
 @media (prefers-reduced-motion: reduce) { .proven-status-limiter, .proven-status-strength { animation: none; } }
 @keyframes proven-tile-strength { 0%, 100% { box-shadow: 0 0 2px rgba(43,255,136,0.4); } 50% { box-shadow: 0 0 14px rgba(43,255,136,0.9), inset 0 0 8px rgba(43,255,136,0.35); } }
 .proven-pulse-strength { animation: proven-tile-strength 2s ease-in-out infinite; }
+/* PROVEN scrub bar: orange played part, white thumb (Analysis playback) */
+.proven-scrub { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px; background: linear-gradient(to right, #FF7A1A 0%, #FF7A1A var(--p, 0%), #5C6B82 var(--p, 0%), #5C6B82 100%); outline: none; }
+.proven-scrub::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 3px #0B1526; cursor: pointer; }
+.proven-scrub::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 9999px; background: #fff; cursor: pointer; }

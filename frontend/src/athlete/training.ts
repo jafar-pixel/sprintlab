@@ -33,7 +33,7 @@ export function pickSession(p: Program, logs: Log[], today = new Date()): Pick |
   const wk = weekOf(p.start_date, p.weeks || weeks.length, today);
   const doneSet = new Set(logs.filter((l) => l.completed_at).map((l) => `${l.week}:${l.session_key}`));
   const dow = DAYS[today.getDay()];
-  const ordered = weeks.filter((w) => w.week >= wk).sort((a, b) => a.week - b.week);
+  const ordered = weeks.filter((w) => w.week >= wk).map((w) => ({ ...w, sessions: w.sessions.filter((x) => x.kind === 'assessment' || x.blocks?.length) })).sort((a, b) => a.week - b.week);
   const thisWeek = ordered[0];
   if (thisWeek) {
     const s = thisWeek.sessions.find((x) => x.day?.toLowerCase().startsWith(dow) && x.kind !== 'assessment');
@@ -89,11 +89,21 @@ export async function finishSession(p: Program, week: number, sessionKey: string
     { onConflict: 'program_id,week,session_key' },
   );
   if (error) throw error;
-  if (sensors && (sensors.hr || sensors.motion)) {
+  if (sensors && (sensors.hr || sensors.motion || sensors.back)) {
     // Sensor data is a bonus: the session counts even if this table isn't set up yet.
     await sb.from('proven_sensor_sessions').insert({
       athlete_id: p.athlete_id, program_id: p.id, week, session_key: sessionKey,
-      devices: sensors.devices, hr: sensors.hr, motion: sensors.motion, hr_samples: sensors.hr_samples,
+      devices: sensors.devices, hr: sensors.hr, motion: sensors.motion || sensors.back ? { ...(sensors.motion ?? {}), back: sensors.back ?? null } : null, hr_samples: sensors.hr_samples,
     });
   }
+}
+
+/** A sensor session outside a program session (Sensors tab): kept in the athlete's history. */
+export async function saveSensorSession(athleteId: string, sensors: SensorSummary) {
+  if (!sb) return;
+  const { error } = await sb.from('proven_sensor_sessions').insert({
+    athlete_id: athleteId, program_id: null, week: null, session_key: 'sensors',
+    devices: sensors.devices, hr: sensors.hr, motion: sensors.motion || sensors.back ? { ...(sensors.motion ?? {}), back: sensors.back ?? null } : null, hr_samples: sensors.hr_samples,
+  });
+  if (error) throw error;
 }

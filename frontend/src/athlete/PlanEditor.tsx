@@ -6,6 +6,7 @@ import { activeProgram, drillNames, saveProgram } from './profile';
 import type { Block, PlanSession, PlanWeek, Program } from './training';
 import { Btn, Card, Label } from './ui';
 import { DrillLink, findDrill } from './DrillCard';
+import { defaultDose } from './trainingReps';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -122,7 +123,7 @@ function SessionEditor({ s, onChange, onRemove, onMove }: { s: PlanSession; onCh
       {s.blocks.map((b, i) => (
         <div key={i} className="flex flex-col gap-1 rounded-lg bg-[#111E33]/60 p-2">
           <div className="flex gap-1.5">
-            <input list="proven-drills" value={b.name} onChange={(e) => setBlock(i, { name: e.target.value })} placeholder="Drill" className="flex-1 h-9 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-sm" />
+            <input list="proven-drills" value={b.name} onChange={(e) => { const name = e.target.value, d = findDrill(name); setBlock(i, d && !b.dose ? { name, dose: defaultDose(name, d.cat) } : { name }); }} placeholder="Drill" className="flex-1 h-9 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-sm" />
             <input value={b.dose ?? ''} onChange={(e) => setBlock(i, { dose: e.target.value })} placeholder="3×20 m" className="w-24 h-9 rounded-md bg-[#111E33] border border-[#1C2A42] px-2 text-sm" />
             {findDrill(b.name) && <DrillLink name="Card" alias={b.name} className="h-9 px-2 text-[12px] text-[#FF9A4A]" />}
             <button type="button" onClick={() => onChange((x) => { x.blocks.splice(i, 1); })} className="w-8 text-[#8A9AB5]">✕</button>
