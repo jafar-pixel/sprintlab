@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Workspace } from './Workspace';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { signIn, useMe } from './api';
 import type { Me } from './api';
+import { flushClips } from './trainingData';
 import { Btn, Card, Label } from './ui';
 
 export default function App() {
@@ -27,6 +28,8 @@ function Shell({ children, me, right }: { children: React.ReactNode; me?: Me; ri
 
 
 function Main({ me }: { me: Me }) {
+  // Clips that couldn't upload during a session go up now.
+  useEffect(() => { void flushClips(me); }, [me]);
   return <Workspace me={me} />;
 }
 

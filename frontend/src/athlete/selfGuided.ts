@@ -118,7 +118,7 @@ export interface SgDone { key: string; created_at: string; rpe: number | null }
 export async function loadDone(athleteId: string): Promise<SgDone[]> {
   if (!sb) return [];
   const { data } = await sb.from('proven_sensor_sessions').select('session_key, created_at, motion').eq('athlete_id', athleteId).like('session_key', 'sg-%').order('created_at', { ascending: false }).limit(200);
-  return (data ?? []).map((r) => ({ key: r.session_key as string, created_at: r.created_at as string, rpe: ((r.motion as { self_guided?: { rpe?: number } } | null)?.self_guided?.rpe) ?? null }));
+  return (data ?? []).map((r) => { const m = r.motion as { self_guided?: { rpe?: number }; training?: { rpe?: number | null } } | null; return { key: r.session_key as string, created_at: r.created_at as string, rpe: m?.training?.rpe ?? m?.self_guided?.rpe ?? null }; });
 }
 
 export interface SetLog { exercise: string; set: number; done: number | null; counted: number | null }

@@ -63,7 +63,7 @@ export function LiveCoaching({ me, athleteId, athleteName }: { me: Me; athleteId
     } catch (e) { setErr((e as Error).message); }
   };
   const speak = () => { try { const u = new SpeechSynthesisUtterance(cue); u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* no speech */ } };
-  const finish = async () => { try { await finishSession(program, week.week, session.key, rpe, `Live coached · ${mmss(clock)}`); setDone(true); await load(); } catch (e) { setErr((e as Error).message); } };
+  const finish = async () => { try { await finishSession(program, week.week, session.key, rpe, `Live coached · ${mmss(clock)}`, null, me.profileId); setDone(true); await load(); } catch (e) { setErr((e as Error).message); } };
 
   return (
     <div className="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3">

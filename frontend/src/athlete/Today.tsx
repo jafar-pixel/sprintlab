@@ -11,6 +11,9 @@ import { SensorBar } from './SensorBar';
 import { MODES, defaultDose, modeOfDrill, type Mode } from './trainingReps';
 import type { SensorSummary } from './sensors';
 import { DrillLink, findDrill } from './DrillCard';
+import { TrainingPlayer } from './TrainingPlayer';
+import { planFromProgram } from './trainingPlan';
+import { Play } from 'lucide-react';
 
 export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, drillName: string) => void }) {
   const athleteId = me.athlete?.id;
@@ -23,6 +26,7 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   const [openCard, setOpenCard] = useState<number | null>(null);
   const [sensors, setSensors] = useState<SensorSummary | null>(null);
   const [active, setActive] = useState<{ i: number; name: string; mode: Mode | null; at: number } | null>(null);
+  const [playing, setPlaying] = useState(false);
 
   const modeOf = (name: string) => { const d = findDrill(name); return modeOfDrill(d?.name ?? name, d?.cat ?? (/warm-?up|mobility/i.test(name) ? 'Warm-up' : null)); };
   const load = useCallback(async () => {
@@ -54,8 +58,14 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
   };
   const finish = async () => {
     setBusy(true); setErr(null);
-    try { await finishSession(program, week.week, session.key, rpe, notes, sensors); await load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try { await finishSession(program, week.week, session.key, rpe, notes, sensors, me.profileId); await load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
+
+  if (playing && me.athlete) return (
+    <TrainingPlayer me={me} athlete={me.athlete} session={planFromProgram(session, week.week)} source="program" programId={program.id} backLabel="Today"
+      onSaved={async (r) => { await finishSession(program, week.week, session.key, r.rpe ?? 6, r.notes, null, me.profileId); }}
+      onClose={() => { setPlaying(false); void load(); }} />
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -69,6 +79,9 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
           <div className="h-full bg-proven" style={{ width: `${total ? (100 * completed) / total : 0}%` }} />
         </div>
         <div className="mt-1 text-[11px] text-[#8A9AB5]">{completed} of {total} program sessions done{program.focus?.length ? ` · ${program.focus.join(', ')}` : ''}</div>
+        {session.kind === 'training' && !done && session.blocks.length > 0 && (
+          <button type="button" onClick={() => setPlaying(true)} className="mt-3 h-11 px-5 rounded-xl bg-[#FF7A1A] text-black font-black flex items-center gap-2 shadow-[0_0_18px_#FF7A1A55]"><Play className="w-4 h-4" fill="currentColor" />Start session</button>
+        )}
       </Card>
 
       {session.kind === 'training' && !done && <SensorBar onSummary={setSensors} drill={active} suggested={modeOf(session.blocks.find((b) => modeOf(b.name))?.name ?? '')} />}

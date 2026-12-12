@@ -204,4 +204,6 @@ export interface SensorSummary {
   /** lower-back sensor, when one is worn */
   back?: ReturnType<typeof summarizeBack>;
   devices: string[]; hr_samples: [number, number][]; // [seconds, bpm] once per second
+  /** wall-clock ms the sensor clock (second 0) started */
+  t0?: number;
 }

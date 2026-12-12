@@ -15,8 +15,9 @@ type Slot = 'shin' | 'back';
 const SLOT_NAME: Record<Slot, string> = { shin: 'Shin', back: 'Lower back' };
 
 /** `drill`: the drill being done now (from Today); its detector takes over from that moment. */
-export function SensorBar({ onSummary, age = null, suggested = 'sprint', drill = null }: { onSummary: (s: SensorSummary | null) => void; age?: number | null; suggested?: Mode | null; drill?: { name: string; mode: Mode | null; at: number } | null }) {
+export function SensorBar({ onSummary, age = null, suggested = 'sprint', drill = null, setAt = 0 }: { onSummary: (s: SensorSummary | null) => void; age?: number | null; suggested?: Mode | null; drill?: { name: string; mode: Mode | null; at: number } | null; /** wall-clock ms when a new set starts */ setAt?: number }) {
   const t0 = useRef(performance.now());
+  const t0Wall = useRef(Date.now());
   const hr = useRef<HrSample[]>([]);
   const shin = useRef<AccSample[]>([]);
   const back = useRef<BackSample[]>([]);
@@ -31,6 +32,12 @@ export function SensorBar({ onSummary, age = null, suggested = 'sprint', drill =
   const [timeline, setTimeline] = useState<ModeAt[]>([{ t: 0, mode: suggested ?? 'sprint' }]);
   const mode = timeline[timeline.length - 1].mode;
   const pickMode = (m: Mode | null) => { if (m !== mode) setTimeline((x) => [...x, { t: now(), mode: m }]); };
+  const lastSet = useRef(0);
+  useEffect(() => {
+    if (!setAt || setAt === lastSet.current) return;
+    lastSet.current = setAt;
+    setSetStarts((x) => [...x, (setAt - t0Wall.current) / 1000]);
+  }, [setAt]);
   const lastDrill = useRef<number | null>(null);
   useEffect(() => {
     if (!drill || drill.at === lastDrill.current) return;
@@ -56,6 +63,7 @@ export function SensorBar({ onSummary, age = null, suggested = 'sprint', drill =
         back: back.current.length ? summarizeBack(back.current) : undefined,
         devices,
         hr_samples: [...perSec.entries()],
+        t0: t0Wall.current,
       });
     }, 1000);
     return () => clearInterval(id);
