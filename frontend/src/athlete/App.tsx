@@ -8,7 +8,7 @@ import { Btn, Card, Label } from './ui';
 export default function App() {
   const { ready, me, error } = useMe();
   if (!ready) return <Shell><div className="p-6 text-sm text-[#8A9AB5]">Loading…</div></Shell>;
-  if (!me) return <Shell><SignIn error={error} /></Shell>;
+  if (!me) return <div className="min-h-dvh bg-[#070E1A] text-zinc-100 flex flex-col"><SignIn error={error} /></div>;
   return <Main me={me} />;
 }
 
@@ -41,12 +41,11 @@ function SignIn({ error }: { error: string | null }) {
   };
   return (
     <div className="flex-1 flex flex-col lg:flex-row lg:items-stretch">
-      <div className="relative lg:flex-1 lg:min-h-[calc(100dvh-56px)] bg-[#070E1A]">
+      <div className="relative lg:flex-1 lg:min-h-dvh bg-[#070E1A]">
         <img src="/brand/movement-intelligence.webp" alt="PROVEN Movement Intelligence: augmented sports analysis" className="w-full h-full object-contain lg:absolute lg:inset-0" />
       </div>
       <div className="grid place-items-center p-5 lg:w-[440px] lg:shrink-0 bg-[#070E1A]">
       <Card className="w-full max-w-sm flex flex-col gap-3 p-5">
-        <div className="flex justify-center py-2"><ProvenLockup height={56} /></div>
         <div className="text-lg font-bold">Sign in</div>
         <div className="text-xs text-[#8A9AB5]">Athletes, parents and coaches use the same PROVEN account.</div>
         <label className="flex flex-col gap-1"><Label>Email</Label>
