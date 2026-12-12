@@ -238,7 +238,7 @@ function VideoRow({ v, report, posed, sharedToMe, onOpen, athletes = [], onChang
   );
 }
 
-function HistoryView({ athleteId }: { athleteId: string }) {
+export function HistoryView({ athleteId }: { athleteId: string }) {
   const [h, setH] = useState<History | null>(null);
   useEffect(() => { setH(null); void loadHistory(athleteId).then(setH); }, [athleteId]);
   if (!h) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;

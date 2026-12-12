@@ -97,3 +97,13 @@ export async function finishSession(p: Program, week: number, sessionKey: string
     });
   }
 }
+
+/** A sensor session outside a program session (Sensors tab): kept in the athlete's history. */
+export async function saveSensorSession(athleteId: string, sensors: SensorSummary) {
+  if (!sb) return;
+  const { error } = await sb.from('proven_sensor_sessions').insert({
+    athlete_id: athleteId, program_id: null, week: null, session_key: 'sensors',
+    devices: sensors.devices, hr: sensors.hr, motion: sensors.motion || sensors.back ? { ...(sensors.motion ?? {}), back: sensors.back ?? null } : null, hr_samples: sensors.hr_samples,
+  });
+  if (error) throw error;
+}
