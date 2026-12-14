@@ -5,6 +5,7 @@ import { Video as VideoIcon } from 'lucide-react';
 import { drillHistory } from './trainingData';
 import type { DrillHistory } from './trainingData';
 import { Clip, fmtDate } from './ui';
+import { sb } from '../proven/cloud';
 
 const PANEL = 'rounded-2xl border border-[#2D7BFF]/35 bg-[#030a14]/80';
 const u = (unit: string) => (unit === 's' ? 's' : unit === 'm' ? 'm' : '');
@@ -67,3 +68,39 @@ export function DrillTracker({ athleteId, drill }: { athleteId: string; drill: s
     </section>
   );
 }
+
+type Measure = { metric: string; label: string; unit: string; source: string; better: 'up' | 'down' | 'even' };
+type Guide = { measures: Measure[]; working_when: string | null; progress_when: string | null; fault_keys: string[] | null };
+
+/** How this drill is measured: the numbers that show it's working, from the coach's drill guide. */
+export function DrillMeasure({ drill }: { drill: string }) {
+  const [g, setG] = useState<Guide | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (!sb) return;
+    void sb.from('proven_drill_guides').select('measures, working_when, progress_when, fault_keys, exercise_library!inner(name)').ilike('exercise_library.name', drill).neq('status', 'retired').limit(1)
+      .then(({ data }) => { if (on) setG(((data ?? [])[0] as unknown as Guide) ?? null); });
+    return () => { on = false; };
+  }, [drill]);
+  if (!g?.measures?.length) return null;
+  const arrow = (b: Measure['better']) => (b === 'up' ? '↑' : b === 'down' ? '↓' : '=');
+  return (
+    <section className={`${PANEL} p-3 sm:p-4 flex flex-col gap-2`}>
+      <div className="flex items-baseline gap-2"><span className="text-[18px] font-black italic uppercase">How it's measured</span>{g.fault_keys?.length ? <span className="text-[12px] text-[#8fa6c0]">works on: {g.fault_keys.map((f) => FAULT_WORDS[f] ?? f).join(' · ')}</span> : null}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {g.measures.map((m) => (
+          <span key={m.metric} className="rounded-lg border border-[#22D3EE]/40 bg-[#02060c] px-2.5 py-1 text-[13px]">
+            <span className={m.better === 'down' ? 'text-[#2BFF88]' : 'text-[#FF9A4A]'}>{arrow(m.better)}</span> {m.label}{m.unit ? ` (${m.unit})` : ''}
+            <span className="ml-1 text-[11px] text-[#8fa6c0]">{m.source}</span>
+          </span>
+        ))}
+      </div>
+      {g.working_when && <div className="text-[13px] text-[#c9d6e8]"><b className="text-white">Working when:</b> {g.working_when}</div>}
+      {g.progress_when && <div className="text-[13px] text-[#c9d6e8]"><b className="text-white">Move up when:</b> {g.progress_when}</div>}
+    </section>
+  );
+}
+const FAULT_WORDS: Record<string, string> = {
+  popping_up: 'acceleration power', long_contact: 'ground contact / stiffness', overstride: 'overstriding', trunk_control: 'trunk control',
+  low_knee_drive: 'knee drive', left_right: 'left–right balance', backside_recovery: 'back-side mechanics', arm_swing: 'arm swing', rhythm_break: 'rhythm',
+};
