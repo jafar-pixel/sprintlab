@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fpsOfFile, trackingFps } from '../fps';
 
@@ -15,8 +15,9 @@ describe('reading the real frame rate from the file', () => {
     const b = file('t60.mp4');
     expect(await fpsOfFile(reader(b), b.length)).toBeCloseTo(60, 0);
   });
-  it('a real phone clip from the track', async () => {
-    const b = new Uint8Array(readFileSync('/mnt/user-data/uploads/31e33136-20261208_205708.MOV'));
+  const phoneClip = '/mnt/user-data/uploads/31e33136-20261208_205708.MOV';
+  it.skipIf(!existsSync(phoneClip))('a real phone clip from the track', async () => {
+    const b = new Uint8Array(readFileSync(phoneClip));
     expect(await fpsOfFile(reader(b), b.length)).toBeCloseTo(30, 0);
   });
   it('tracks every frame unless the clip is very long', () => {
