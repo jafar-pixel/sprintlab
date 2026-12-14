@@ -11,7 +11,7 @@ import { DRILL_EXTRAS } from './drillExtras';
 import { MuscleMap } from './MuscleMap';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { MapAthlete } from '../proven/testMaps';
-import { DrillTracker } from './DrillTracker';
+import { DrillMeasure, DrillTracker } from './DrillTracker';
 import { useMuscleStatus, STATUS_STYLE, type GroupKey, type Status } from '../proven/muscleStatus';
 import { FIGS, regionBoxes } from './figureRegions';
 
@@ -283,6 +283,7 @@ export function DrillCard({ drill: d, dob, onClose, onOpen }: { drill: LibDrill;
           )}
         </section>
 
+        <DrillMeasure drill={d.name} />
         {athleteId && <DrillTracker athleteId={athleteId} drill={d.name} />}
 
         {/* coaching cues · progression */}
