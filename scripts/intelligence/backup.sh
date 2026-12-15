@@ -19,7 +19,7 @@ if [[ ${1:-} == --preflight ]]; then
   exit
 fi
 [[ -t 0 ]] || { echo 'Use a private interactive terminal.' >&2; exit 1; }
-read -r -p 'Session pooler hostname only (Supabase Connect, port 5432): ' host
+host="aws-1-us-west-1.pooler.supabase.com"
 [[ $host =~ ^aws-[0-9]+-us-west-1\.pooler\.supabase\.com$ ]] || { echo 'Unexpected pooler hostname' >&2; exit 1; }
 timeout 12 openssl s_client -starttls postgres -connect "$host:5432" -servername "$host" \
   -verify_hostname "$host" -verify_return_error -CAfile "$root/root.crt" </dev/null >/dev/null
@@ -29,7 +29,7 @@ GPG_TTY=$(tty)
 secret=$(mktemp /dev/shm/proven-pgpass.XXXXXXXX)
 trap 'unlink "$secret"' EXIT
 user=postgres.utocnrcyjyxugsszsyal
-read -rs -p 'Database password (hidden): ' password
+IFS= read -rs -p 'Database password (hidden): ' password </dev/tty || { echo 'Password input failed.' >&2; exit 1; }
 echo
 [[ -n $password && $password != *$'\r'* ]]
 password=${password//\\/\\\\}
@@ -39,8 +39,14 @@ client=(docker run --pull never --rm --user 0:0 --read-only --cap-drop ALL --sec
   -v "$secret:/run/pgpass:ro" -v "$root/root.crt:/run/root.crt:ro"
   -e PGHOST="$host" -e PGPORT=5432 -e PGUSER="$user" -e PGDATABASE=postgres
   -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/run/root.crt -e PGPASSFILE=/run/pgpass
-  -e PGCONNECT_TIMEOUT=10 -e PGOPTIONS=-cdefault_transaction_read_only=on "$image")
-test "$("${client[@]}" psql -XAtw -v ON_ERROR_STOP=1 -c "select current_setting('transaction_read_only')='on' and (select count(*) from proven_intelligence.framework_rules)=160")" = t
+  -e PGCONNECT_TIMEOUT=10 "$image")
+# Explicit read-only probe: poolers can ignore startup PGOPTIONS.
+# pg_dump 15–18 starts its own REPEATABLE READ, READ ONLY transaction.
+version=$(docker run --pull never --rm --network none "$image" pg_dump --version)
+case "$version" in 'pg_dump (PostgreSQL) 15.'*|'pg_dump (PostgreSQL) 16.'*|'pg_dump (PostgreSQL) 17.'*|'pg_dump (PostgreSQL) 18.'*) ;; *) echo 'Unreviewed pg_dump version' >&2; exit 1;; esac
+echo "$version"
+test "$("${client[@]}" psql -XqAtw -v ON_ERROR_STOP=1 -c "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; select current_setting('transaction_read_only')='on' and (select count(*) from proven_intelligence.framework_rules)=160; ROLLBACK;")" = t || { echo 'Read-only probe or rule count failed.' >&2; exit 1; }
+echo 'Explicit read-only probe passed (160 rules). pg_dump uses its own read-only snapshot.'
 work=$(mktemp -d "$target/run-XXXXXXXX")
 echo 'Use a unique backup passphrase saved in your password manager. GPG may ask again to verify.'
 "${client[@]}" pg_dump --no-password --format=custom --lock-wait-timeout=5s 2>"$work/dump-private.log" |
