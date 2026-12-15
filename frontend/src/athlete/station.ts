@@ -71,6 +71,7 @@ type Row = { id: string; category: string | null; camera_role: string | null; kn
 
 export async function loadStations(): Promise<Station[]> {
   const local = readLocal();
+  if (!sb) return local;
   const { data, error } = await sb.from('proven_camera_calibrations').select('id, category, camera_role, known_m, image_w, image_h, fps, points, extrinsics, checks, created_at').eq('method', 'lane_fit').order('created_at', { ascending: false }).limit(50);
   const cloud: Station[] = error || !data ? [] : (data as Row[]).map((r) => ({
     id: r.id, name: r.camera_role ?? 'Station', test: r.category, meters: Number(r.known_m ?? 0), marks: r.points ?? [],
@@ -86,12 +87,12 @@ export async function saveStation(s: Omit<Station, 'id' | 'created_at' | 'saved'
   const fit = fitLane(s.marks);
   const base = { ...s, checkCm: fit?.checkCm ?? null, grade: fit?.grade ?? 'unchecked', created_at: new Date().toISOString() };
   const pxPerM = fit && s.w ? Math.abs(fit.toX(s.meters) - fit.toX(0)) * s.w / s.meters : null;
-  const { data, error } = await sb.from('proven_camera_calibrations').insert({
+  const { data, error } = sb ? await sb.from('proven_camera_calibrations').insert({
     method: 'lane_fit', category: s.test, camera_role: s.name, device_key: navigator.userAgent.slice(0, 120),
     known_m: s.meters, px_per_m: pxPerM, image_w: s.w, image_h: s.h, fps: s.fps,
     points: s.marks, extrinsics: { ref: s.ref }, checks: { checkCm: base.checkCm, grade: base.grade, rmsCm: fit?.rmsCm ?? null },
     passed: base.grade === 'excellent' || base.grade === 'good',
-  } as never).select('id').maybeSingle();
+  } as never).select('id').maybeSingle() : { data: null, error: true };
   const st: Station = { ...base, id: (data as { id: string } | null)?.id ?? `local-${Date.now()}`, saved: error || !data ? 'device' : 'cloud' };
   writeLocal([...readLocal(), st]);
   return st;

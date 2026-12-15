@@ -104,7 +104,7 @@ export function cleanTrack(tr: PoseTrack): { tr: PoseTrack; report: CleanReport 
     if (!ks[i]) continue;
     const gap = i - last - 1;
     if (last >= 0 && gap > 0 && gap <= Math.max(3, Math.round(tr.fps * 0.1))) {
-      const A = ks[last]!, B = ks[i];
+      const A = ks[last]!, B = ks[i]!;
       for (let j = 1; j <= gap; j++) {
         const u = j / (gap + 1);
         ks[last + j] = A.map((v, q) => (q % 3 === 2 ? Math.min(v, B[q]) * 0.95 : v + (B[q] - v) * u));
