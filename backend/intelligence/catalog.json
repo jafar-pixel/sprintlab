@@ -1,0 +1,2094 @@
+{
+  "revision": "005388c7705f78ef0bc6b875e193c3b3461af31e",
+  "version": "1.0.0-draft",
+  "capabilities": {
+    "C01": "Relative strength",
+    "C02": "Concentric force capacity",
+    "C03": "Eccentric force capacity",
+    "C04": "Isometric force capacity",
+    "C05": "Rate of force development",
+    "C06": "Horizontal force application",
+    "C07": "Vertical force application",
+    "C08": "Lateral force application",
+    "C09": "Unilateral power",
+    "C10": "Force-velocity capability",
+    "C11": "Reactive strength",
+    "C12": "Elastic energy utilization",
+    "C13": "Stiffness regulation",
+    "C14": "Force absorption",
+    "C15": "Rapid force redirection",
+    "C16": "Foot stability",
+    "C17": "Ankle mobility",
+    "C18": "Hip mobility",
+    "C19": "Hip and pelvic stability",
+    "C20": "Knee control",
+    "C21": "Trunk stability",
+    "C22": "Dynamic balance",
+    "C23": "Rotational control",
+    "C24": "Interlimb coordination",
+    "C25": "Motor sequencing",
+    "C26": "Movement rhythm",
+    "C27": "Limb repositioning speed",
+    "C28": "Center-of-mass control",
+    "C29": "Bilateral coordination",
+    "C30": "Velocity regulation",
+    "C31": "Reaction capability",
+    "C32": "Anticipation",
+    "C33": "Decision speed",
+    "C34": "Decision accuracy",
+    "C35": "Perception-action coupling",
+    "C36": "Anaerobic power",
+    "C37": "Anaerobic capacity",
+    "C38": "Aerobic recovery capacity",
+    "C39": "Neuromuscular fatigue resistance",
+    "C40": "Metabolic fatigue resistance"
+  },
+  "rules": {
+    "G01": [
+      "Evidence",
+      "Use one shared capability vocabulary; measurements remain distinct from inferred capabilities and classifications."
+    ],
+    "G02": [
+      "Evidence",
+      "No strength or limiter diagnosis from a single visual observation or a generic score; retain source, protocol, context, confidence and uncertainty."
+    ],
+    "G03": [
+      "Development",
+      "Preserve demonstrated strengths, address supported limiters and evaluate transfer by reassessment; do not assume correlation or compensation proves causation."
+    ],
+    "G04": [
+      "Weights",
+      "Relevance 0 minimal direct, 1 contextual, 2 supporting, 3 primary. Draft coaching priorities, not validated coefficients or athlete scores."
+    ],
+    "G05": [
+      "Architecture",
+      "Treat legacy athlete logic as historical; do not cut over or delete data before backup and replacement validation."
+    ],
+    "G06": [
+      "Video",
+      "Use actual footage and real pose detection. Standalone Video Card Studio uploads approved cards; do not embed the studio in the athlete application."
+    ],
+    "G07": [
+      "Library",
+      "Exercise library is open-ended. New cards may address multiple capabilities, strengths, limiters, contexts and domains; flag unmatched classifications for coach review."
+    ],
+    "G08": [
+      "Exercise",
+      "Require primary/secondary capabilities, potential limiter and strength links, transfer, prerequisites, progression, regression, dose, equipment, measurements and reassessment criteria."
+    ],
+    "G09": [
+      "Safety",
+      "Match complexity, load, impact, recovery and progression to athlete readiness and developmental stage; no automatic age-only prescription."
+    ],
+    "G10": [
+      "Measurement",
+      "Video kinematics are not direct measurements of force, muscle activation or joint loading; use validated instruments or explicitly qualified estimates."
+    ],
+    "SPR01": [
+      "Sprinter",
+      "Block 10m: start and initial acceleration; block 30m: acceleration and transition; block 60m: acceleration through high-speed running. Timing and actual footage provide complementary evidence."
+    ],
+    "SPR02": [
+      "Sprinter",
+      "Adaptive wickets: individualize spacing, approach, speed and progression using natural step length, frequency, athlete dimensions, rhythm, foot placement, velocity and target outcome. Never force overstriding."
+    ],
+    "SPR03": [
+      "Sprinter",
+      "Distinguish reaction, start, acceleration, drive/transition, maximum velocity, maintenance and controlled deceleration. Event-specific priorities vary; deceleration after finish is a training safety requirement."
+    ],
+    "JMP01": [
+      "Jumper",
+      "Distinguish vertical, horizontal, lateral, unilateral, reactive, repeated-effort and adaptive jumping; classify by task conditions, not displacement alone."
+    ],
+    "JMP02": [
+      "Jumper",
+      "Distinguish stick landing from rebound; assess loading, braking, transition, propulsion, flight and landing separately."
+    ],
+    "JMP03": [
+      "Jumper",
+      "RSI = jump height in meters / contact time in seconds under a standardized drop-jump protocol. Retain both component measurements; RSI alone does not identify mechanism."
+    ],
+    "JMP04": [
+      "Jumper",
+      "Adapt obstacle height, spacing, resistance, repetitions and recovery to the individual; higher boxes do not automatically imply better development."
+    ],
+    "SPD01": [
+      "Run with Speed",
+      "Distinguish available speed from accessible speed and task success; evaluate linear, transitional, directional, deceleration, reacceleration, reactive, adaptive and repeatable speed."
+    ],
+    "SPD02": [
+      "Run with Speed",
+      "Perceive, process, decide, stabilize, execute and adapt as overlapping feedback processes; measure decision accuracy alongside response speed."
+    ],
+    "SPD03": [
+      "Run with Speed",
+      "Planned change of direction (5-10-5 or 505) is not sufficient evidence of reactive agility. Use representative stimuli and task outcomes."
+    ],
+    "SPD04": [
+      "Run with Speed",
+      "Supporting-foot stability is adaptive, not rigidity; assess foot, ankle, knee, hip, trunk, approach velocity and direction together."
+    ],
+    "MOV01": [
+      "Move",
+      "Use locomotion, stability, bilateral, unilateral, multidirectional, rotation, transition and object control as overlapping movement families."
+    ],
+    "MOV02": [
+      "Move",
+      "Distinguish available capacity from expression in task; investigate mismatch rather than automatically prescribe more mobility or strength."
+    ],
+    "MOV03": [
+      "Move",
+      "Manipulate speed, load, direction, complexity, uncertainty and fatigue independently; static to competitive tasks are not mandatory linear stages."
+    ],
+    "MOV04": [
+      "Move",
+      "Retain task-specific context across sagittal, frontal and transverse movement; evaluate combined planes when relevant."
+    ],
+    "DEV01": [
+      "Development and maturation",
+      "Separate chronological age, maturity, training experience, movement competency and current readiness; never infer one from another."
+    ],
+    "DEV02": [
+      "Development and maturation",
+      "Use age bands 9–11, 12–14, 15–19 and adult as administrative contexts, not biological stages or automatic exercise eligibility."
+    ],
+    "DEV03": [
+      "Development and maturation",
+      "Track growth longitudinally using consistent height measurement; estimated maturation and growth velocity have uncertainty. Unknown maturity remains unknown."
+    ],
+    "DEV04": [
+      "Development and maturation",
+      "Do not infer puberty or maturity from video, appearance, race, sex or performance; do not require intimate maturity assessments."
+    ],
+    "DEV05": [
+      "Development and maturation",
+      "Prioritize broad movement literacy, enjoyment, participation and supervised technique for beginners, including older beginners."
+    ],
+    "DEV06": [
+      "Development and maturation",
+      "Develop sprint, jump, applied speed and movement throughout development with task demands appropriate to the individual; no rigid age-exclusive windows."
+    ],
+    "DEV07": [
+      "Development and maturation",
+      "Adjust load, velocity, volume, complexity, impact, rest and uncertainty independently based on readiness, observed execution and recovery."
+    ],
+    "DEV08": [
+      "Development and maturation",
+      "Before progression require task-specific competence, tolerable prior exposure, appropriate supervision and recovery; missing evidence triggers review rather than automatic clearance."
+    ],
+    "DEV09": [
+      "Development and maturation",
+      "During rapid growth or coordination changes reassess mechanics, equipment spacing and workload; do not presume every athlete experiences deterioration."
+    ],
+    "DEV10": [
+      "Development and maturation",
+      "Use age-appropriate benchmarks matched for protocol and relevant population; retain raw results, measurement uncertainty and longitudinal change."
+    ],
+    "DEV11": [
+      "Development and maturation",
+      "Never use maturity estimates or a single score to exclude an athlete or predict fixed talent ceilings; distinguish current performance from development potential."
+    ],
+    "DEV12": [
+      "Development and maturation",
+      "Use supervised age-appropriate resistance training with technique and gradual progression; do not prescribe maximal loads solely because of age or competition level."
+    ],
+    "DEV13": [
+      "Development and maturation",
+      "Stop or modify training for pain, acute injury symptoms, illness or unsafe conditions; seek appropriate clinical evaluation when indicated. AI does not clear return to sport."
+    ],
+    "DEV14": [
+      "Development and maturation",
+      "Account for total sport, school and training workload, sleep, recovery, motivation and athlete feedback; avoid punitive conditioning."
+    ],
+    "DEV15": [
+      "Development and maturation",
+      "For minors require appropriate guardian consent, athlete assent, safeguarding and restricted access to identifiable data and video."
+    ],
+    "DEV16": [
+      "Development and maturation",
+      "Maintain existing demonstrated strengths while developing limitations; reassess transfer to representative tasks rather than assuming exercise improvement equals sport improvement."
+    ],
+    "DEV17": [
+      "Development and maturation",
+      "Adjust wicket spacing and approach speed, block sprint distance and intensity, and plyometric height and contact demands using actual execution and readiness, not age alone."
+    ],
+    "DEV18": [
+      "Development and maturation",
+      "Competition level and sport position modify performance goals but do not substitute for demonstrated readiness or training experience."
+    ],
+    "DEV19": [
+      "Development and maturation",
+      "Preserve choice and access across sports; avoid unnecessary early specialization and excessive year-round repetitive load."
+    ],
+    "DEV20": [
+      "Development and maturation",
+      "Record the evidence, rule version, coach review, planned reassessment and reason for progression, regression, maintenance or deferral."
+    ],
+    "DEV21": [
+      "Development and maturation",
+      "When evidence conflicts or is insufficient, request targeted assessment or coach review; no fabricated scores, maturity status or training history."
+    ],
+    "DEV22": [
+      "Development and maturation",
+      "Use separate developmental and competition priorities; temporary changes in performance should not automatically be classified as permanent limiters."
+    ],
+    "ATH01": [
+      "Athlete database",
+      "One authoritative athlete identity; preserve legacy ID mapping."
+    ],
+    "ATH02": [
+      "Athlete database",
+      "Separate raw measurement, observation, hypothesis and decision."
+    ],
+    "ATH03": [
+      "Athlete database",
+      "Use master capability IDs."
+    ],
+    "ATH04": [
+      "Athlete database",
+      "Unknown is not zero or failure."
+    ],
+    "ATH05": [
+      "Athlete database",
+      "Findings require traceable same-athlete evidence."
+    ],
+    "ATH06": [
+      "Athlete database",
+      "Capability expression is context-specific."
+    ],
+    "ATH07": [
+      "Athlete database",
+      "Strengths and limitations may coexist."
+    ],
+    "ATH08": [
+      "Athlete database",
+      "Compensation requires observed alternative strategy."
+    ],
+    "ATH09": [
+      "Athlete database",
+      "Development stage is task-specific."
+    ],
+    "ATH10": [
+      "Athlete database",
+      "Retain longitudinal measurements."
+    ],
+    "ATH11": [
+      "Athlete database",
+      "Record protocol, unit and device."
+    ],
+    "ATH12": [
+      "Athlete database",
+      "Record uncertainty and quality."
+    ],
+    "ATH13": [
+      "Athlete database",
+      "Supersede findings without erasing history."
+    ],
+    "ATH14": [
+      "Athlete database",
+      "Record rule version."
+    ],
+    "ATH15": [
+      "Athlete database",
+      "Separate AI hypotheses and coach review."
+    ],
+    "ATH16": [
+      "Athlete database",
+      "Readiness gates progression."
+    ],
+    "ATH17": [
+      "Athlete database",
+      "Prescriptions reference goals and decisions."
+    ],
+    "ATH18": [
+      "Athlete database",
+      "Reassess actual outcomes."
+    ],
+    "ATH19": [
+      "Athlete database",
+      "Restrict athlete and guardian access."
+    ],
+    "ATH20": [
+      "Athlete database",
+      "Private video and consent controls."
+    ],
+    "ATH21": [
+      "Athlete database",
+      "Backup and reconcile legacy data before cutover."
+    ],
+    "ATH22": [
+      "Athlete database",
+      "Do not translate legacy scores into new classifications."
+    ],
+    "ATH23": [
+      "Athlete database",
+      "Extensible exercise and capability relationships."
+    ],
+    "ATH24": [
+      "Athlete database",
+      "Audit all development decisions."
+    ],
+    "ATH25": [
+      "Athlete database",
+      "Preserve working interfaces on AIQ-The_Lab."
+    ],
+    "ASM01": [
+      "Assessment",
+      "Choose tests by goal, context and readiness."
+    ],
+    "ASM02": [
+      "Assessment",
+      "Use standardized warmup, equipment, setup and instructions."
+    ],
+    "ASM03": [
+      "Assessment",
+      "Record each attempt including invalid attempts and reason."
+    ],
+    "ASM04": [
+      "Assessment",
+      "Preserve raw units and protocol version."
+    ],
+    "ASM05": [
+      "Assessment",
+      "Record device, calibration and sampling rate when relevant."
+    ],
+    "ASM06": [
+      "Assessment",
+      "Synchronize timestamps across video, gates and sensors."
+    ],
+    "ASM07": [
+      "Assessment",
+      "Missing modality is not a failed test."
+    ],
+    "ASM08": [
+      "Assessment",
+      "Video measures observable kinematics, not direct force or muscle activation."
+    ],
+    "ASM09": [
+      "Assessment",
+      "Use planned versus reactive tests distinctly."
+    ],
+    "ASM10": [
+      "Assessment",
+      "Compare only compatible protocols and conditions."
+    ],
+    "ASM11": [
+      "Assessment",
+      "Require repeatability and measurement uncertainty before claiming change."
+    ],
+    "ASM12": [
+      "Assessment",
+      "Assess both sides where relevant; asymmetry alone is not pathology."
+    ],
+    "ASM13": [
+      "Assessment",
+      "Record fatigue, surface, footwear and environmental context."
+    ],
+    "ASM14": [
+      "Assessment",
+      "Do not infer diagnosis or maturity from pose."
+    ],
+    "ASM15": [
+      "Assessment",
+      "Keep strength and limiter hypotheses separate."
+    ],
+    "ASM16": [
+      "Assessment",
+      "Use corroborating evidence before confirming causal limitations."
+    ],
+    "ASM17": [
+      "Assessment",
+      "Reassess targeted outcomes and preserve history."
+    ],
+    "ASM18": [
+      "Assessment",
+      "Coach may reject invalid evidence with reason."
+    ],
+    "EXR01": [
+      "Exercise intelligence",
+      "Open library: new exercise versions may be proposed at any time."
+    ],
+    "EXR02": [
+      "Exercise intelligence",
+      "Each card has objective, prerequisites, equipment, instructions and safety limits."
+    ],
+    "EXR03": [
+      "Exercise intelligence",
+      "Map primary and secondary capabilities with explicit task context."
+    ],
+    "EXR04": [
+      "Exercise intelligence",
+      "Map strengths to preserve and limiters to investigate; no guaranteed transfer."
+    ],
+    "EXR05": [
+      "Exercise intelligence",
+      "Maintain progression and regression relationships."
+    ],
+    "EXR06": [
+      "Exercise intelligence",
+      "Parameterize load, speed, repetitions, duration, rest, distance, height, spacing and complexity."
+    ],
+    "EXR07": [
+      "Exercise intelligence",
+      "Block 10m targets start and initial acceleration."
+    ],
+    "EXR08": [
+      "Exercise intelligence",
+      "Block 30m targets acceleration and transition."
+    ],
+    "EXR09": [
+      "Exercise intelligence",
+      "Block 60m targets acceleration and high-speed exposure."
+    ],
+    "EXR10": [
+      "Exercise intelligence",
+      "Adapt wickets to natural step pattern, speed, readiness and observed execution; no forced overstride."
+    ],
+    "EXR11": [
+      "Exercise intelligence",
+      "Reactive jump classification requires actual rapid repeated or rebound execution."
+    ],
+    "EXR12": [
+      "Exercise intelligence",
+      "Use actual original footage and actual pose; no fabricated overlays."
+    ],
+    "EXR13": [
+      "Exercise intelligence",
+      "Standalone Video Card Studio produces drafts, not athlete-facing published cards."
+    ],
+    "EXR14": [
+      "Exercise intelligence",
+      "Coach approval requires source provenance and reviewed cues."
+    ],
+    "EXR15": [
+      "Exercise intelligence",
+      "Keep original footage and derivative version lineage."
+    ],
+    "EXR16": [
+      "Exercise intelligence",
+      "Unmapped exercises require review, not automatic prescription."
+    ],
+    "EXR17": [
+      "Exercise intelligence",
+      "Only approved versions are eligible for prescription."
+    ],
+    "EXR18": [
+      "Exercise intelligence",
+      "Validate transfer with task-specific reassessment."
+    ],
+    "DEC01": [
+      "Decision engine",
+      "Safety/readiness check precedes prioritization."
+    ],
+    "DEC02": [
+      "Decision engine",
+      "Use goal and performance context, not age alone."
+    ],
+    "DEC03": [
+      "Decision engine",
+      "Separate evidence-supported findings from hypotheses."
+    ],
+    "DEC04": [
+      "Decision engine",
+      "Unknown or conflicting evidence triggers assessment or coach review."
+    ],
+    "DEC05": [
+      "Decision engine",
+      "Preserve strengths and identify underutilized capacity."
+    ],
+    "DEC06": [
+      "Decision engine",
+      "Use draft relevance weights only as ordinal relevance, not validated probability."
+    ],
+    "DEC07": [
+      "Decision engine",
+      "Prioritize supported limitations relevant to goal and feasible to train."
+    ],
+    "DEC08": [
+      "Decision engine",
+      "Select approved cards with satisfied prerequisites."
+    ],
+    "DEC09": [
+      "Decision engine",
+      "Record rationale, alternatives, evidence, rule version and uncertainty."
+    ],
+    "DEC10": [
+      "Decision engine",
+      "Do not auto-prescribe unreviewed or unsafe configurations."
+    ],
+    "DEC11": [
+      "Decision engine",
+      "Coach approval required before delivery of draft AI plan."
+    ],
+    "DEC12": [
+      "Decision engine",
+      "Adjust one or more variables within individualized tolerance."
+    ],
+    "DEC13": [
+      "Decision engine",
+      "Record overrides and reasons without deleting prior decision."
+    ],
+    "DEC14": [
+      "Decision engine",
+      "Reassess transfer; no improvement claim without comparable evidence."
+    ],
+    "DEC15": [
+      "Decision engine",
+      "No diagnosis, return-to-play clearance or guaranteed outcomes."
+    ],
+    "CIR01": [
+      "Circuit training",
+      "Sprint quality block comes before fatiguing limiter circuits."
+    ],
+    "CIR02": [
+      "Circuit training",
+      "Begin with check-in and readiness; adapt or defer when needed."
+    ],
+    "CIR03": [
+      "Circuit training",
+      "Use group warmup appropriate to task."
+    ],
+    "CIR04": [
+      "Circuit training",
+      "Assign each athlete stations by approved individualized plan."
+    ],
+    "CIR05": [
+      "Circuit training",
+      "Pods share time and space, not necessarily identical prescriptions."
+    ],
+    "CIR06": [
+      "Circuit training",
+      "Allocate equipment and supervision within station capacity."
+    ],
+    "CIR07": [
+      "Circuit training",
+      "Record prescribed versus actual repetitions, load, distance and rest."
+    ],
+    "CIR08": [
+      "Circuit training",
+      "Avoid using heart rate alone to judge sprint readiness or quality."
+    ],
+    "CIR09": [
+      "Circuit training",
+      "Monitor movement quality, symptoms and fatigue; stop or modify as needed."
+    ],
+    "CIR10": [
+      "Circuit training",
+      "Use safe separation, surfaces and traffic flow."
+    ],
+    "CIR11": [
+      "Circuit training",
+      "Competition block optional and readiness-dependent."
+    ],
+    "CIR12": [
+      "Circuit training",
+      "Log substitutions and deviations with coach rationale."
+    ],
+    "CIR13": [
+      "Circuit training",
+      "Check out with athlete feedback and recovery guidance."
+    ],
+    "CIR14": [
+      "Circuit training",
+      "Reassess targeted capabilities and transfer."
+    ],
+    "CIR15": [
+      "Circuit training",
+      "Session duration and group size are configurable; 60 minutes and 10–12 athletes are draft defaults."
+    ],
+    "INT01": [
+      "Application integration",
+      "Preserve existing website and app appearance; AIQ-The_Lab is the host, no Vercel."
+    ],
+    "INT02": [
+      "Application integration",
+      "Server validates identity and active verified athlete access on every request; no browser service key."
+    ],
+    "INT03": [
+      "Application integration",
+      "Only assigned authorized coaches may approve athlete decisions; guardian and athlete views exclude internal drafts."
+    ],
+    "INT04": [
+      "Application integration",
+      "Use versioned API contracts and explicit units; missing evidence remains unknown."
+    ],
+    "INT05": [
+      "Application integration",
+      "Separate standalone Video Card Studio from athlete app; publish approved actual footage only."
+    ],
+    "INT06": [
+      "Application integration",
+      "Legacy cutover requires backup, reconciled IDs and evidence, staged testing and rollback."
+    ],
+    "INT07": [
+      "Application integration",
+      "Do not switch production until acceptance gates pass and owner approves release."
+    ],
+    "INT08": [
+      "Application integration",
+      "Record integration failures without exposing athlete personal data or secrets."
+    ],
+    "INT09": [
+      "Application integration",
+      "Keep legacy source data read-only after controlled cutover; never overwrite raw evidence."
+    ],
+    "INT10": [
+      "Application integration",
+      "Use feature flags and server-side authorization; fail closed when data or access unavailable."
+    ],
+    "VAL01": [
+      "Validation and learning",
+      "Compare same athlete, metric, unit, protocol version and comparable conditions."
+    ],
+    "VAL02": [
+      "Validation and learning",
+      "Retest must occur after baseline; invalid attempts cannot support change claims."
+    ],
+    "VAL03": [
+      "Validation and learning",
+      "Missing uncertainty prevents automatic meaningful-change claims."
+    ],
+    "VAL04": [
+      "Validation and learning",
+      "Record direction of desirable change explicitly; no universal higher-is-better assumption."
+    ],
+    "VAL05": [
+      "Validation and learning",
+      "Separate measured change from training causality and sport transfer."
+    ],
+    "VAL06": [
+      "Validation and learning",
+      "Coach verifies context and uncertainty before outcome publication."
+    ],
+    "VAL07": [
+      "Validation and learning",
+      "Track adverse responses, missing data and rejected hypotheses."
+    ],
+    "VAL08": [
+      "Validation and learning",
+      "Audit rule changes with version, evidence, reviewer and rollback."
+    ],
+    "VAL09": [
+      "Validation and learning",
+      "Never automatically change scientific coefficients from sparse observational results."
+    ],
+    "VAL10": [
+      "Validation and learning",
+      "Run authorization, data integrity, workflow and regression tests before release."
+    ],
+    "VAL11": [
+      "Validation and learning",
+      "Retain original results and contradictory evidence; do not erase failed interventions."
+    ],
+    "VAL12": [
+      "Validation and learning",
+      "Evaluate transfer and durability with follow-up assessments."
+    ]
+  },
+  "requirements": {
+    "SPR/start": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 1,
+      "C04": 3,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 1,
+      "C09": 3,
+      "C10": 3,
+      "C11": 2,
+      "C12": 1,
+      "C13": 2,
+      "C14": 1,
+      "C15": 2,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 2,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 2,
+      "C27": 2,
+      "C28": 3,
+      "C29": 2,
+      "C30": 2,
+      "C31": 3,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 1,
+      "C38": 1,
+      "C39": 1,
+      "C40": 1
+    },
+    "SPR/acceleration": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 1,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 2,
+      "C13": 3,
+      "C14": 2,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "SPR/transition": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 3,
+      "C08": 1,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 2,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 2
+    },
+    "SPR/max_velocity": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 3,
+      "C08": 1,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 2,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 3,
+      "C40": 2
+    },
+    "SPR/maintenance": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 2,
+      "C05": 2,
+      "C06": 2,
+      "C07": 3,
+      "C08": 1,
+      "C09": 2,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 2,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 2,
+      "C19": 3,
+      "C20": 2,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 3,
+      "C38": 2,
+      "C39": 3,
+      "C40": 3
+    },
+    "JMP/vertical": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 1,
+      "C07": 3,
+      "C08": 1,
+      "C09": 2,
+      "C10": 3,
+      "C11": 2,
+      "C12": 2,
+      "C13": 2,
+      "C14": 3,
+      "C15": 2,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 2,
+      "C20": 3,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 2,
+      "C27": 2,
+      "C28": 3,
+      "C29": 3,
+      "C30": 2,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 1,
+      "C38": 1,
+      "C39": 1,
+      "C40": 1
+    },
+    "JMP/horizontal": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 1,
+      "C09": 2,
+      "C10": 3,
+      "C11": 2,
+      "C12": 2,
+      "C13": 2,
+      "C14": 3,
+      "C15": 2,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 2,
+      "C27": 2,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 2,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 1,
+      "C38": 1,
+      "C39": 1,
+      "C40": 1
+    },
+    "JMP/lateral": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 2,
+      "C08": 3,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 2,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 1,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "JMP/unilateral": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 3,
+      "C05": 3,
+      "C06": 2,
+      "C07": 3,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 2,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 1,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "JMP/reactive": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 3,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 2,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 2
+    },
+    "JMP/repeated": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 3,
+      "C08": 2,
+      "C09": 2,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 2,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 2,
+      "C36": 3,
+      "C37": 3,
+      "C38": 3,
+      "C39": 3,
+      "C40": 3
+    },
+    "SPD/linear": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 3,
+      "C08": 1,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 2,
+      "C15": 2,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 2,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 2
+    },
+    "SPD/transitional": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "SPD/directional": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 2,
+      "C08": 3,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 2,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "SPD/deceleration": {
+      "C01": 3,
+      "C02": 2,
+      "C03": 3,
+      "C04": 3,
+      "C05": 3,
+      "C06": 2,
+      "C07": 2,
+      "C08": 3,
+      "C09": 3,
+      "C10": 3,
+      "C11": 2,
+      "C12": 2,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 2,
+      "C27": 2,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 2,
+      "C36": 2,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "SPD/reacceleration": {
+      "C01": 2,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 3,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 2,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "SPD/reactive": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 2,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 2,
+      "C19": 3,
+      "C20": 2,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 3,
+      "C32": 3,
+      "C33": 3,
+      "C34": 3,
+      "C35": 3,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "SPD/adaptive": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 2,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 2,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 2,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 3,
+      "C32": 3,
+      "C33": 3,
+      "C34": 3,
+      "C35": 3,
+      "C36": 3,
+      "C37": 2,
+      "C38": 1,
+      "C39": 3,
+      "C40": 2
+    },
+    "SPD/repeatable": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 3,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 2,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 3,
+      "C38": 3,
+      "C39": 3,
+      "C40": 3
+    },
+    "MOV/locomotion": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 1,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 2,
+      "C15": 2,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 2,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 2,
+      "C37": 2,
+      "C38": 2,
+      "C39": 2,
+      "C40": 2
+    },
+    "MOV/stability": {
+      "C01": 3,
+      "C02": 2,
+      "C03": 3,
+      "C04": 3,
+      "C05": 1,
+      "C06": 1,
+      "C07": 2,
+      "C08": 1,
+      "C09": 1,
+      "C10": 2,
+      "C11": 1,
+      "C12": 1,
+      "C13": 3,
+      "C14": 3,
+      "C15": 1,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 2,
+      "C25": 3,
+      "C26": 2,
+      "C27": 1,
+      "C28": 3,
+      "C29": 2,
+      "C30": 2,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 1,
+      "C36": 1,
+      "C37": 1,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "MOV/bilateral": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 3,
+      "C05": 2,
+      "C06": 1,
+      "C07": 3,
+      "C08": 2,
+      "C09": 2,
+      "C10": 3,
+      "C11": 1,
+      "C12": 1,
+      "C13": 2,
+      "C14": 3,
+      "C15": 2,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 2,
+      "C23": 2,
+      "C24": 2,
+      "C25": 3,
+      "C26": 2,
+      "C27": 1,
+      "C28": 3,
+      "C29": 3,
+      "C30": 2,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 1,
+      "C36": 2,
+      "C37": 1,
+      "C38": 1,
+      "C39": 2,
+      "C40": 1
+    },
+    "MOV/unilateral": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 3,
+      "C05": 3,
+      "C06": 2,
+      "C07": 3,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 2,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 2,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 2,
+      "C30": 3,
+      "C31": 1,
+      "C32": 1,
+      "C33": 1,
+      "C34": 1,
+      "C35": 2,
+      "C36": 3,
+      "C37": 2,
+      "C38": 2,
+      "C39": 2,
+      "C40": 2
+    },
+    "MOV/multidirectional": {
+      "C01": 3,
+      "C02": 3,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 3,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 3,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 3,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 2,
+      "C38": 2,
+      "C39": 2,
+      "C40": 2
+    },
+    "MOV/rotational": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 3,
+      "C04": 2,
+      "C05": 3,
+      "C06": 3,
+      "C07": 2,
+      "C08": 2,
+      "C09": 3,
+      "C10": 3,
+      "C11": 3,
+      "C12": 2,
+      "C13": 3,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 2,
+      "C32": 2,
+      "C33": 2,
+      "C34": 2,
+      "C35": 3,
+      "C36": 3,
+      "C37": 2,
+      "C38": 2,
+      "C39": 2,
+      "C40": 2
+    },
+    "MOV/transitional": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 2,
+      "C05": 3,
+      "C06": 2,
+      "C07": 2,
+      "C08": 2,
+      "C09": 2,
+      "C10": 3,
+      "C11": 2,
+      "C12": 2,
+      "C13": 2,
+      "C14": 3,
+      "C15": 3,
+      "C16": 3,
+      "C17": 2,
+      "C18": 3,
+      "C19": 3,
+      "C20": 3,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 3,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 3,
+      "C32": 3,
+      "C33": 3,
+      "C34": 3,
+      "C35": 3,
+      "C36": 2,
+      "C37": 2,
+      "C38": 2,
+      "C39": 2,
+      "C40": 2
+    },
+    "MOV/manipulative": {
+      "C01": 2,
+      "C02": 2,
+      "C03": 2,
+      "C04": 1,
+      "C05": 2,
+      "C06": 1,
+      "C07": 1,
+      "C08": 1,
+      "C09": 1,
+      "C10": 2,
+      "C11": 1,
+      "C12": 1,
+      "C13": 2,
+      "C14": 2,
+      "C15": 2,
+      "C16": 2,
+      "C17": 1,
+      "C18": 2,
+      "C19": 2,
+      "C20": 2,
+      "C21": 3,
+      "C22": 3,
+      "C23": 3,
+      "C24": 3,
+      "C25": 3,
+      "C26": 3,
+      "C27": 2,
+      "C28": 3,
+      "C29": 3,
+      "C30": 3,
+      "C31": 3,
+      "C32": 3,
+      "C33": 3,
+      "C34": 3,
+      "C35": 3,
+      "C36": 2,
+      "C37": 2,
+      "C38": 2,
+      "C39": 2,
+      "C40": 2
+    }
+  },
+  "proposed_links": {
+    "Heavy Sled Sprint (≈50% speed loss)": "C06",
+    "Light Sled Sprint (≤10% speed loss)": "C06",
+    "Weighted-Vest Sprint": "C10",
+    "Short Hill Sprint (10–20 m)": "C06",
+    "Backward Sled Drag": "C02",
+    "Partner-Resisted March → Release Sprint": "C06",
+    "Med-Ball Scoop Toss → 10 m Sprint": "C25",
+    "Race Starts (head-to-head)": "C31",
+    "Assisted Sprint (slight downhill 1–3°)": "C27",
+    "Fly 10 Record-Rank": "C30",
+    "Banded Hip-Flexor March": "C24",
+    "Knee-Drive Isometric Hold (wall)": "C04",
+    "High-Velocity Band Hamstring Curl": "C27",
+    "Single-Leg Pogo": "C13",
+    "Lateral Pogo (side-to-side)": "C08",
+    "Calf Isometric → Pogo Contrast": "C13",
+    "RSI Drop Jump (12 in box, recorded)": "C14",
+    "Hurdle Hop → 10 m Sprint": "C15",
+    "Split-Squat Isometric Hold (yielding)": "C04",
+    "Overcoming Isometric Squat Push (strap/pins)": "C04",
+    "Long-Lever Bridge Hold (hamstring)": "C04",
+    "Slider Hamstring Curl": "C03",
+    "Copenhagen Plank": "C19",
+    "Single-Leg Hip Thrust": "C19",
+    "Bent-Knee Soleus Raise": "C02",
+    "Dead Bug (anti-extension)": "C21"
+  },
+  "protocols": [
+    {
+      "status": "draft",
+      "assessment": "Aerobic recovery assessment",
+      "capability": "C38",
+      "interpretation_guardrail": "Validated aerobic assessment; HR recovery alone insufficient"
+    },
+    {
+      "status": "draft",
+      "assessment": "Anaerobic capacity assessment",
+      "capability": "C37",
+      "interpretation_guardrail": "Validated high-intensity protocol; field proxy limitations"
+    },
+    {
+      "status": "draft",
+      "assessment": "Anaerobic power assessment",
+      "capability": "C36",
+      "interpretation_guardrail": "Validated short-duration power protocol"
+    },
+    {
+      "status": "draft",
+      "assessment": "Ankle range assessment",
+      "capability": "C17",
+      "interpretation_guardrail": "Joint-specific calibrated measurement"
+    },
+    {
+      "status": "draft",
+      "assessment": "Anticipation assessment",
+      "capability": "C32",
+      "interpretation_guardrail": "Representative sport cues and outcome accuracy"
+    },
+    {
+      "status": "draft",
+      "assessment": "Bilateral coordination assessment",
+      "capability": "C29",
+      "interpretation_guardrail": "Paired limb movement timing"
+    },
+    {
+      "status": "draft",
+      "assessment": "Center-of-mass control assessment",
+      "capability": "C28",
+      "interpretation_guardrail": "Validated kinematic estimate; not a direct force measure"
+    },
+    {
+      "status": "draft",
+      "assessment": "Concentric force test",
+      "capability": "C02",
+      "interpretation_guardrail": "Validated force measurement, not video velocity alone"
+    },
+    {
+      "status": "draft",
+      "assessment": "Decision accuracy assessment",
+      "capability": "C34",
+      "interpretation_guardrail": "Correct choices under representative conditions"
+    },
+    {
+      "status": "draft",
+      "assessment": "Decision speed assessment",
+      "capability": "C33",
+      "interpretation_guardrail": "Stimulus-to-choice time, with accuracy"
+    },
+    {
+      "status": "draft",
+      "assessment": "Drop jump RSI",
+      "capability": "C11",
+      "interpretation_guardrail": "Height and contact duration under standardized protocol"
+    },
+    {
+      "status": "draft",
+      "assessment": "Dynamic balance assessment",
+      "capability": "C22",
+      "interpretation_guardrail": "Standardized single-leg or reach task"
+    },
+    {
+      "status": "draft",
+      "assessment": "Eccentric force test",
+      "capability": "C03",
+      "interpretation_guardrail": "Instrumented eccentric or braking assessment"
+    },
+    {
+      "status": "draft",
+      "assessment": "Foot control assessment",
+      "capability": "C16",
+      "interpretation_guardrail": "Calibrated video or pressure assessment; task-specific"
+    },
+    {
+      "status": "draft",
+      "assessment": "Force-displacement assessment",
+      "capability": "C13",
+      "interpretation_guardrail": "Validated stiffness estimate, task-specific"
+    },
+    {
+      "status": "draft",
+      "assessment": "Force-time curve",
+      "capability": "C05",
+      "interpretation_guardrail": "Validated force instrument and sufficient sampling"
+    },
+    {
+      "status": "draft",
+      "assessment": "Force-velocity profile",
+      "capability": "C10",
+      "interpretation_guardrail": "Multiple standardized loads or validated sprint model"
+    },
+    {
+      "status": "draft",
+      "assessment": "Hip range assessment",
+      "capability": "C18",
+      "interpretation_guardrail": "Joint-specific calibrated measurement"
+    },
+    {
+      "status": "draft",
+      "assessment": "Horizontal force test",
+      "capability": "C06",
+      "interpretation_guardrail": "Instrumented sprint or validated model with uncertainty"
+    },
+    {
+      "status": "draft",
+      "assessment": "Interlimb coordination assessment",
+      "capability": "C24",
+      "interpretation_guardrail": "Synchronized movement events"
+    },
+    {
+      "status": "draft",
+      "assessment": "Isometric force test",
+      "capability": "C04",
+      "interpretation_guardrail": "Standardized joint position and dynamometry"
+    },
+    {
+      "status": "draft",
+      "assessment": "Knee control assessment",
+      "capability": "C20",
+      "interpretation_guardrail": "Calibrated movement analysis; task-specific"
+    },
+    {
+      "status": "draft",
+      "assessment": "Landing or braking force-time assessment",
+      "capability": "C14",
+      "interpretation_guardrail": "Force plate or suitable validated instrumentation"
+    },
+    {
+      "status": "draft",
+      "assessment": "Lateral force test",
+      "capability": "C08",
+      "interpretation_guardrail": "Instrumented lateral propulsion"
+    },
+    {
+      "status": "draft",
+      "assessment": "Limb repositioning assessment",
+      "capability": "C27",
+      "interpretation_guardrail": "High-speed video with phase timing"
+    },
+    {
+      "status": "draft",
+      "assessment": "Metabolic fatigue assessment",
+      "capability": "C40",
+      "interpretation_guardrail": "Validated repeated-effort protocol; mechanism requires corroboration"
+    },
+    {
+      "status": "draft",
+      "assessment": "Motor sequencing assessment",
+      "capability": "C25",
+      "interpretation_guardrail": "Phase events and repeatable execution rubric"
+    },
+    {
+      "status": "draft",
+      "assessment": "Neuromuscular fatigue assessment",
+      "capability": "C39",
+      "interpretation_guardrail": "Comparable fresh and fatigued force or movement tests"
+    },
+    {
+      "status": "draft",
+      "assessment": "Paired squat and countermovement or rebound tests",
+      "capability": "C12",
+      "interpretation_guardrail": "Indirect elastic contribution only; mechanism not isolated"
+    },
+    {
+      "status": "draft",
+      "assessment": "Pelvic control assessment",
+      "capability": "C19",
+      "interpretation_guardrail": "Multi-view or validated pose analysis"
+    },
+    {
+      "status": "draft",
+      "assessment": "Perception-action assessment",
+      "capability": "C35",
+      "interpretation_guardrail": "Representative stimulus and executed movement"
+    },
+    {
+      "status": "draft",
+      "assessment": "Plant-to-exit assessment",
+      "capability": "C15",
+      "interpretation_guardrail": "Timing and direction change, supported by force evidence"
+    },
+    {
+      "status": "draft",
+      "assessment": "Reaction assessment",
+      "capability": "C31",
+      "interpretation_guardrail": "Synchronized stimulus and movement onset"
+    },
+    {
+      "status": "draft",
+      "assessment": "Relative load or standardized strength test",
+      "capability": "C01",
+      "interpretation_guardrail": "Load normalized to body mass; technique and protocol matched"
+    },
+    {
+      "status": "draft",
+      "assessment": "Rhythm assessment",
+      "capability": "C26",
+      "interpretation_guardrail": "Step intervals or task-specific temporal consistency"
+    },
+    {
+      "status": "draft",
+      "assessment": "Rotational control assessment",
+      "capability": "C23",
+      "interpretation_guardrail": "Standardized rotational movement task"
+    },
+    {
+      "status": "draft",
+      "assessment": "Trunk control assessment",
+      "capability": "C21",
+      "interpretation_guardrail": "Movement under standardized load and speed"
+    },
+    {
+      "status": "draft",
+      "assessment": "Unilateral power test",
+      "capability": "C09",
+      "interpretation_guardrail": "Validated single-leg force and velocity measurement"
+    },
+    {
+      "status": "draft",
+      "assessment": "Velocity regulation assessment",
+      "capability": "C30",
+      "interpretation_guardrail": "Calibrated speed under prescribed task demands"
+    },
+    {
+      "status": "draft",
+      "assessment": "Vertical force test",
+      "capability": "C07",
+      "interpretation_guardrail": "Force plate; jump height is indirect"
+    }
+  ]
+}
