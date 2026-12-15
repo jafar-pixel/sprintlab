@@ -12,8 +12,8 @@ docker run --rm --network none "$candidate" python -m pytest -q --disable-warnin
 smoke() {
   id=$(docker run --rm -d --network none -v "$models:/root/.cache/rtmlib:ro" -e PROVEN_COACH_PREVIEW="$2" "$1")
   trap 'docker stop "$id" >/dev/null' EXIT
-  docker exec -i "$id" python - "$2" <<'PY'
-import sys,time,httpx
+  digest=$(docker exec -i "$id" python - "$2" <<'PY'
+import sys,time,httpx,hashlib,re
 for _ in range(60):
     try:
         if httpx.get('http://127.0.0.1:8000/health').json()['status']=='ok':
@@ -22,14 +22,34 @@ for _ in range(60):
         time.sleep(1)
 else:
     raise RuntimeError('offline startup failed')
-assert httpx.get('http://127.0.0.1:8000/').status_code==200
+digest=hashlib.sha256()
+for page in ('/', '/athlete/', '/assessment/'):
+    res=httpx.get('http://127.0.0.1:8000'+page)
+    assert res.status_code==200 and res.headers['cross-origin-opener-policy']=='same-origin'
+    digest.update(res.content)
+    scripts=re.findall(r'<script[^>]*src="([^"]+)"',res.text)
+    assert scripts
+    for path in scripts:
+        url=res.url.join(path)
+        assert url.host=='127.0.0.1'
+        asset=httpx.get(url)
+        assert asset.status_code==200
+        digest.update(asset.content)
+print(digest.hexdigest())
 paths=httpx.get('http://127.0.0.1:8000/openapi.json').json()['paths']
 assert '/infer/video' in paths
 assert any('preview' in p and 'goals' in p for p in paths)==(sys.argv[1]=='1')
+if sys.argv[1]=='1':
+    uid='00000000-0000-0000-0000-000000000000'
+    assert httpx.get(f'http://127.0.0.1:8000/api/proven/v1/athletes/{uid}/goals/{uid}/preview?context=SPR/start').status_code==401
 PY
+)
   docker stop "$id" >/dev/null
   trap - EXIT
 }
+smoke "$base" 0
+prior=$digest
 smoke "$candidate" 1
 smoke "$base" 0
+test "$prior" = "$digest"
 echo "Isolated candidate and rollback smoke passed"

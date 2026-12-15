@@ -1,4 +1,40 @@
-# PR 1 follow-up · 2026-12-15
+# PR 1 verification · 2026-12-15
+
+## Current acceptance record
+
+Production remains blocked. No production deployment, gate approvals, athlete writes or original media changes. The earlier baseline below records previous tests and is superseded by these results.
+
+- G01. Host prerequisites passed. The direct endpoint has no IPv6 route here. Installed Supabase Root 2021 CA and verified TLS hostnames on both regional IPv4 session pooler endpoints. Confirmed digest-pinned PostgreSQL 17.11 client. Private directories mode 0700, certificate 0600. Rehearsed AES256 GPG encryption, decryption and transactional restoration of a synthetic custom archive in network-isolated PostgreSQL. The host password and production archive remain outstanding. No production restore claim.
+- G02. Read-only history_audit.sql checks 13 sources. Nonempty sources showed no orphan IDs or missing timestamps. Measurement-to-attempt and attempt-to-session checks found no mismatches. Unassigned videos, analyses and pose records require reconciliation. Preserve them unassigned until consent and identity are independently confirmed. Synthetic reversal of an athlete link was rejected. No live migration.
+- G03 and G08. FastAPI staging identity is bound to a nonproduction project, restricted username and verify-full connection, direct or session mode. Both device helpers rejected the production project reference. The staging marker stays disabled by default. No attached Android device or Supabase branch was available. Live sign-in and capture remain untested.
+- G04. Added paired independent-athlete repeat-test bias and typical error (sample SD of paired changes divided by square root of two). Repeated athletes, missing uncertainty and incompatible trials are rejected. Synthetic checks only. Requires real reference calibration, replicate trials and human review.
+- G05. Local worksheet exported 180 pending records. Validator checked a valid synthetic proposal and rejected invalid intervals, capability IDs, approvals and changed source hashes. Synthetic database review tested approval, rejection, incomplete records and replay denial. No real mapping approved.
+- G06 and G07. Tested draft ranking and conflict handling across all 27 contexts and 1,080 weights. Enforced spacing evidence regardless of card label and retained nondeliverable drafts. Existing mixed and 12-person circuit tests passed. Expert validation, persistent review and actual workload acceptance remain outstanding.
+- G08. Real eight-frame exercise sample yielded 10 usable projected knee angles across 16 side/frame combinations. Six remained missing. The law of cosines agreed with the vector calculation within 0.000001 degree on the same model points. This checks arithmetic only. Sports2D lacked required body markers. No physical scale, clinical inference or ground truth claimed. Temporary media stayed in memory and was removed.
+- G09. Final candidate passed 51 backend tests. Offline baseline, candidate and rollback images served home, athlete and assessment pages plus referenced JS, isolation headers and video route. Candidate refused anonymous preview. Restored HTML and JS hashes matched baseline. No live traffic switch or production-data staging acceptance.
+- G10. All live gate decisions reserved for independent review.
+
+### Private backup handoff
+
+On AIQ-The_Lab run `sudo bash /root/sprintlab/scripts/intelligence/backup.sh` in a trusted terminal. Supply the exact session pooler hostname from the project's Connect panel, the existing database password and an independent, password-manager-generated backup passphrase. The script requires a us-west-1 Supabase session endpoint on 5432, pins the CA, verifies the hostname and checks read-only mode. It keeps the escaped password in a root-only tmpfs file until exit. No permanent pgpass or asymmetric recipient file is required. GPG prompts again to check decryption. Keep the passphrase separately in the recovery vault. Never put credentials or backup logs in Git or chat.
+
+Successful archive listing is not a full restore. Before migration, replay on an isolated audited PostgreSQL 17 template with matching Supabase roles and extensions including supabase_vault. Use the recovery terminal with GPG pinentry, set PROVEN_RESTORE_IMAGE to the audited local digest and run `bash scripts/intelligence/restore.sh /path/to/encrypted-run`. Reconcile consistent source manifests, globals, vault recovery and Storage bytes separately. Preserve originals and unresolved evidence.
+
+### Coach review
+
+The ignored local file .proven-private/coach-review.csv is created by scripts/intelligence/coach_queue.py export. Keep original columns unchanged. Review the relevant source interval and add task context, candidate capabilities, start and end seconds and rationale. Choose pending, revise, exclude or submit. Run `python3 scripts/intelligence/coach_queue.py check .proven-private/coach-review.csv`. Submission only validates a proposal. It grants no approval and never permits prescribing.
+
+1. Group Track Warm-Up needs a single activity and segment.
+2. Long Training Sequence — Review needs a target participant and segment.
+3. Track / Field Footage — Review needs an active interval or exclusion. The samples showed no drill.
+
+### Physical-device acceptance
+
+Use an isolated, seeded staging tenant and synthetic coach, athlete, guardian and revoked accounts. No production sessions. Configure PROVEN_STAGING_REF and PROVEN_PUBLIC_KEY (staging publishable key only). Store a restricted preview_reader DSN with sslmode=verify-full in /etc/proven-backup/staging-dsn, root mode 0600. Use the matching direct host or qualified pooler username and port 5432. Keep worker credentials absent. Build the offline candidate first via stage.sh. Run device_stage.sh on the host and device.sh in another terminal with the same exported project reference. Both use bash. The helper validates the staged project and client before opening temporary ADB reverse forwarding to loopback port 8317.
+
+On an authorized test phone with a fresh browser profile, accept USB debugging, sign in with the test account, grant camera permission, record and replay a consented trial, verify timestamps and units, and sign out. Verify denied views with unassigned and revoked roles. Close forwarding and stop the disposable container. Record only aggregate outcomes. Full device and live identity acceptance are pending.
+
+## Earlier baseline at 11f0451
 
 Release remains blocked. This record supersedes the earlier coverage counts. Neither the production services nor athlete data were changed. Only scoped validation evidence is intended for the live private validation_runs table. No gate approvals.
 
@@ -13,15 +49,3 @@ Release remains blocked. This record supersedes the earlier coverage counts. Nei
 - G07. Added shared resource limits. Three synthetic athletes with different work/rest, lanes and circuit jobs fit three rotations with two coaches, one gate and one band. One-coach time overrun and deferred readiness rejected. Prior 12-athlete capacity case also passed. Preview only, no concurrent reservation or physical floor validation.
 - G08–09. Candidate backend 46 tests passed. Candidate and previous production image started offline with read-only pose weights. Homepage, health, inference route and feature rollback checks passed. Eight frames from an actual library clip returned nonzero pose and valid transport dimensions via /infer/video. Sports2D skipped angle output because required markers were missing. No accuracy claim. No connected Android device was listed. No frontend changes in this follow-up. Production-equivalent staging, authenticated real-device recording and traffic rollback still pending.
 - G10. Owner sign-off and all ten live acceptance gates remain outstanding.
-
-## Secure host configuration
-
-Provision outside Git through the host secret manager. Never send passwords, private keys or athlete footage in chat. Restrict /etc/proven-backup to root mode 0700. Its three regular files must be owned by root with mode 0600.
-
-1. pgpass contains one libpq record for db.utocnrcyjyxugsszsyal.supabase.co port 5432, database postgres, user postgres and the existing database password. Format is `db.utocnrcyjyxugsszsyal.supabase.co:5432:postgres:postgres:<escaped-password>`. Escape backslash and colon per libpq. No service API key. Prefer a scoped backup login after independently verifying complete RLS and schema coverage and adjusting the script user. No credential rotation was performed.
-2. root.crt contains the project database CA from Supabase. Require verify-full and direct DNS/IPv6 connectivity from the dump container. For IPv4-only hosts use the exact session pooler host and project-qualified user from the Connect panel with its trusted CA, updating the script and pgpass together. Never use transaction pooling.
-3. recipient contains the verified 40-hex fingerprint of an encryption-capable backup public key imported into the root GPG keyring. Keep the decryption key on the protected recovery host. Use encrypted, access-controlled storage for /var/backups/proven. Protect restore logs as private.
-4. Run bash scripts/intelligence/backup.sh. On the recovery host set PROVEN_RESTORE_IMAGE to an audited local PostgreSQL 17 image pinned by digest with matching roles and extension dependencies including supabase_vault. Run bash scripts/intelligence/restore.sh with the encrypted run directory. Fail on any restore error. Verify separate globals, vault recovery, consistent row and object manifests and private Storage bytes before migration. A database dump alone does not back up object contents.
-5. For authenticated staging provision an isolated Supabase Auth tenant, its public key, a TLS restricted read DSN, disposable coach, guardian and athlete identities, verified and revoked assignments, and a paired phone with camera permission. The current preview pins production Auth. Keep disabled and bind a separately reviewed staging issuer before connecting those fixtures. Do not reuse production sessions. Run the device flows over a trusted private HTTPS origin. Keep the existing tunnel unchanged.
-
-Reproduce offline tests using the commands in PROVEN-implementation.md. For media_smoke.py mount a consented exercise clip read-only at /media/input.mp4, the script in /app/backend and the existing model cache read-only in the offline candidate. No worker environment.

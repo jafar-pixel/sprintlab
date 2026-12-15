@@ -7,3 +7,5 @@ frontend/dist
 **/.mcp.json
 **/*.dump
 .aws
+
+.proven-private

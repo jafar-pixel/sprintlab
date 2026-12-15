@@ -3,7 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 revision=005388c7705f78ef0bc6b875e193c3b3461af31e
 db=$(docker run --rm -d --network none --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=proven_rehearsal postgres:17-alpine)
-trap 'docker stop "$db" >/dev/null' EXIT
+export GNUPGHOME
+GNUPGHOME=$(mktemp -d /dev/shm/proven-test.XXXXXXXX)
+trap 'docker stop "$db" >/dev/null; gpgconf --kill gpg-agent; python3 -c "import os,shutil; shutil.rmtree(os.environ[\"GNUPGHOME\"])"' EXIT
 for i in {1..60}; do
   docker exec "$db" pg_isready -h 127.0.0.1 -U postgres >/dev/null && break
   sleep 1
@@ -69,7 +71,13 @@ begin
 end $$;
 SQL
 docker exec "$db" createdb -U postgres restored
-docker exec "$db" pg_dump -U postgres -Fc proven_rehearsal | docker exec -i "$db" pg_restore -U postgres -e -d restored
+openssl rand -hex 32 > "$GNUPGHOME/test-key"
+gpg_args=(--batch --pinentry-mode loopback --no-symkey-cache --passphrase-file "$GNUPGHOME/test-key")
+docker exec "$db" pg_dump -U postgres -Fc proven_rehearsal |
+  gpg "${gpg_args[@]}" --symmetric --cipher-algo AES256 --output "$GNUPGHOME/test.gpg"
+gpg "${gpg_args[@]}" --decrypt "$GNUPGHOME/test.gpg" |
+  docker exec -i "$db" pg_restore -U postgres -e --single-transaction -d restored
+echo 'Encrypted synthetic dump replayed'
 sql restored <<'SQL'
 set search_path=proven_athlete_v2;
 do $$ begin
@@ -179,5 +187,20 @@ with psycopg.connect('postgresql://postgres@127.0.0.1/proven_rehearsal',autocomm
         raise AssertionError('incomplete card approved')
     review(db,actor,athlete,card,False,'missing evidence')
     assert db.execute('select review_status from exercise_versions where id=%s',(card,)).fetchone()[0]=='rejected'
-print('Draft import and incomplete card denial passed')
+    # Exercise the positive path with synthetic content only.
+    card=db.execute("select id from exercise_versions where exercise_key='legacy/2'").fetchone()[0]
+    db.execute('''update exercise_versions set instructions='fixture', prerequisites='fixture',
+                  parameters='{"equipment":"fixture","safety":"fixture","cues":["fixture"],
+                  "original_reference":"fixture","cues_reviewed":true,"source_verified":true}'
+                  where id=%s''',(card,))
+    db.execute("insert into exercise_capability_links values(%s,'C01','fixture','primary')",(card,))
+    review(db,actor,athlete,card,True,'synthetic approval test')
+    assert db.execute("select review_status from exercise_versions where id=%s",(card,)).fetchone()[0]=='approved'
+    try:
+        review(db,actor,athlete,card,False,'replay')
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError('previous approval edited')
+print('Draft import, incomplete denial, synthetic approval and replay denial passed')
 PY

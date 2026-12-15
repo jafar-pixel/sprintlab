@@ -1,6 +1,7 @@
 """Read-only coach preview. No API accepts a client-supplied actor or findings."""
 import logging
 import os
+import re
 from uuid import UUID
 
 import httpx
@@ -12,8 +13,27 @@ router = APIRouter(prefix='/api/proven/v1')
 logger = logging.getLogger(__name__)
 
 
+def auth_project():
+    production = 'utocnrcyjyxugsszsyal'
+    ref = os.getenv('PROVEN_STAGING_REF')
+    if ref is None:
+        return production
+    if ref == production or not re.fullmatch('[a-z0-9]{20}', ref):
+        raise HTTPException(503)
+    from psycopg.conninfo import conninfo_to_dict
+    conn = conninfo_to_dict(os.environ['PROVEN_READ_DSN'])
+    host = conn.get('host', '')
+    direct = host == f'db.{ref}.supabase.co' and conn.get('user') == 'preview_reader'
+    pooled = (re.fullmatch(r'aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com', host)
+              and conn.get('user') == f'preview_reader.{ref}' and conn.get('port') == '5432')
+    if (not (direct or pooled) or conn.get('sslmode') != 'verify-full'
+            or 'hostaddr' in conn or 'service' in conn):
+        raise HTTPException(503)
+    return ref
+
+
 def verify(token):
-    response = httpx.get('https://utocnrcyjyxugsszsyal.supabase.co/auth/v1/user',
+    response = httpx.get(f'https://{auth_project()}.supabase.co/auth/v1/user',
                          headers={'Authorization': token, 'apikey': os.environ['PROVEN_PUBLIC_KEY']},
                          timeout=5)
     if response.status_code in (401, 403):
@@ -80,3 +100,10 @@ def get_preview(athlete: UUID, goal: UUID, context: str, response: Response,
     except Exception:
         logger.warning('PROVEN preview unavailable')
         raise HTTPException(503) from None
+
+
+@router.get('/staging-project', include_in_schema=False)
+def staging_project():
+    if not os.getenv('PROVEN_STAGING_REF'):
+        raise HTTPException(404)
+    return auth_project()

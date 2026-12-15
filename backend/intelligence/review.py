@@ -9,7 +9,7 @@ def number(x):
     return type(x) in (float, int) and math.isfinite(x)
 
 
-def reliability(trials, calibration):
+def calibration_errors(trials, calibration):
     """Evaluate reference drift and repeated observations against supplied limits."""
     if not trials or not calibration.get('reference') or not calibration.get('reviewer'):
         raise ValueError('missing reference or reviewer')
@@ -27,6 +27,11 @@ def reliability(trials, calibration):
                 or not calibration['checked_at'] <= t['time'] < calibration['expires_at']
                 or not t.get('session') or t['session'] != trials[0]['session']):
             raise ValueError('calibration or session mismatch')
+    return errors
+
+
+def reliability(trials, calibration):
+    errors = calibration_errors(trials, calibration)
     report = compare(trials)
     report.update(reference_bias=mean(errors), reference_sd=stdev(errors),
                   count=len(trials), calibration_id=calibration['calibration_id'],
@@ -36,7 +41,9 @@ def reliability(trials, calibration):
 
 def configure(decision, card, review, proposed):
     """Intersect versioned card limits with athlete-specific bounds. Return a draft only."""
-    if (decision.get('version') != VERSION or decision.get('action') != 'develop'
+    if (not card.get('kind') or not isinstance(card.get('limits'), dict)
+            or not isinstance(review.get('limits'), dict) or not isinstance(proposed, dict)
+            or decision.get('version') != VERSION or decision.get('action') != 'develop'
             or decision.get('status') != 'draft' or not review.get('coach')
             or not card.get('id') or not card.get('version') or not review.get('evidence')
             or not decision.get('athlete') or not decision.get('context') or not decision.get('goal')
@@ -55,7 +62,7 @@ def configure(decision, card, review, proposed):
             or proposed.keys() != review['limits'].keys() or 'rest_s' not in proposed
             or not {'reps', 'duration_s'} & proposed.keys()):
         raise ValueError('incomplete configuration')
-    if card.get('kind') == 'wickets':
+    if card['kind'] == 'wickets' or 'spacing_m' in proposed:
         if (not {'spacing_m', 'speed_m_s'} <= proposed.keys()
                 or review.get('execution_verified') is not True
                 or not number(review.get('natural_spacing_m'))
@@ -73,3 +80,26 @@ def configure(decision, card, review, proposed):
                 athlete=decision['athlete'], goal=decision['goal'], context=decision['context'],
                 card=card['id'], card_version=card['version'], evidence=review['evidence'],
                 coach=review['coach'])
+
+
+def paired_reliability(pairs, calibrations):
+    """Describe paired repeat tests across independent athletes without inferring transfer."""
+    from math import sqrt
+    if len(pairs) < 2:
+        raise ValueError('at least two paired observations required')
+    seen, changes = set(), []
+    first = pairs[0][0]
+    for baseline, retest in pairs:
+        if (baseline['athlete'] in seen or baseline['session'] == retest['session']
+                or any(first[k] != baseline[k] for k in
+                       ('protocol', 'version', 'metric', 'unit', 'device', 'conditions', 'direction'))):
+            raise ValueError('dependent or incompatible observations')
+        seen.add(baseline['athlete'])
+        for trial in (baseline, retest):
+            calibration = calibrations.get(trial.get('calibration_id'))
+            if not calibration or trial.get('uncertainty') is None:
+                raise ValueError('missing calibration or uncertainty')
+            calibration_errors([trial], calibration)
+        changes.append(compare([baseline, retest])['delta'])
+    return dict(pairs=len(changes), bias=mean(changes), typical_error=stdev(changes)/sqrt(2),
+                unit=first['unit'], review_required=True, meaningful_change=None)

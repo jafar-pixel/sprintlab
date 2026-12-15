@@ -1,27 +1,52 @@
 #!/bin/bash
-# Stream a read-only custom archive directly to GPG. No plaintext dump on disk.
+# Run from an interactive root terminal. Only the encrypted archive persists.
 set -euo pipefail
+set +x
 umask 077
 root=/etc/proven-backup
-host=db.utocnrcyjyxugsszsyal.supabase.co
-for file in pgpass root.crt recipient; do
-  test -f "$root/$file" && test ! -L "$root/$file" && [[ $(stat -c '%u:%a' "$root/$file") == 0:600 ]] ||
-    { echo "Missing root-owned mode 0600 $root/$file" >&2; exit 1; }
-done
-recipient=$(cat "$root/recipient")
-[[ $recipient =~ ^[A-Fa-f0-9]{40}$ ]] || exit 1
-gpg --batch --list-keys "$recipient" >/dev/null
 target=/var/backups/proven
-install -d -m 700 "$target"
-work=$(mktemp -d "$target/run-XXXXXXXX")
-client=(docker run --rm --user 0:0 --read-only --cap-drop ALL --security-opt no-new-privileges
-  -v "$root/pgpass:/run/pgpass:ro" -v "$root/root.crt:/run/root.crt:ro"
-  -e PGHOST="$host" -e PGPORT=5432 -e PGUSER=postgres -e PGDATABASE=postgres
+image=postgres@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73
+for dir in "$root" "$root/gnupg" "$target"; do
+  [[ ! -L $dir && -d $dir && $(stat -c '%u:%a' "$dir") == 0:700 ]] || exit 1
+done
+[[ -f $root/root.crt && ! -L $root/root.crt && $(stat -c '%u:%a' "$root/root.crt") == 0:600 ]]
+openssl x509 -in "$root/root.crt" -checkend 86400 -noout
+[[ $(openssl x509 -in "$root/root.crt" -fingerprint -sha256 -noout | cut -d= -f2 | tr -d :) == 807025AD50D4ED219D2C9C7D299C004F824EB00CF7F65AFEF607D07B72E6CAFA ]]
+docker image inspect "$image" >/dev/null
+[[ $(stat -f -c %T /dev/shm) == tmpfs ]]
+if [[ ${1:-} == --preflight ]]; then
+  echo 'Host prerequisites passed. No login attempted.'
+  exit
+fi
+[[ -t 0 ]] || { echo 'Use a private interactive terminal.' >&2; exit 1; }
+read -r -p 'Session pooler hostname only (Supabase Connect, port 5432): ' host
+[[ $host =~ ^aws-[0-9]+-us-west-1\.pooler\.supabase\.com$ ]] || { echo 'Unexpected pooler hostname' >&2; exit 1; }
+timeout 12 openssl s_client -starttls postgres -connect "$host:5432" -servername "$host" \
+  -verify_hostname "$host" -verify_return_error -CAfile "$root/root.crt" </dev/null >/dev/null
+export GNUPGHOME="$root/gnupg"
+export GPG_TTY
+GPG_TTY=$(tty)
+secret=$(mktemp /dev/shm/proven-pgpass.XXXXXXXX)
+trap 'unlink "$secret"' EXIT
+user=postgres.utocnrcyjyxugsszsyal
+read -rs -p 'Database password (hidden): ' password
+echo
+[[ -n $password && $password != *$'\r'* ]]
+password=${password//\\/\\\\}
+printf '%s:5432:postgres:%s:%s\n' "$host" "$user" "${password//:/\\:}" > "$secret"
+unset password
+client=(docker run --pull never --rm --user 0:0 --read-only --cap-drop ALL --security-opt no-new-privileges
+  -v "$secret:/run/pgpass:ro" -v "$root/root.crt:/run/root.crt:ro"
+  -e PGHOST="$host" -e PGPORT=5432 -e PGUSER="$user" -e PGDATABASE=postgres
   -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/run/root.crt -e PGPASSFILE=/run/pgpass
-  -e PGCONNECT_TIMEOUT=10 -e PGOPTIONS=-cdefault_transaction_read_only=on postgres:17-alpine)
+  -e PGCONNECT_TIMEOUT=10 -e PGOPTIONS=-cdefault_transaction_read_only=on "$image")
 test "$("${client[@]}" psql -XAtw -v ON_ERROR_STOP=1 -c "select current_setting('transaction_read_only')='on' and (select count(*) from proven_intelligence.framework_rules)=160")" = t
-"${client[@]}" pg_dump --no-password --format=custom --lock-wait-timeout=5s |
-  gpg --batch --trust-model always --encrypt --recipient "$recipient" --output "$work/archive.partial"
+work=$(mktemp -d "$target/run-XXXXXXXX")
+echo 'Use a unique backup passphrase saved in your password manager. GPG may ask again to verify.'
+"${client[@]}" pg_dump --no-password --format=custom --lock-wait-timeout=5s 2>"$work/dump-private.log" |
+  gpg --no-symkey-cache --symmetric --cipher-algo AES256 --output "$work/archive.partial"
+gpg --no-symkey-cache --decrypt "$work/archive.partial" |
+  docker run --rm -i --network none "$image" pg_restore --list >/dev/null
 mv "$work/archive.partial" "$work/archive.dump.gpg"
 (cd "$work" && sha256sum archive.dump.gpg > SHA256SUMS)
-echo "Encrypted database archive in $work. Restore and Storage verification outstanding."
+echo "Verified encrypted archive directory in $work. Full restore and Storage checks pending."

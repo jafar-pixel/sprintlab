@@ -23,3 +23,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert last['type'] == 'result' and len(last['frames']) == last['total_frames'] == 8
     assert all(len(frame) == 6 * last['n_kpts'] for frame in last['frames'])
     print('Real clip, eight-frame transport passed. Nonzero pose present:', any(map(any,last['frames'])))
+    from intelligence.pose import knee_angle
+    # Existing tracker threshold is for detection, not a validated measurement threshold.
+    from proven_track import MIN_SCORE
+    from math import acos, degrees, dist, isclose
+    observed = 0
+    for frame in last['frames']:
+        for side, idx in [('left', 11), ('right', 12)]:
+            angle = knee_angle(frame, side, last['frame_width'], last['frame_height'], MIN_SCORE)
+            if angle is None:
+                continue
+            # Cross-check with the law of cosines on the same observed image coordinates.
+            h, k, a = [frame[j*3:j*3+2] for j in (idx, idx+2, idx+4)]
+            u, v, w = dist(h, k), dist(k, a), dist(h, a)
+            cosine = (u*u + v*v - w*w) / (2*u*v)
+            assert isclose(angle, degrees(acos(max(-1, min(1, cosine)))), abs_tol=1e-6)
+            observed += 1
+    print('Projected knee geometry checks:', observed, 'unavailable:', 16-observed)
+    assert observed > 0, 'no usable observations'
