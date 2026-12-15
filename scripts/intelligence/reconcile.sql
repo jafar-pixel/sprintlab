@@ -18,7 +18,29 @@ union all select 'proven_results/'||r.id,r.athlete_id::text,r.measured_at,to_jso
 from public.proven_results r
 union all select 'videos/'||v.id,v.athlete_id::text,v.created_at,to_jsonb(v)
 from public.videos v where v.athlete_id is not null;
+-- Retain private raw records with their native timestamps and relationships.
+-- created_at represents ingestion, never infer the instant of performance.
+do $$ declare src text; stamp text; begin
+  foreach src in array array['proven_assessment_sessions','proven_assessment_attempts',
+    'proven_sensor_sessions','proven_jump_tests','proven_sprint_tests','proven_training_reps',
+    'proven_video_analyses','proven_video_findings','pose_metrics','movement_metrics']
+  loop
+    stamp := case when src='proven_training_reps' then 'recorded_at' else 'created_at' end;
+    execute format('insert into incoming select %L||r.id,r.athlete_id::text,r.%I,to_jsonb(r)
+                    from public.%I r where r.athlete_id is not null',src||'/',stamp,src);
+  end loop;
+end $$;
 alter table incoming add primary key(locator);
+do $$ begin
+ if exists(select from public.proven_measurements m left join public.proven_assessment_attempts t
+           on t.id=m.attempt_id where m.attempt_id is not null and
+           (t.id is null or m.athlete_id is distinct from t.athlete_id
+            or m.session_id is distinct from t.session_id))
+ or exists(select from public.proven_assessment_attempts t left join public.proven_assessment_sessions s
+           on s.id=t.session_id where t.athlete_id is not null and
+           (s.id is null or s.athlete_id is distinct from t.athlete_id))
+ then raise exception 'unreconciled attempt or session'; end if;
+end $$;
 insert into evidence_sources(athlete_id,kind,observed_at,source_locator,metadata)
 select a.id,'legacy',i.observed_at,i.locator,i.payload from incoming i
 join athletes a using(legacy_id)

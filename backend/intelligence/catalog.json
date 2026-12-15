@@ -1,4 +1,1266 @@
 {
+  "exercise_review": {
+    "1-Foot Layup Takeoff Jump": {
+      "description_md5": "ff78dbf0ec27add56c4d9e3bf578b8bf",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "2-Step Deceleration": {
+      "description_md5": "24295ea17ac48bcc6acbefaaa95ea323",
+      "context": "agility_drill",
+      "primary": "C14",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "3-Cone / L-Drill": {
+      "description_md5": "67e1aec3fee11b15dfef3c27581024b0",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "3-Cone Drill": {
+      "description_md5": "7c3ebe3c3708edb11f674f09135bf26d",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "3-Point / Stance Start": {
+      "description_md5": "5e8960948241431bf2e5c5b97185512f",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "3-Point Stance 10-Yard Split": {
+      "description_md5": "36e6cd1d6ca2d301c677eaf1b6e92583",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "3-Point Start": {
+      "description_md5": "ed8ed4bbc65fec3a0b8b68ea656df099",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "45-Degree Plant & Cut": {
+      "description_md5": "d49f1c29400f293adc1015c9afdd63e4",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C08",
+      "media_review": "No movement sample reviewed"
+    },
+    "5-10-5 Pro Agility": {
+      "description_md5": "db3f3965996a230c3402397ddd27a74a",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "90-Degree Cut": {
+      "description_md5": "8e1320f0301081912ad47b95b36c8f1a",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "A-Bound / Alternate Bound": {
+      "description_md5": "74c875463cdf7af820438a62bbcd37b8",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "A-March": {
+      "description_md5": "ac39ca839785c91ec8aeddf039436ed4",
+      "context": "mechanics_frontside",
+      "primary": "C24",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "A-Skip": {
+      "description_md5": "49bbeeea4d18c58cde24ae7b5579c12b",
+      "context": "sprint_drill",
+      "primary": "C26",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Acceleration Wickets": {
+      "description_md5": "5ccf0abc5401310fe00f571477087e5e",
+      "context": "acceleration_drill",
+      "primary": "C26",
+      "secondary": "C30",
+      "media_review": "No movement sample reviewed"
+    },
+    "Ankling / Low Dribble": {
+      "description_md5": "a4c17907dd02cf5b99ea8ada1ee610ed",
+      "context": "mechanics_frontside",
+      "primary": "C27",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Approach Jump (2-Foot)": {
+      "description_md5": "05a24d1a551bf57bf5af9e2d6da2e052",
+      "context": "plyometric",
+      "primary": "C07",
+      "secondary": "C29",
+      "media_review": "No movement sample reviewed"
+    },
+    "Approach Jump for Height": {
+      "description_md5": "bb5784b15fed3a071f30cc1cec979d04",
+      "context": "plyometric",
+      "primary": "C07",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Arm-Action Drill": {
+      "description_md5": "29cb86c1913db5c982e03503b763a0a3",
+      "context": "mechanics_frontside",
+      "primary": "C24",
+      "secondary": "C23",
+      "media_review": "No movement sample reviewed"
+    },
+    "Assisted Sprint (slight downhill 1–3°)": {
+      "description_md5": "2ab3c624f567ddbf52a0dc71b61d9052",
+      "context": "sprint_drill",
+      "primary": "C27",
+      "secondary": "C30",
+      "media_review": "No movement sample reviewed"
+    },
+    "B-Skip": {
+      "description_md5": "8eeb13de001741f72d66b31f7538464c",
+      "context": "sprint_drill",
+      "primary": "C26",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Backpedal to Drive": {
+      "description_md5": "1fa26568fe3333c1c70ba3df43461117",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Backward Sled Drag": {
+      "description_md5": "ef8535bdfa317bf442d790c6d7d68cc1",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C20",
+      "media_review": "No movement sample reviewed"
+    },
+    "Banded Hip-Flexor March": {
+      "description_md5": "f132d2074d878bc5a2923f62514292e7",
+      "context": "mechanics_frontside",
+      "primary": "C24",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Clean and Press": {
+      "description_md5": "b527fed4f1cb96114736337bf4c006b5",
+      "context": "strength",
+      "primary": "C05",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Deadlift": {
+      "description_md5": "94ab12c9067c09d2cde51527fa2614d5",
+      "context": "strength",
+      "primary": "C01",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Front Squat": {
+      "description_md5": "47e9e8f44d156bbb557a296ab0458902",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Glute Bridge": {
+      "description_md5": "5f12baff76f7c0e8fe8e41af22437674",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Good Morning": {
+      "description_md5": "930c1cc75b92a6b594e6746cb25875d2",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Lunge": {
+      "description_md5": "982a32836b83d11b6ec96e9c85e0cc0d",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C20",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Romanian Deadlift (RDL)": {
+      "description_md5": "13c9ec008c86fa14d01cf7e0087112f2",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Single Leg Deadlift": {
+      "description_md5": "5b8f47e97d657522a252d9c1b0698159",
+      "context": "strength",
+      "primary": "C22",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Standing Calf Raise": {
+      "description_md5": "820e9f6b69167525b60d3e5b25514d9c",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C13",
+      "media_review": "No movement sample reviewed"
+    },
+    "Barbell Straight Leg Deadlift": {
+      "description_md5": "53f55ff0bc0a8165d2437831a924107d",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Batter-Box Exit": {
+      "description_md5": "c14a4112c79b9abe90d813669ac18b06",
+      "context": "acceleration_drill",
+      "primary": "C25",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Bent-Knee Soleus Raise": {
+      "description_md5": "36c7fedf52dcac90b99fed65edef83be",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C13",
+      "media_review": "No movement sample reviewed"
+    },
+    "Block Footwork to Jump": {
+      "description_md5": "b3fdccbd029ea79ade2b8e86c04620f6",
+      "context": "agility_drill",
+      "primary": "C25",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Block Start + Clearance": {
+      "description_md5": "aff03944b229581d28414b346233d550",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Bounding": {
+      "description_md5": "10c17da1e7b07387d50f471e1bb6b767",
+      "context": "plyometric",
+      "primary": "C06",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Box Drill": {
+      "description_md5": "c91023fd0d0139e5aa987046368b2856",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Box Jump": {
+      "description_md5": "6feeedcb8ef7740a6c475f5676d527cb",
+      "context": "plyometric",
+      "primary": "C07",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "Box Jump (Concentric)": {
+      "description_md5": "d881bfe139fa613b87ad8e2a22233381",
+      "context": "plyometric",
+      "primary": "C02",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Broad Jump (Stick)": {
+      "description_md5": "6e45c1c19ef8f0d10993c96900316d74",
+      "context": "plyometric",
+      "primary": "C06",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "Build-Ups / Ins-and-Outs": {
+      "description_md5": "ba76b891df0a5f1da6f348a49681ec6b",
+      "context": "sprint_drill",
+      "primary": "C30",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Butt Kicks": {
+      "description_md5": "a8ce0bfbb6dad80efc212fc8c933d1f5",
+      "context": "sprint_drill",
+      "primary": "C27",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Butt-Kick Cycling": {
+      "description_md5": "489a4f98450f0a9eeb8e9e2d053ba055",
+      "context": "mechanics_backside",
+      "primary": "C27",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Calf Isometric → Pogo Contrast": {
+      "description_md5": "632ec66e59a0996f22776b750dfe2750",
+      "context": "plyometric",
+      "primary": "C13",
+      "secondary": "C12",
+      "media_review": "No movement sample reviewed"
+    },
+    "Closeout Sprint to Break-Down": {
+      "description_md5": "555950d9ee7c88b830648e5ed31e33db",
+      "context": "agility_drill",
+      "primary": "C14",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Copenhagen Plank": {
+      "description_md5": "5c2973fe0d50c9f228a12e7520c9d31f",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Crossover Run": {
+      "description_md5": "3b1e8b0a2a7bd5cc059b1ca345cc874f",
+      "context": "agility_drill",
+      "primary": "C24",
+      "secondary": "C23",
+      "media_review": "No movement sample reviewed"
+    },
+    "Curved-Run Acceleration": {
+      "description_md5": "2ee293418379d8997bde9b3d32e0ffec",
+      "context": "acceleration_drill",
+      "primary": "C08",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Cycling Drill (Paw-Back)": {
+      "description_md5": "e7834b5785eba6cae81150d85838cfe6",
+      "context": "mechanics_backside",
+      "primary": "C25",
+      "secondary": "C27",
+      "media_review": "No movement sample reviewed"
+    },
+    "Dead Bug (anti-extension)": {
+      "description_md5": "733e1e150b4891fa5f3811222daaa0de",
+      "context": "strength",
+      "primary": "C21",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Defensive First-Step": {
+      "description_md5": "8be1d611dc09a38a225fe098aed0c145",
+      "context": "agility_drill",
+      "primary": "C31",
+      "secondary": "C08",
+      "media_review": "No movement sample reviewed"
+    },
+    "Depth Jump": {
+      "description_md5": "32afa6ca7d7bf29e0e210765a1107fdc",
+      "context": "plyometric",
+      "primary": "C14",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Depth-to-Broad": {
+      "description_md5": "e2b7cbbfa9dd13e4345cc659f40067b6",
+      "context": "plyometric",
+      "primary": "C14",
+      "secondary": "C15",
+      "media_review": "No movement sample reviewed"
+    },
+    "Dribble to Switch-Up": {
+      "description_md5": "c153cecaaea1ea9323ff1576acc37700",
+      "context": "mechanics_backside",
+      "primary": "C25",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Drop-and-Stick Landing": {
+      "description_md5": "c4a360386a75f11f56d7a31e705a9ef1",
+      "context": "plyometric",
+      "primary": "C14",
+      "secondary": "C20",
+      "media_review": "No movement sample reviewed"
+    },
+    "Dumbbell Romanian Deadlift": {
+      "description_md5": "9018b7ed39c6f3ef350816d39dcab5c8",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Dumbbell Single Leg Deadlift": {
+      "description_md5": "a2df426cae97933a6e9c5ca3800d39fd",
+      "context": "strength",
+      "primary": "C22",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Extensive Tempo Runs": {
+      "description_md5": "2d2409297079a14d0184faa2d2c3e0e0",
+      "context": "conditioning",
+      "primary": "C38",
+      "secondary": "C39",
+      "media_review": "No movement sample reviewed"
+    },
+    "Falling Run into Accel": {
+      "description_md5": "9760d9c4c7305409a7c429d22ae074fa",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Falling Starts": {
+      "description_md5": "01a9ac7b89603dbbc4ffbc0d435c6036",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Farmers Walk": {
+      "description_md5": "4c1509bc71f8f5930a4e42b11c32e8d7",
+      "context": "conditioning",
+      "primary": "C21",
+      "secondary": "C22",
+      "media_review": "No movement sample reviewed"
+    },
+    "Fast-Leg Drill": {
+      "description_md5": "3820d08b981556a3a7f12bd02059a6e3",
+      "context": "mechanics_backside",
+      "primary": "C27",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "First-Step Attack": {
+      "description_md5": "e727cc50a535675cc94f9e8ecb84c8e1",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Fly 10 Record-Rank": {
+      "description_md5": "a45c2d6c376ea99331911f2138685ef3",
+      "context": "sprint_drill",
+      "primary": "C30",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Flying 10": {
+      "description_md5": "2123e19a1944b395287ed6c81ce5d3e9",
+      "context": "sprint_drill",
+      "primary": "C30",
+      "secondary": "C27",
+      "media_review": "No movement sample reviewed"
+    },
+    "Flying 20-30": {
+      "description_md5": "e6c691a89cc0f03610d824770d779f79",
+      "context": "sprint_drill",
+      "primary": "C30",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Flying-Sprint Repeats": {
+      "description_md5": "a42a7fca36fdf4223262a60aa9e607d6",
+      "context": "conditioning",
+      "primary": "C39",
+      "secondary": "C30",
+      "media_review": "No movement sample reviewed"
+    },
+    "Get-Off vs Stimulus": {
+      "description_md5": "1f92b716088ba556718ac571f0e36819",
+      "context": "acceleration_drill",
+      "primary": "C31",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Glute Bridge March": {
+      "description_md5": "0630de736b9594da60d8d18fa7578d42",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Half-Kneeling Start": {
+      "description_md5": "265a9a59f02ce0b81732fa61c674b155",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Heavy Sled Sprint (≈50% speed loss)": {
+      "description_md5": "42949387cb57fc529f25bcbc47910a4d",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C10",
+      "media_review": "No movement sample reviewed"
+    },
+    "High Knee March": {
+      "description_md5": "fad2447fc361ff0cfd07cca325e6a7ed",
+      "context": "mechanics_frontside",
+      "primary": "C24",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "High Knees": {
+      "description_md5": "1a76b981f2ba10e87f94345fa7713bf3",
+      "context": "sprint_drill",
+      "primary": "C27",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "High-Velocity Band Hamstring Curl": {
+      "description_md5": "57591120d3a197733c571f94a653a9c0",
+      "context": "strength",
+      "primary": "C27",
+      "secondary": "C02",
+      "media_review": "No movement sample reviewed"
+    },
+    "Hip Thrust / Bridge": {
+      "description_md5": "bc68b9ffc0d222bf8aa06c0f6ffd12a0",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Home-to-First Acceleration": {
+      "description_md5": "a48b2e0108a9bb6237223b92141ee076",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Hurdle Hop → 10 m Sprint": {
+      "description_md5": "3e446a08326fbfa51973a6263fd5ace7",
+      "context": "plyometric",
+      "primary": "C15",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Hurdle Rhythm Walkovers": {
+      "description_md5": "8dc0879bba1069222b05e25d1d1c38e1",
+      "context": "mechanics_frontside",
+      "primary": "C18",
+      "secondary": "C22",
+      "media_review": "No movement sample reviewed"
+    },
+    "Infield First-Step Range": {
+      "description_md5": "f7a5fcfed2723d31c722436c9c4d4706",
+      "context": "agility_drill",
+      "primary": "C32",
+      "secondary": "C31",
+      "media_review": "No movement sample reviewed"
+    },
+    "Kettlebell Goblet Squat": {
+      "description_md5": "78aed635fb5b7d74b70c1aefdc31e7a6",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Kettlebell Swing": {
+      "description_md5": "29075ca27eee0b1280a8add5a19c6e24",
+      "context": "strength",
+      "primary": "C05",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Knee-Drive Isometric Hold (wall)": {
+      "description_md5": "42ddfd1956579fb278606c9f70091209",
+      "context": "mechanics_frontside",
+      "primary": "C04",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Ladder In-Outs": {
+      "description_md5": "f6e8210dc0a3852751235e8bb2fb512d",
+      "context": "agility_drill",
+      "primary": "C26",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Landing-to-Reload (Block)": {
+      "description_md5": "260ca0bcf071807c26aea8099d7aefa6",
+      "context": "plyometric",
+      "primary": "C14",
+      "secondary": "C15",
+      "media_review": "No movement sample reviewed"
+    },
+    "Lateral Pogo (side-to-side)": {
+      "description_md5": "120ebe19c6de1f65148c0b354507ee0f",
+      "context": "plyometric",
+      "primary": "C08",
+      "secondary": "C13",
+      "media_review": "No movement sample reviewed"
+    },
+    "Lateral Shuffle": {
+      "description_md5": "8cf130a1754a958d16e92d69afeffdde",
+      "context": "agility_drill",
+      "primary": "C08",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Lead to Steal Crossover Start": {
+      "description_md5": "0c2d711193de844b19ac818740c3c8e7",
+      "context": "agility_drill",
+      "primary": "C25",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Light Sled Sprint (≤10% speed loss)": {
+      "description_md5": "c6d15bbdd7c06b2f457f773d4c9fbd85",
+      "context": "sprint_drill",
+      "primary": "C06",
+      "secondary": "C10",
+      "media_review": "No movement sample reviewed"
+    },
+    "Line / Low Hurdle Hops": {
+      "description_md5": "5d9aa30ea10e1513e153d40250b6ee32",
+      "context": "plyometric",
+      "primary": "C13",
+      "secondary": "C29",
+      "media_review": "No movement sample reviewed"
+    },
+    "LJ Full-Approach Run-Through": {
+      "description_md5": "cb54a3d598ef7ddfcdf847b76c6ee997",
+      "context": "sprint_drill",
+      "primary": "C30",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "LJ Short-Approach Takeoff": {
+      "description_md5": "bb653504de49e5eef3c113861c84ec9f",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Long-Lever Bridge Hold (hamstring)": {
+      "description_md5": "5f0fadd327f653837e83f5eefc1947fd",
+      "context": "strength",
+      "primary": "C04",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Max-Velocity Wickets": {
+      "description_md5": "d4716f1b6ce9f5cf274da76be1806e3d",
+      "context": "sprint_drill",
+      "primary": "C26",
+      "secondary": "C30",
+      "media_review": "No movement sample reviewed"
+    },
+    "Med-Ball Scoop Toss → 10 m Sprint": {
+      "description_md5": "eceac3beb28d63a454c3dd2c84633cef",
+      "context": "plyometric",
+      "primary": "C25",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Monster Walk (Lateral Band)": {
+      "description_md5": "0da9a0e2aa24ff593ba0c8ca63fbb371",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C08",
+      "media_review": "No movement sample reviewed"
+    },
+    "Nordic / Eccentric Hamstring": {
+      "description_md5": "eeae5a7982757b94471e7561aaf5f695",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Outfield Drop-Step Pursuit": {
+      "description_md5": "7050f58144c1d04b5e926d3236c2e9f7",
+      "context": "agility_drill",
+      "primary": "C32",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Overcoming Isometric Squat Push (strap/pins)": {
+      "description_md5": "4620930db8600b4ce85df431f75ec6fc",
+      "context": "strength",
+      "primary": "C04",
+      "secondary": "C01",
+      "media_review": "No movement sample reviewed"
+    },
+    "Pallof Press (Band)": {
+      "description_md5": "69b2d4a6d1ebe55982e6d316269cf02b",
+      "context": "strength",
+      "primary": "C23",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Partner-Resisted March → Release Sprint": {
+      "description_md5": "5226edb3dd42b6481d6dd6aa9ea97d26",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Penultimate-Step Drill": {
+      "description_md5": "571ed28492d12a1a839504f586998dcb",
+      "context": "plyometric",
+      "primary": "C28",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Pogo Hops": {
+      "description_md5": "5be2d17961b0b7a180272439e3bb2f65",
+      "context": "plyometric",
+      "primary": "C13",
+      "secondary": "C12",
+      "media_review": "No movement sample reviewed"
+    },
+    "Positional Start": {
+      "description_md5": "28b65ec5500e3e3eee0b12ab5d44640a",
+      "context": "acceleration_drill",
+      "primary": "C31",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Pressing Sprint to Break-Down": {
+      "description_md5": "7e0c2f1de4272d25e9d3094009d0ccec",
+      "context": "agility_drill",
+      "primary": "C14",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Pro-Agility (5-10-5)": {
+      "description_md5": "92ace7bd9732c0bd4d80772bd6f9da93",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "PROVEN | Fence Lean Drive Drill (Close-Up)": {
+      "description_md5": "02b0e82a736104af6a5296e10b2998c5",
+      "context": "acceleration_drill",
+      "primary": "C24",
+      "secondary": "C21",
+      "media_review": "Partial lower-body view, alternating knee drive"
+    },
+    "PROVEN | Greatest Stretch Bear Crawl": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "mobility_recovery",
+      "primary": "C24",
+      "secondary": "C18",
+      "media_review": "Distant ground travel, verify crawl pattern"
+    },
+    "PROVEN | Ground-to-Standing Transition": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "mobility_recovery",
+      "primary": "C25",
+      "secondary": "C28",
+      "media_review": "Rise from ground support into stance"
+    },
+    "PROVEN | Group Track Warm-Up": {
+      "description_md5": "7c81d3c609b702a03dac241328be0450",
+      "context": "mobility_recovery",
+      "primary": "",
+      "secondary": "",
+      "media_review": "Mixed group activities, segment first"
+    },
+    "PROVEN | Indoor Jump Series": {
+      "description_md5": "b0f7720184bd26b3eacc78d2f4d01e07",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C24",
+      "media_review": "Alternating knee lift and overhead reach, verify takeoff"
+    },
+    "PROVEN | Long Training Sequence — Review": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "agility_drill",
+      "primary": "",
+      "secondary": "",
+      "media_review": "Multiple participants and phases, segment first"
+    },
+    "PROVEN | Mini-Band Lateral Shuffle": {
+      "description_md5": "d5d9574216e3b8c2dd1620333af577b4",
+      "context": "agility_drill",
+      "primary": "C08",
+      "secondary": "C19",
+      "media_review": "Still only, lateral position visible, band and motion unverified"
+    },
+    "PROVEN | Mini-Band Lateral Walk": {
+      "description_md5": "b9648a4f0e8e89404bd5698905b7f15a",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C08",
+      "media_review": "Lower-leg band and lateral stepping, trunk out of frame"
+    },
+    "PROVEN | Split-Stance Start Demo": {
+      "description_md5": "ad3c056c9e6bc16257399ef2f2395018",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C28",
+      "media_review": "Staggered stance into initial steps"
+    },
+    "PROVEN | Track / Field Footage — Review": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "sprint_drill",
+      "primary": "",
+      "secondary": "",
+      "media_review": "No visible drill in samples, locate active interval"
+    },
+    "PROVEN | Track Acceleration Rep": {
+      "description_md5": "94508cc633202d45db68f1f90abcd457",
+      "context": "sprint_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "Low start into first strides"
+    },
+    "PROVEN | Track Start / Acceleration": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "Distant group starts, verify target"
+    },
+    "PROVEN | Trackside Standing Preparation A": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "mobility_recovery",
+      "primary": "C18",
+      "secondary": "C22",
+      "media_review": "Supported leg swings, verify plane"
+    },
+    "PROVEN | Trackside Standing Preparation B": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "mobility_recovery",
+      "primary": "C18",
+      "secondary": "C22",
+      "media_review": "Supported forward leg lifts"
+    },
+    "PROVEN | Trackside Standing Preparation C": {
+      "description_md5": "db2d0f12a7115d6e9e0a6e331f6e905d",
+      "context": "mobility_recovery",
+      "primary": "C18",
+      "secondary": "C22",
+      "media_review": "Supported leg swings, verify side"
+    },
+    "PROVEN | Wall Drive": {
+      "description_md5": "5193abd73b969989bc4bcb8055bf5403",
+      "context": "acceleration_drill",
+      "primary": "C24",
+      "secondary": "C21",
+      "media_review": "Supported lean and knee drive, verify range"
+    },
+    "Pursuit Angle Sprint": {
+      "description_md5": "425d702f796fe07e3c8e6b536b1e95a7",
+      "context": "sprint_drill",
+      "primary": "C28",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Push-Up / Prone Start": {
+      "description_md5": "6b865e0c9a3d3e1cfafd0a42ecceb0f2",
+      "context": "acceleration_drill",
+      "primary": "C25",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Race Starts (head-to-head)": {
+      "description_md5": "793deb7999b17994373a3f4448d12a97",
+      "context": "acceleration_drill",
+      "primary": "C31",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Reactive Shuffle to Sprint": {
+      "description_md5": "ed302d1151e99d9c7286545a8d561444",
+      "context": "agility_drill",
+      "primary": "C35",
+      "secondary": "C08",
+      "media_review": "No movement sample reviewed"
+    },
+    "Reactive Stimulus Cut": {
+      "description_md5": "c6b7cdc1715cb7fcd089b8eb8de56a83",
+      "context": "agility_drill",
+      "primary": "C35",
+      "secondary": "C15",
+      "media_review": "No movement sample reviewed"
+    },
+    "Rear-Foot-Elevated Split Squat": {
+      "description_md5": "39d55603abdce9a3598f0fd13ba40221",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Recovery Sprint": {
+      "description_md5": "17915523dc34e26676dfdb0bdd86ecc4",
+      "context": "sprint_drill",
+      "primary": "C25",
+      "secondary": "C30",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeat Explosive Starts": {
+      "description_md5": "34ffdd104cecda5b4f3c2a1913bbec16",
+      "context": "conditioning",
+      "primary": "C39",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeat-Burst Shuttle": {
+      "description_md5": "cc9ca0612b769ced062ba37c7512c123",
+      "context": "conditioning",
+      "primary": "C37",
+      "secondary": "C15",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeat-Play Sprints": {
+      "description_md5": "643490c392cd562f4784a3c1eddc6111",
+      "context": "conditioning",
+      "primary": "C39",
+      "secondary": "C37",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeat-Sprint Ability Set": {
+      "description_md5": "0480ab0336a0f97968201e4ab737c10e",
+      "context": "conditioning",
+      "primary": "C37",
+      "secondary": "C39",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeat-Sprint Set": {
+      "description_md5": "617363ec77657aa5a96fe959a6e2d346",
+      "context": "conditioning",
+      "primary": "C39",
+      "secondary": "C37",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeated Approach Jumps": {
+      "description_md5": "61c3d81d79ffaad48dffff39d0a9962c",
+      "context": "plyometric",
+      "primary": "C39",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeated CMJ (Reload)": {
+      "description_md5": "2e65b21c5f32c1eb9cb6d69456fe9d26",
+      "context": "plyometric",
+      "primary": "C39",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Repeated Hurdle Hops": {
+      "description_md5": "155f10d3c84e79d027d2c3b2446c02c3",
+      "context": "plyometric",
+      "primary": "C13",
+      "secondary": "C12",
+      "media_review": "No movement sample reviewed"
+    },
+    "Resistance Band Hip Thrusts": {
+      "description_md5": "39c8169bb9349d757a52662b63fbfaef",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Resisted March": {
+      "description_md5": "3b62dd3e37475a5ac01b0e83bcd62e1b",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Resisted Sled Sprint": {
+      "description_md5": "f793ebe47758799285446265bb10a206",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C10",
+      "media_review": "No movement sample reviewed"
+    },
+    "Resisted Sprint": {
+      "description_md5": "c31b6b7e3102f9c0a30ceedecc61f89b",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C10",
+      "media_review": "No movement sample reviewed"
+    },
+    "Rounding-Base Curved Sprint": {
+      "description_md5": "8be05bb3e379f95e44f9990a434915e2",
+      "context": "sprint_drill",
+      "primary": "C08",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Route-Stem Accel-Decel": {
+      "description_md5": "e9f51f41bbc9fa52bc8a782933bbee0e",
+      "context": "agility_drill",
+      "primary": "C30",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "RSI Drop Jump (12 in box, recorded)": {
+      "description_md5": "5a391bc022b8807a5ed85d90783836cb",
+      "context": "plyometric",
+      "primary": "C14",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Separation First-Step": {
+      "description_md5": "06a9282cd6a91853612018e78cb31b0e",
+      "context": "acceleration_drill",
+      "primary": "C15",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    },
+    "Short Hill Sprint (10–20 m)": {
+      "description_md5": "83c1df49dd40c87c0738fc0f171f33a9",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C10",
+      "media_review": "No movement sample reviewed"
+    },
+    "Short Speed-Endurance Reps": {
+      "description_md5": "410d702a353d808dcb922d06180a980f",
+      "context": "conditioning",
+      "primary": "C39",
+      "secondary": "C37",
+      "media_review": "No movement sample reviewed"
+    },
+    "Single Leg Calf Raise": {
+      "description_md5": "55e66ac45d1ad50bee9d760b8906d822",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C16",
+      "media_review": "No movement sample reviewed"
+    },
+    "Single-Leg Bound (Distance)": {
+      "description_md5": "3ec1c668fb2a89fcb0da317835e5be67",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "Single-Leg Hip Thrust": {
+      "description_md5": "174f6171b699231b32a9e761dccf4f54",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C02",
+      "media_review": "No movement sample reviewed"
+    },
+    "Single-Leg Hop": {
+      "description_md5": "b0a888d639120cb4fdc54c5ded2f319f",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C13",
+      "media_review": "No movement sample reviewed"
+    },
+    "Single-Leg Pogo": {
+      "description_md5": "0c17c18a1cad72df031d960bddd37bbf",
+      "context": "plyometric",
+      "primary": "C13",
+      "secondary": "C16",
+      "media_review": "No movement sample reviewed"
+    },
+    "Skater Bound": {
+      "description_md5": "f0145363903ae8ed73ba5f823f6f155d",
+      "context": "plyometric",
+      "primary": "C08",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "Slide to Sprint Recovery": {
+      "description_md5": "f09b71f06cd0282e33ba00731a29fead",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Slider Hamstring Curl": {
+      "description_md5": "f69bf60708269b7e3603849546bd7394",
+      "context": "strength",
+      "primary": "C03",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Smith Machine Sprint Lunge": {
+      "description_md5": "77f8ce8854fea2e923edd33bd6038b2c",
+      "context": "strength",
+      "primary": "C06",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Snap-Down": {
+      "description_md5": "4f3681bf19255f1b60397cbed5cec8d4",
+      "context": "plyometric",
+      "primary": "C14",
+      "secondary": "C20",
+      "media_review": "No movement sample reviewed"
+    },
+    "Special-Endurance Repeat-Effort": {
+      "description_md5": "4c09d6da3553d42734491382160becc3",
+      "context": "conditioning",
+      "primary": "C40",
+      "secondary": "C37",
+      "media_review": "No movement sample reviewed"
+    },
+    "Speed-Endurance 150m": {
+      "description_md5": "643ba2433af151317573f298c0cdf96b",
+      "context": "conditioning",
+      "primary": "C37",
+      "secondary": "C39",
+      "media_review": "No movement sample reviewed"
+    },
+    "Spike Approach (3/4-Step)": {
+      "description_md5": "2ebccd9a6693f1c1661056f7d65500e3",
+      "context": "plyometric",
+      "primary": "C25",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Split Squat": {
+      "description_md5": "a1bad8fa8ba6b19d620e53d7d8797caa",
+      "context": "strength",
+      "primary": "C02",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Split-Squat Isometric Hold (yielding)": {
+      "description_md5": "ac9a658ddaddc027fb34b3f6c2cec2d1",
+      "context": "strength",
+      "primary": "C04",
+      "secondary": "C20",
+      "media_review": "No movement sample reviewed"
+    },
+    "Squat Jump / CMJ": {
+      "description_md5": "1a5b085683f51feb84501aa98ed8bb98",
+      "context": "plyometric",
+      "primary": "C07",
+      "secondary": "C14",
+      "media_review": "No movement sample reviewed"
+    },
+    "Standing 3-Point Drive": {
+      "description_md5": "f84cee44e662ac26fb67b6a470def1b5",
+      "context": "acceleration_drill",
+      "primary": "C06",
+      "secondary": "C28",
+      "media_review": "No movement sample reviewed"
+    },
+    "Standing Triple Jump": {
+      "description_md5": "27dfabe5bdde8e6f25ec645df545861b",
+      "context": "plyometric",
+      "primary": "C09",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Straight-Leg Bound": {
+      "description_md5": "524e709b4bb3ebc3475a1672d61500e2",
+      "context": "mechanics_backside",
+      "primary": "C24",
+      "secondary": "C26",
+      "media_review": "No movement sample reviewed"
+    },
+    "Tibialis / Calf-Stiffness ISO": {
+      "description_md5": "6283b703326c95fc1dd870803ee81951",
+      "context": "strength",
+      "primary": "C04",
+      "secondary": "C13",
+      "media_review": "No movement sample reviewed"
+    },
+    "TJ Bounding Rhythm": {
+      "description_md5": "52400d04989e17d1203ba7d9dd0118da",
+      "context": "plyometric",
+      "primary": "C26",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "TJ Hop-Step-Jump": {
+      "description_md5": "3a4d999e12fb29dba80c866a10c340e0",
+      "context": "plyometric",
+      "primary": "C25",
+      "secondary": "C09",
+      "media_review": "No movement sample reviewed"
+    },
+    "Transition Full-Court Sprint": {
+      "description_md5": "085e6663840d45f57a0c1ba5062c4c2d",
+      "context": "sprint_drill",
+      "primary": "C30",
+      "secondary": "C36",
+      "media_review": "No movement sample reviewed"
+    },
+    "Transition Off-Net Re-Approach": {
+      "description_md5": "fe0c40eb27ea5401d08338dc00dcd66f",
+      "context": "agility_drill",
+      "primary": "C15",
+      "secondary": "C25",
+      "media_review": "No movement sample reviewed"
+    },
+    "Trap Bar Deadlift": {
+      "description_md5": "533333b8f280732c2f2c6de2b09684c6",
+      "context": "strength",
+      "primary": "C01",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Trap-Bar Jump / Jump-Pull": {
+      "description_md5": "73bc55deeca0a8e1c84e04566ca3cc18",
+      "context": "strength",
+      "primary": "C05",
+      "secondary": "C07",
+      "media_review": "No movement sample reviewed"
+    },
+    "Walking Lunge": {
+      "description_md5": "9c3b296a241d1d94bffce6d6c85830f2",
+      "context": "strength",
+      "primary": "C19",
+      "secondary": "C22",
+      "media_review": "No movement sample reviewed"
+    },
+    "Wall Drill (Front Side Knee Drive)": {
+      "description_md5": "5a30e4e8f4fb4b0dd7e9dda77ff7b1fe",
+      "context": "mechanics_frontside",
+      "primary": "C24",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Wall Drill (Knee Drive)": {
+      "description_md5": "e781a2061d85c72cfde3280c04724d56",
+      "context": "acceleration_drill",
+      "primary": "C24",
+      "secondary": "C19",
+      "media_review": "No movement sample reviewed"
+    },
+    "Wall March": {
+      "description_md5": "40b215903bdc0c416417c5116e8ee834",
+      "context": "mechanics_frontside",
+      "primary": "C24",
+      "secondary": "C21",
+      "media_review": "No movement sample reviewed"
+    },
+    "Wall Switches": {
+      "description_md5": "feefdd16ad12ca42e9b1f6f3a2d790e6",
+      "context": "mechanics_frontside",
+      "primary": "C27",
+      "secondary": "C24",
+      "media_review": "No movement sample reviewed"
+    },
+    "Weighted-Vest Sprint": {
+      "description_md5": "36d065c77bf08f870aa092438ef0ad34",
+      "context": "acceleration_drill",
+      "primary": "C10",
+      "secondary": "C06",
+      "media_review": "No movement sample reviewed"
+    }
+  },
   "revision": "005388c7705f78ef0bc6b875e193c3b3461af31e",
   "version": "1.0.0-draft",
   "capabilities": {

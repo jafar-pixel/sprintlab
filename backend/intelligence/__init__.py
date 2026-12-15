@@ -34,7 +34,7 @@ def compare(trials):
 
 def evaluate(athlete, readiness, goal, context, findings):
     """Inputs come from the authorized repository, never from request JSON."""
-    result = dict(version=VERSION, status='draft', prescription=None, priorities=[], preserve=[])
+    result = dict(athlete=athlete, goal=goal, context=context, version=VERSION, status='draft', prescription=None, priorities=[], preserve=[])
     def stop(action, rule):
         return dict(result, action=action, rule=rule, rationale=CATALOG['rules'][rule][1])
 
@@ -67,13 +67,16 @@ def evaluate(athlete, readiness, goal, context, findings):
     return stop('develop', 'DEC07')
 
 
-def schedule(plans, capacities, limit, seconds, slot, overhead):
+def schedule(plans, capacities, limit, seconds, slot, overhead, *, resources=None):
     """Preview ordered, individually reviewed work. Each slot includes rest and transfer."""
     def positive(n):
         return type(n) is int and n > 0
 
     if not all(map(positive, [limit, seconds, slot, overhead, *capacities.values()])) or not 0 < len(plans) <= limit:
         raise ValueError('invalid capacity')
+    resources = {} if resources is None else resources
+    if not all(map(positive, resources.values())):
+        raise ValueError('invalid shared resource capacity')
     pending = {}
     for athlete, jobs in plans.items():
         if not athlete or not jobs:
@@ -87,6 +90,9 @@ def schedule(plans, capacities, limit, seconds, slot, overhead):
                                                          'prerequisites_met', 'within_tolerance'))
                     or not positive(j['work']) or not positive(j['rest']) or j['work'] + j['rest'] > slot):
                 raise ValueError('unapproved or incompatible assignment')
+            for resource, demand in j.get('resources', {}).items():
+                if not positive(demand) or demand > resources.get(resource, 0):
+                    raise ValueError('insufficient equipment or supervision')
             circuit = j['phase'] == 'circuit'
         pending[athlete] = list(jobs)
     rotations = []
@@ -94,9 +100,15 @@ def schedule(plans, capacities, limit, seconds, slot, overhead):
         if overhead + (len(rotations)+1)*slot > seconds:
             raise ValueError('session time exceeded')
         used = Counter()
+        reserved = Counter()
         rotation = {}
         for athlete, jobs in pending.items():
-            if jobs and used[jobs[0]['station']] < capacities[jobs[0]['station']]:
+            if not jobs:
+                continue
+            needed = jobs[0].get('resources', {})
+            if (used[jobs[0]['station']] < capacities[jobs[0]['station']]
+                    and all(reserved[k] + n <= resources[k] for k, n in needed.items())):
+                reserved.update(needed)
                 job = jobs.pop(0)
                 used[job['station']] += 1
                 rotation[athlete] = job['prescription']

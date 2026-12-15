@@ -3,8 +3,9 @@ import json
 from pathlib import Path
 
 catalog = json.loads((Path(__file__).resolve().parents[2] / 'backend/intelligence/catalog.json').read_text())
-# Unit-bearing legacy metrics only. Timing aliases and RSI need device/unit verification.
-units = {'heightCm': 'cm', 'distanceM': 'm', 'totalS': 's', 'stopDistanceM': 'm'}
+# Unit-bearing legacy metrics only. Never substitute manual totals for gates.
+units = {'heightCm': 'cm', 'distanceM': 'm', 'totalS': 's', 'stopDistanceM': 'm',
+         'gate_total': 's', 'rsi': 'm/s', 'bestRsi': 'm/s'}
 
 
 def import_drafts(db):
@@ -13,11 +14,15 @@ def import_drafts(db):
     with db.transaction():
         db.execute('set local search_path=pg_catalog,proven_athlete_v2')
         counts = dict(exercises=0, proposed=0, protocols=0, unresolved=0)
-        for key, name, category, instructions, equipment, cues in db.execute(
-                'select id,name,category,instructions,equipment,cues from public.exercise_library'):
-            cap = catalog['proposed_links'].get(name)
+        for key, name, category, instructions, equipment, cues, digest in db.execute(
+                'select id,name,category,instructions,equipment,cues,md5(coalesce(instructions,cue)) from public.exercise_library'):
+            row = catalog['exercise_review'].get(name, {})
+            if row.get('description_md5') != digest or row.get('context') != category:
+                row = {}
+            cap = row.get('primary') or None
             params = json.dumps(dict(equipment=equipment, cues=cues, category=category,
-                                     proposed_primary=cap, needs_review=True))
+                                     proposed_primary=cap, proposed_secondary=row.get('secondary') or None,
+                                     media_review=row.get('media_review'), needs_review=True))
             db.execute("""
                 insert into exercise_versions(exercise_key,version,name,objective,prerequisites,
                                               instructions,parameters,source_locator)
@@ -29,6 +34,8 @@ def import_drafts(db):
             counts['proposed'] += int(cap is not None)
         for key, version, name, setup, metrics in db.execute(
                 'select test_key,version,name,setup,best_metric from public.proven_protocols'):
+            if key in ('start10', 'fly20') and metrics and 'gate_total' in metrics:
+                metrics = ['gate_total']
             if not setup or not metrics or len(metrics) != 1 or metrics[0] not in units:
                 counts['unresolved'] += 1
                 continue

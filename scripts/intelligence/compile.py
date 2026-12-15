@@ -1,4 +1,5 @@
 """Compile the reviewed PR revision without executing upstream code."""
+import csv
 import json
 import re
 import runpy
@@ -47,6 +48,13 @@ links = {
     'Bent-Knee Soleus Raise': 'C02', 'Dead Bug (anti-extension)': 'C21'}
 drills = runpy.run_path('supabase/drillpack/drills.py')['DRILLS']
 assert {d['name'] for d in drills} == links.keys() and set(links.values()) <= caps.keys()
-data = dict(revision=revision, version='1.0.0-draft', capabilities=caps, rules=rules,
+with Path(__file__).with_name('exercises.tsv').open() as source_file:
+    proposals = {r.pop('name'): r for r in csv.DictReader(source_file, delimiter='\t')}
+assert len(proposals) == 180
+for name, row in proposals.items():
+    assert all(not row[k] or row[k] in caps for k in ('primary', 'secondary'))
+    if name in links:
+        assert row['primary'] == links[name], name
+data = dict(exercise_review=proposals, revision=revision, version='1.0.0-draft', capabilities=caps, rules=rules,
             requirements=weights, proposed_links=links, protocols=tables['capability_evidence_protocols'])
 Path('backend/intelligence/catalog.json').write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
