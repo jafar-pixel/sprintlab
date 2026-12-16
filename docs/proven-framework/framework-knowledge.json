@@ -3417,5 +3417,274 @@
   "seq": 5,
   "name": "Combined analysis",
   "detail": "Video + sensors + timing gates (acceleration, change of direction, power)"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Expandable exercise intelligence system",
+  "seq": 1,
+  "name": "Principle",
+  "detail": "The framework determines how future exercise cards are classified, analyzed and used; the existing library does not determine the framework. All cards do not need to be uploaded before the framework is complete."
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Expandable exercise intelligence system",
+  "seq": 2,
+  "name": "New exercise or drill footage",
+  "detail": "Any future video uploaded"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Expandable exercise intelligence system",
+  "seq": 3,
+  "name": "Athletic Intelligence Matrix",
+  "detail": "Evaluated against the 40 master capabilities, 100 limiter classifications, strengths framework, performance requirements, movement contexts and development objectives"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Expandable exercise intelligence system",
+  "seq": 4,
+  "name": "Standalone Video Card Studio",
+  "detail": "Analyze actual footage, identify real POSE positions, create overlays and assign development relationships"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Expandable exercise intelligence system",
+  "seq": 5,
+  "name": "Approved PROVEN exercise card",
+  "detail": "Available for individualized athlete development"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 1,
+  "name": "Rule",
+  "detail": "An exercise is not restricted to one category; it can have relationships across all four performance domains. These are proposed development relationships, not guaranteed training outcomes."
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 2,
+  "name": "Unilateral power",
+  "detail": "Rear-foot-elevated jump example",
+  "sprinting": "Primary",
+  "jumping": "Primary",
+  "agility": "Supporting",
+  "speed_endurance": "Supporting"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 3,
+  "name": "Reactive strength",
+  "detail": "Rear-foot-elevated jump example",
+  "sprinting": "Primary",
+  "jumping": "Primary",
+  "agility": "Supporting",
+  "speed_endurance": "Supporting"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 4,
+  "name": "Foot stability",
+  "detail": "Rear-foot-elevated jump example",
+  "sprinting": "Primary",
+  "jumping": "Primary",
+  "agility": "Primary",
+  "speed_endurance": "Supporting"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 5,
+  "name": "Pelvic control",
+  "detail": "Rear-foot-elevated jump example",
+  "sprinting": "Supporting",
+  "jumping": "Primary",
+  "agility": "Primary",
+  "speed_endurance": "Supporting"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 6,
+  "name": "Force absorption",
+  "detail": "Rear-foot-elevated jump example",
+  "sprinting": "Supporting",
+  "jumping": "Primary",
+  "agility": "Primary",
+  "speed_endurance": "Supporting"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Multidimensional exercise profile",
+  "seq": 7,
+  "name": "Knee drive coordination",
+  "detail": "Rear-foot-elevated jump example",
+  "sprinting": "Primary",
+  "jumping": "Supporting",
+  "agility": "Contextual",
+  "speed_endurance": "Supporting"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 1,
+  "name": "C09 Unilateral power",
+  "detail": "Primary target · sprint, jump, agility (rear-foot-elevated jump footage)"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 2,
+  "name": "C11 Reactive strength",
+  "detail": "Primary target · sprint, jump, agility"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 3,
+  "name": "C13 Stiffness regulation",
+  "detail": "Supporting target · sprint, jump"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 4,
+  "name": "C16 Foot stability",
+  "detail": "Supporting target · all four domains"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 5,
+  "name": "C19 Pelvic stability",
+  "detail": "Supporting target · all four domains"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 6,
+  "name": "C25 Motor sequencing",
+  "detail": "Supporting target · sprint, jump, agility"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Video card capability profile",
+  "seq": 7,
+  "name": "C28 Center-of-mass control",
+  "detail": "Supporting target · jump, agility. The studio then freezes real POSE positions, highlights the supporting foot at contact, shows knee/hip/ankle relationships, extracts loading/propulsion/landing phases, and assigns measurement rules only where equipment can capture reliable data."
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 1,
+  "name": "Exercises already created",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 2,
+  "name": "Videos not uploaded yet",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 3,
+  "name": "New exercises the coach develops",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 4,
+  "name": "Variations of existing drills",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 5,
+  "name": "Individualized drills based on athlete needs",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 6,
+  "name": "Sport-specific movement combinations",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Library never complete",
+  "seq": 7,
+  "name": "New capabilities and relationships supported by future evidence",
+  "detail": "No ceiling on the number of exercises or cards. If a new exercise does not fit the existing classifications, flag it for review rather than force an inappropriate classification."
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 1,
+  "name": "Master athletic capabilities",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 2,
+  "name": "Limiter Relationship Matrix",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 3,
+  "name": "Strengths Framework",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 4,
+  "name": "What it takes to be a Sprinter",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 5,
+  "name": "What it takes to be a Jumper",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 6,
+  "name": "What it takes to Run with Speed",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 7,
+  "name": "What it takes to Move",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 8,
+  "name": "Athletic development and maturation",
+  "detail": ""
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Framework build order",
+  "seq": 9,
+  "name": "Exercise and Drill Intelligence",
+  "detail": "After the foundational frameworks: the intelligence understands exercises, including ones not in PROVEN yet."
  }
 ]
