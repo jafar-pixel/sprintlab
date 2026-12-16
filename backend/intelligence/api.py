@@ -8,6 +8,7 @@ import httpx
 from fastapi import APIRouter, Header, HTTPException, Response
 
 from . import CATALOG, evaluate
+from .development_profile import build_profile
 
 router = APIRouter(prefix='/api/proven/v1')
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ def verify(token):
     return UUID(response.json()['id'])
 
 
-def preview(actor, athlete, goal, context):
+def preview(actor, athlete, goal, context, *, full_profile=False):
     import psycopg
     with psycopg.connect(os.environ['PROVEN_READ_DSN'], connect_timeout=5) as db:
         db.execute('set transaction isolation level repeatable read, read only')
@@ -81,6 +82,8 @@ def preview(actor, athlete, goal, context):
             findings.append(dict(athlete=a, capability=c, evidence=e, reviewer=r, status=s,
                                  version=v, kind=k, context=context, conflict=review.get('conflict'),
                                  feasible=review.get('feasible')))
+        if full_profile:
+            return build_profile(athlete, state, goal, context, findings)
         return evaluate(athlete, state, goal, context, findings)
 
 
@@ -107,3 +110,21 @@ def staging_project():
     if not os.getenv('PROVEN_STAGING_REF'):
         raise HTTPException(404)
     return auth_project()
+
+
+@router.get('/athletes/{athlete}/goals/{goal}/development-profile')
+def get_development_profile(athlete: UUID, goal: UUID, context: str,
+                            response: Response, authorization: str = Header(default='')):
+    response.headers['Cache-Control'] = 'private, no-store'
+    if not authorization.startswith('Bearer ') or not authorization[7:].strip():
+        raise HTTPException(401)
+    try:
+        actor = verify(authorization)
+        if context not in CATALOG['requirements']:
+            raise HTTPException(422)
+        return preview(actor, athlete, goal, context, full_profile=True)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.warning('PROVEN development profile unavailable')
+        raise HTTPException(503) from None
