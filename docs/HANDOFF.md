@@ -11,6 +11,7 @@ After that, always work on `proven`.
 
 ## Done recently
 - Dec 15: `proven_athlete_v2` loaded (copy only, originals untouched): 164 exercise versions (29 approved = coach-approved guides), 328 capability links, 9 progression/regression links; 29 assessment protocols (one per test + metric); 8 athletes with contexts and access; Olivia's Body Check (8 uncalibrated measurements); 32 videos as evidence.
+- Dec 15: exercises tagged with Movement Capability Matrix families (MOV01) and planes (MOV04) in `parameters`; capability links added per MOV context (bilateral 45, locomotion 83, multidirectional 30, transitional 39, unilateral 25, stability 16, rotational 6, manipulative 1). Rule-based from name/category, coach review. Sprinter/Jumper/Speed contexts still one per exercise from category.
 - Training data: every set saved (athlete count, AI video count, sensor reps + heart rate, times, clip). Clips queue on the device if upload fails. Fixed sessions that silently failed to save (missing `recorded_by`).
 - Training Lab: set camera/player with controls, AI rep count, sensor pull per set, Compare pop-up (screenshot / send to coach), add exercises mid-session, coach programs run in the same player.
 - Drill cards: My tracking (sessions, sets, best, clips) and How it's measured.
