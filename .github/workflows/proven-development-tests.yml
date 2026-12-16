@@ -16,4 +16,4 @@ jobs:
           python-version: '3.11'
       - name: Run isolated intelligence tests
         working-directory: backend
-        run: python -m unittest intelligence.test_development_profile intelligence.test_development_workflow -v
+        run: python -m unittest intelligence.test_development_profile intelligence.test_development_workflow intelligence.test_orchestration -v
