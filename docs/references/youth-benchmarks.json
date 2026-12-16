@@ -1,0 +1,559 @@
+[
+ {
+  "metric_id": "cmj_height",
+  "sex": "m",
+  "age": 12,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 20.6,
+   "P40": 24.4,
+   "P50": 24.8,
+   "P60": 27.3,
+   "P80": 30.1
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "m",
+  "age": 13,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 24.4,
+   "P40": 26.3,
+   "P50": 27.4,
+   "P60": 28.4,
+   "P80": 30.2
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "m",
+  "age": 14,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 25.4,
+   "P40": 27.7,
+   "P50": 28.5,
+   "P60": 30.8,
+   "P80": 33.8
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "m",
+  "age": 15,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 29.9,
+   "P40": 32.6,
+   "P50": 34.4,
+   "P60": 36.9,
+   "P80": 41.1
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "f",
+  "age": 12,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 20.1,
+   "P40": 22.3,
+   "P50": 23.5,
+   "P60": 25.3,
+   "P80": 26.8
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "f",
+  "age": 13,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 21.4,
+   "P40": 23.6,
+   "P50": 25.3,
+   "P60": 26.5,
+   "P80": 28.5
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "f",
+  "age": 14,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 23.0,
+   "P40": 25.3,
+   "P50": 26.7,
+   "P60": 27.3,
+   "P80": 30.1
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "cmj_height",
+  "sex": "f",
+  "age": 15,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 23.0,
+   "P40": 25.0,
+   "P50": 26.4,
+   "P60": 27.7,
+   "P80": 31.6
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "CMJ hands on hips, Optojump photocells, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "m",
+  "age": 12,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.61,
+   "P40": 0.83,
+   "P50": 0.91,
+   "P60": 0.99,
+   "P80": 1.2
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "m",
+  "age": 13,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.81,
+   "P40": 1.01,
+   "P50": 1.04,
+   "P60": 1.1,
+   "P80": 1.28
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "m",
+  "age": 14,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.91,
+   "P40": 1.14,
+   "P50": 1.26,
+   "P60": 1.38,
+   "P80": 1.55
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "m",
+  "age": 15,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 1.18,
+   "P40": 1.41,
+   "P50": 1.52,
+   "P60": 1.65,
+   "P80": 2.03
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "f",
+  "age": 12,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.78,
+   "P40": 0.87,
+   "P50": 0.93,
+   "P60": 0.95,
+   "P80": 1.17
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "f",
+  "age": 13,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.85,
+   "P40": 0.97,
+   "P50": 1.04,
+   "P60": 1.15,
+   "P80": 1.37
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "f",
+  "age": 14,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.95,
+   "P40": 1.08,
+   "P50": 1.11,
+   "P60": 1.14,
+   "P80": 1.32
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "rsi_drop12",
+  "sex": "f",
+  "age": 15,
+  "url": "https://doi.org/10.1371/journal.pone.0237423",
+  "percentiles": {
+   "P20": 0.89,
+   "P40": 1.05,
+   "P50": 1.2,
+   "P60": 1.27,
+   "P80": 1.44
+  },
+  "population": "German elite young athletes, 18 sports, >=10 h/week training",
+  "protocol": "Drop jump from 40 cm box (PROVEN test uses 12 in / 30 cm: not directly comparable), index = height m / contact s, best of 3",
+  "source": "Lesinski et al. (2020) PLoS ONE 15(8):e0237423 — Maturation-, age-, and sex-specific percentiles of German elite young athletes",
+  "low_high": "low=P20, high=P80"
+ },
+ {
+  "metric_id": "accel_10m",
+  "sex": "m",
+  "age": 12,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 2.149,
+   "P10": 2.102,
+   "P25": 2.059,
+   "P50": 1.984,
+   "P75": 1.928,
+   "P90": 1.873,
+   "P97": 1.813
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2 (10 m, not 10 yd)",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_10m",
+  "sex": "m",
+  "age": 13,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 2.192,
+   "P10": 2.115,
+   "P25": 2.009,
+   "P50": 1.935,
+   "P75": 1.869,
+   "P90": 1.812,
+   "P97": 1.769
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2 (10 m, not 10 yd)",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_10m",
+  "sex": "m",
+  "age": 14,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 2.028,
+   "P10": 1.967,
+   "P25": 1.9,
+   "P50": 1.842,
+   "P75": 1.788,
+   "P90": 1.746,
+   "P97": 1.725
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2 (10 m, not 10 yd)",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_10m",
+  "sex": "m",
+  "age": 15,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 1.964,
+   "P10": 1.937,
+   "P25": 1.864,
+   "P50": 1.803,
+   "P75": 1.764,
+   "P90": 1.719,
+   "P97": 1.688
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2 (10 m, not 10 yd)",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_10m",
+  "sex": "m",
+  "age": 16,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 1.965,
+   "P10": 1.904,
+   "P25": 1.844,
+   "P50": 1.788,
+   "P75": 1.729,
+   "P90": 1.69,
+   "P97": 1.651
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2 (10 m, not 10 yd)",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_30m",
+  "sex": "m",
+  "age": 12,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 5.292,
+   "P10": 5.063,
+   "P25": 4.974,
+   "P50": 4.862,
+   "P75": 4.683,
+   "P90": 4.554,
+   "P97": 4.395
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_30m",
+  "sex": "m",
+  "age": 13,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 5.08,
+   "P10": 4.963,
+   "P25": 4.809,
+   "P50": 4.65,
+   "P75": 4.484,
+   "P90": 4.352,
+   "P97": 4.312
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_30m",
+  "sex": "m",
+  "age": 14,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 4.825,
+   "P10": 4.663,
+   "P25": 4.5,
+   "P50": 4.372,
+   "P75": 4.282,
+   "P90": 4.17,
+   "P97": 4.126
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_30m",
+  "sex": "m",
+  "age": 15,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 4.617,
+   "P10": 4.461,
+   "P25": 4.348,
+   "P50": 4.268,
+   "P75": 4.172,
+   "P90": 4.122,
+   "P97": 4.093
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "accel_30m",
+  "sex": "m",
+  "age": 16,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 4.573,
+   "P10": 4.462,
+   "P25": 4.315,
+   "P50": 4.22,
+   "P75": 4.123,
+   "P90": 4.046,
+   "P97": 3.957
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Photocells at 5/10/30 m, 95 cm high, standing start 20 cm behind first gate, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "broad_jump",
+  "sex": "m",
+  "age": 12,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 170,
+   "P10": 177,
+   "P25": 180,
+   "P50": 195,
+   "P75": 204,
+   "P90": 214,
+   "P97": 227
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Two-foot standing long jump with arm swing, tape, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "broad_jump",
+  "sex": "m",
+  "age": 13,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 180,
+   "P10": 187,
+   "P25": 196,
+   "P50": 203,
+   "P75": 218,
+   "P90": 232,
+   "P97": 246
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Two-foot standing long jump with arm swing, tape, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "broad_jump",
+  "sex": "m",
+  "age": 14,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 195,
+   "P10": 201,
+   "P25": 210,
+   "P50": 223,
+   "P75": 234,
+   "P90": 248,
+   "P97": 268
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Two-foot standing long jump with arm swing, tape, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "broad_jump",
+  "sex": "m",
+  "age": 15,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 201,
+   "P10": 212,
+   "P25": 222,
+   "P50": 232,
+   "P75": 240,
+   "P90": 246,
+   "P97": 252
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Two-foot standing long jump with arm swing, tape, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ },
+ {
+  "metric_id": "broad_jump",
+  "sex": "m",
+  "age": 16,
+  "url": "https://doi.org/10.3389/fphys.2024.1502694",
+  "percentiles": {
+   "P3": 201,
+   "P10": 212,
+   "P25": 228,
+   "P50": 235,
+   "P75": 244,
+   "P90": 255,
+   "P97": 260
+  },
+  "population": "Male academy soccer players (Rakow Czestochowa), 12-16 y, 4-8 y training, ~100 per age",
+  "protocol": "Two-foot standing long jump with arm swing, tape, best of 2",
+  "source": "Nowak et al. (2025) Front. Physiol. 15:1502694 — Normative and limit values of speed, endurance and power tests of young football players",
+  "low_high": "low=P25, high=P75"
+ }
+]

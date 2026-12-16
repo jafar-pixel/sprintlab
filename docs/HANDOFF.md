@@ -27,7 +27,8 @@ After that, always work on `proven`.
 - AI video rep count not yet confirmed on real footage.
 - Reaction time (voice "Go" → first movement) not measured yet.
 - Compare "Send to coach" screenshots: saved to storage + journey event, but the coach can't open the image yet (storage read needs a videos row or a policy). Needs a fix.
-- Reliability: collect repeat trials per protocol on test days; until then no change claims (ASM11/VAL03). Benchmarks: only college bands exist (40 yd, 60 yd, home-to-first, 100 m, 400 m); age-matched benchmarks per protocol need sources Jafar approves (DEV10). Legacy `proven_tier_cutoffs` is not used by the new framework.
+- Reliability references loaded (published, cited): 10 yd, 40 yd, CMJ, broad jump, drop-jump RSI and contact, repeated-hop RSI, 5-10-5, stopping distance. Reassess uses them until own retests exist. No reference yet for flying sprint / top speed.
+- Youth benchmarks researched (`docs/references/youth-benchmarks.json`: CMJ and drop-jump index by age/sex from Lesinski 2020 elite young athletes; 10 m, 30 m, broad jump for boys 12–16 from Nowak 2025). Not loaded: `proven_benchmarks` only accepts college divisions; needs a reference-norms table (schema change, Jafar's approval). Legacy `proven_tier_cutoffs` is not used by the new framework.
 - App still reads the legacy public tables; cutover to `proven_athlete_v2` and the background engine (Codex PR #1, `dev/proven-intelligence`) is pending.
 - Production backup (`scripts/intelligence/backup.sh`) not yet completed.
 - Wondershare: export-folder watcher on AiQ that uploads into PROVEN (designed, not built; needs: which computer he edits on, which library).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeReliability } from '../reliability';
+import { computeReliability, mdcFor, pickMdc } from '../reliability';
 import { verdictOf } from '../../athlete/Reassess';
 import type { Trend } from '../../athlete/Reassess';
 
@@ -35,5 +35,24 @@ describe('reassessment verdict', () => {
   it('falls back to the 2% rule without an error estimate', () => {
     expect(verdictOf(t(5.0, 4.95), undefined)).toEqual({ v: 'stalling', real: false });
     expect(verdictOf(t(5.0, 4.8), undefined)).toEqual({ v: 'improving', real: false });
+  });
+});
+
+describe('research reference until own retests exist', () => {
+  const pub = { metric_id: 'broad_jump', measurement_source: 'published', typical_error: null, mdc95: 5.68, method: 'published|pct|x', note: 'ref' };
+  const abs = { metric_id: 'ten_yd', measurement_source: 'published', typical_error: 0.092, mdc95: 0.255, method: 'published|abs|x', note: 'ref' };
+  const lab = { metric_id: 'broad_jump', measurement_source: 'timing_gate', typical_error: 0.05, mdc95: 0.14, method: 'lab', note: null };
+  it('scales a percent reference by the athlete score', () => {
+    const m = pickMdc([pub]).get('broad_jump');
+    expect(m?.source).toBe('published');
+    expect(mdcFor(m, 2.0)).toBeCloseTo(0.1136, 4);
+  });
+  it('uses an absolute published reference as is', () => {
+    expect(mdcFor(pickMdc([abs]).get('ten_yd'), 1.9)).toBe(0.255);
+  });
+  it('own retests replace the reference', () => {
+    const m = pickMdc([pub, lab]).get('broad_jump');
+    expect(m).toEqual({ abs: 0.14, source: 'lab' });
+    expect(pickMdc([lab, pub]).get('broad_jump')).toEqual({ abs: 0.14, source: 'lab' });
   });
 });

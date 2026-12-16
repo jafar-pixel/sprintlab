@@ -9,7 +9,8 @@ import type { ReviewFinding } from '../proven/decisions';
 import { QUALITIES } from './Overview';
 import type { Quality } from './Overview';
 import { Panel, Tag } from './ui';
-import { loadMdc, refreshReliability } from '../proven/reliability';
+import { loadMdc, mdcFor, refreshReliability } from '../proven/reliability';
+import type { Mdc } from '../proven/reliability';
 import { BATTERY } from '../proven/battery';
 
 export type Verdict = 'one test' | 'improving' | 'stalling' | 'regressing';
@@ -44,7 +45,8 @@ export function trendOf(q: Quality, rows: Row[]): Trend | null {
 const FAULT_QUALITY: Record<string, string> = { popping_up: 'accel', long_contact: 'rsi', overstride: 'top', low_knee_drive: 'top', trunk_control: 'top', backside_recovery: 'top', left_right: 'cod', arm_swing: 'top', rhythm_break: 'accel' };
 
 export function Reassess({ athleteId, onUpdatePlan, onRetest }: { athleteId: string; onUpdatePlan?: () => void; onRetest?: (plan: string[]) => void }) {
-  const [mdc, setMdc] = useState<Record<string, number>>({});
+  const [mdcRef, setMdc] = useState<Record<string, Mdc>>({});
+  const mdcOf = (t: Trend) => mdcFor(mdcRef[t.key], t.base);
   useEffect(() => {
     // Coaches recompute measurement error from every saved attempt; everyone reads the stored values.
     const go = onUpdatePlan ? refreshReliability().catch(() => []) : Promise.resolve([]);
@@ -65,7 +67,7 @@ export function Reassess({ athleteId, onUpdatePlan, onRetest }: { athleteId: str
   const limiterQualities = new Set(finds.filter((f) => f.decision === 'confirmed').map((f) => FAULT_QUALITY[f.fault]).filter(Boolean));
   const stillHit = new Set(finds.filter((f) => f.sessionDate === latestSession).map((f) => FAULT_QUALITY[f.fault]));
   const focus = trends.find((t) => t.q.key === sel) ?? trends.find((t) => limiterQualities.has(t.q.key)) ?? trends[0];
-  const vf = verdictOf(focus, mdc[focus.key]);
+  const vf = verdictOf(focus, mdcOf(focus));
   const okFocus = (vf.real ? vf.v === 'improving' : focus.validated) && !stillHit.has(focus.q.key);
   // Retest = the same stations the athlete was assessed on.
   const stations = BATTERY.filter((b) => b.kind !== 'body' && rows.some((r) => r.exercise_key === b.id)).map((b) => b.id);
@@ -83,8 +85,8 @@ export function Reassess({ athleteId, onUpdatePlan, onRetest }: { athleteId: str
               <span className={`flex items-center gap-1.5 ${t.q.key === focus.q.key ? 'text-[#FF9A4A]' : 'text-white'}`}>{t.q.name}{limiterQualities.has(t.q.key) && <Tag tone="red">limiter</Tag>}</span>
               <span className="text-right text-[#B8C4D8]">{t.q.fmt(t.base)}</span>
               <span className="text-right text-white">{t.q.fmt(t.now)}</span>
-              {(() => { const vd = verdictOf(t, mdc[t.key]); return (
-                <span title={mdc[t.key] != null ? `Smallest real change ±${t.q.fmt(mdc[t.key]).replace(/^[^\d.-]*/, '')}` : 'No measurement error yet: 2% rule'} className={`text-right font-bold ${vd.v === 'one test' ? 'text-[#4A5A76]' : vd.v === 'improving' ? 'text-[#22C55E]' : vd.v === 'stalling' ? 'text-[#F5B83D]' : 'text-[#EF4444]'}`}>
+              {(() => { const m = mdcOf(t); const vd = verdictOf(t, m); const src = mdcRef[t.key]?.source === 'published' ? ' (research reference)' : ''; return (
+                <span title={m != null ? `Smallest real change ±${t.q.fmt(m).replace(/^[^\d.-]*/, '')}${src}` : 'No measurement error yet: 2% rule'} className={`text-right font-bold ${vd.v === 'one test' ? 'text-[#4A5A76]' : vd.v === 'improving' ? 'text-[#22C55E]' : vd.v === 'stalling' ? 'text-[#F5B83D]' : 'text-[#EF4444]'}`}>
                   {vd.v === 'one test' ? 'one test' : `${t.changePct > 0 ? '+' : ''}${t.changePct.toFixed(1)}%`}<span className="block text-[9px] font-normal opacity-80">{vd.v === 'one test' ? '' : vd.v}{vd.v !== 'one test' && !vd.real ? '*' : ''}</span>
                 </span>); })()}
             </button>

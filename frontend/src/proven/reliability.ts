@@ -4,6 +4,8 @@
 //   TE    = sqrt(mean of within-session variances)
 //   MDC95 = TE × 1.96 × √2   (smallest change that is real, 95%)
 // Saved to proven_metric_reliability; Reassess reads it to tell real change from noise.
+// Until a test has enough own retests, the published reference row (measurement_source
+// 'published', cited in `note`) supplies the smallest real change.
 import { sb } from './cloud';
 
 /** Station measurement → proven_metrics id. */
@@ -17,8 +19,39 @@ export const METRIC_ID: Record<string, string> = {
   'broad.distanceM': 'broad_jump',
   'drop12.rsi': 'rsi_drop12',
   'drop12.contactMs': 'gct_drop12',
-  'accelDecel.stopDistanceM': 'decel_stop',
+  'hops.bestRsi': 'rsi_hops',
+  'agility5105.totalS': 'pro_agility',
+  'accelDecel.stopDistanceM': 'decel_stop_distance',
 };
+
+/** Smallest real change for one measurement: an absolute value (own retests, or a published SEM)
+ *  or a percent of the score (published CV / SDD). Own retests always win over published references. */
+export interface Mdc { abs?: number; pct?: number; source: 'lab' | 'published'; note?: string }
+
+/** Absolute MDC95 for a score of `base` (percent references scale with the athlete's own score). */
+export function mdcFor(m: Mdc | undefined, base: number): number | undefined {
+  if (!m) return undefined;
+  if (m.abs != null) return m.abs;
+  if (m.pct != null && Number.isFinite(base)) return (Math.abs(base) * m.pct) / 100;
+  return undefined;
+}
+
+type RelRow = { metric_id: string; measurement_source: string | null; typical_error: number | null; mdc95: number | null; method: string | null; note: string | null };
+
+/** Pure: pick one MDC per metric — own measurements first, then the published reference. */
+export function pickMdc(rows: RelRow[]): Map<string, Mdc> {
+  const out = new Map<string, Mdc>();
+  for (const r of rows) {
+    if (r.mdc95 == null) continue;
+    const published = r.measurement_source === 'published';
+    const m: Mdc = published
+      ? (r.method ?? '').startsWith('published|abs') ? { abs: Number(r.mdc95), source: 'published', note: r.note ?? undefined } : { pct: Number(r.mdc95), source: 'published', note: r.note ?? undefined }
+      : { abs: Number(r.mdc95), source: 'lab' };
+    const cur = out.get(r.metric_id);
+    if (!cur || (cur.source === 'published' && m.source === 'lab')) out.set(r.metric_id, m);
+  }
+  return out;
+}
 
 export interface Reliability { metric_id: string; source: string; te: number; mdc95: number; n_athletes: number; n_pairs: number; unit: string | null }
 
@@ -76,11 +109,11 @@ export async function refreshReliability(): Promise<Reliability[]> {
 }
 
 /** MDC95 per station measurement key (`test.metric`), from the stored table. */
-export async function loadMdc(): Promise<Record<string, number>> {
+export async function loadMdc(): Promise<Record<string, Mdc>> {
   if (!sb) return {};
-  const { data } = await sb.from('proven_metric_reliability').select('metric_id, mdc95');
-  const byId = new Map((data ?? []).filter((r) => r.mdc95 != null).map((r) => [r.metric_id as string, Number(r.mdc95)]));
-  const out: Record<string, number> = {};
+  const { data } = await sb.from('proven_metric_reliability').select('metric_id, measurement_source, typical_error, mdc95, method, note');
+  const byId = pickMdc((data ?? []) as RelRow[]);
+  const out: Record<string, Mdc> = {};
   for (const [k, id] of Object.entries(METRIC_ID)) if (byId.has(id)) out[k] = byId.get(id)!;
   return out;
 }
