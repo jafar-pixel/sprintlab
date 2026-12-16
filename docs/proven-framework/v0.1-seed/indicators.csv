@@ -1,0 +1,101 @@
+id,domain,name,phase,kind,status
+SP01,SP,Reaction speed,start,assessment_construct,draft
+SP02,SP,Starting position,start,assessment_construct,draft
+SP03,SP,Horizontal force production,acceleration,assessment_construct,draft
+SP04,SP,Force application direction,acceleration,assessment_construct,draft
+SP05,SP,Relative strength,acceleration,assessment_construct,draft
+SP06,SP,Rate of force development,acceleration,assessment_construct,draft
+SP07,SP,Body projection,acceleration,assessment_construct,draft
+SP08,SP,Shin angle control,acceleration,assessment_construct,draft
+SP09,SP,Premature upright posture,acceleration,assessment_construct,draft
+SP10,SP,First-step mechanics,start,assessment_construct,draft
+SP11,SP,Ground contact time,max_velocity,assessment_construct,draft
+SP12,SP,Flight time,max_velocity,assessment_construct,draft
+SP13,SP,Stride frequency,max_velocity,assessment_construct,draft
+SP14,SP,Stride length,max_velocity,assessment_construct,draft
+SP15,SP,Overstriding,max_velocity,assessment_construct,draft
+SP16,SP,Braking mechanics,max_velocity,assessment_construct,draft
+SP17,SP,Vertical force production,max_velocity,assessment_construct,draft
+SP18,SP,Reactive strength,max_velocity,assessment_construct,draft
+SP19,SP,Ankle stiffness regulation,max_velocity,assessment_construct,draft
+SP20,SP,Foot stability,max_velocity,assessment_construct,draft
+SP21,SP,Knee drive,max_velocity,assessment_construct,draft
+SP22,SP,Leg recovery,max_velocity,assessment_construct,draft
+SP23,SP,Front-side mechanics,max_velocity,assessment_construct,draft
+SP24,SP,Back-side mechanics,max_velocity,assessment_construct,draft
+SP25,SP,Hip extension capacity,acceleration,assessment_construct,draft
+SP26,SP,Pelvic control,all,assessment_construct,draft
+SP27,SP,Trunk stability,all,assessment_construct,draft
+SP28,SP,Arm mechanics,all,assessment_construct,draft
+SP29,SP,Interlimb coordination,all,assessment_construct,draft
+SP30,SP,Left/right asymmetry,all,assessment_construct,draft
+JP01,JP,Vertical force capacity,propulsion,assessment_construct,draft
+JP02,JP,Horizontal force capacity,propulsion,assessment_construct,draft
+JP03,JP,Concentric strength,propulsion,assessment_construct,draft
+JP04,JP,Eccentric strength,loading,assessment_construct,draft
+JP05,JP,Explosive strength,propulsion,assessment_construct,draft
+JP06,JP,Relative power,propulsion,assessment_construct,draft
+JP07,JP,Propulsive impulse,propulsion,assessment_construct,draft
+JP08,JP,Single-leg power,propulsion,assessment_construct,draft
+JP09,JP,Reactive strength,rebound,assessment_construct,draft
+JP10,JP,Ground contact time,rebound,assessment_construct,draft
+JP11,JP,Stretch-shortening cycle efficiency,rebound,assessment_construct,draft
+JP12,JP,Elastic energy utilization,rebound,assessment_construct,draft
+JP13,JP,Ankle stiffness regulation,rebound,assessment_construct,draft
+JP14,JP,Amortization phase,rebound,assessment_construct,draft
+JP15,JP,Repeated jump ability,repeated,assessment_construct,draft
+JP16,JP,Landing force absorption,landing,assessment_construct,draft
+JP17,JP,Knee alignment,landing,assessment_construct,draft
+JP18,JP,Hip stability,landing,assessment_construct,draft
+JP19,JP,Single-leg stability,landing,assessment_construct,draft
+JP20,JP,Foot and ankle stability,landing,assessment_construct,draft
+JP21,JP,Countermovement strategy,loading,assessment_construct,draft
+JP22,JP,Extension sequencing,propulsion,assessment_construct,draft
+JP23,JP,Arm swing coordination,propulsion,assessment_construct,draft
+JP24,JP,Trunk control,all,assessment_construct,draft
+JP25,JP,Bilateral asymmetry,all,assessment_construct,draft
+AG01,AG,Deceleration capacity,braking,assessment_construct,draft
+AG02,AG,Eccentric braking strength,braking,assessment_construct,draft
+AG03,AG,Braking impulse,braking,assessment_construct,draft
+AG04,AG,Braking distance,braking,assessment_construct,draft
+AG05,AG,Braking step coordination,braking,assessment_construct,draft
+AG06,AG,Center-of-mass control,plant,assessment_construct,draft
+AG07,AG,Approach speed control,approach,assessment_construct,draft
+AG08,AG,Plant-foot positioning,plant,assessment_construct,draft
+AG09,AG,Plant-foot stability,plant,assessment_construct,draft
+AG10,AG,Directional force production,redirection,assessment_construct,draft
+AG11,AG,Reacceleration capacity,reacceleration,assessment_construct,draft
+AG12,AG,Ground contact time,plant,assessment_construct,draft
+AG13,AG,Lateral power,redirection,assessment_construct,draft
+AG14,AG,Hip rotation control,plant,assessment_construct,draft
+AG15,AG,Knee alignment,plant,assessment_construct,draft
+AG16,AG,Trunk positioning,plant,assessment_construct,draft
+AG17,AG,Directional asymmetry,all,assessment_construct,draft
+AG18,AG,Movement transition efficiency,redirection,assessment_construct,draft
+AG19,AG,Visual reaction time,perception,assessment_construct,draft
+AG20,AG,Auditory reaction time,perception,assessment_construct,draft
+AG21,AG,Anticipation,perception,assessment_construct,draft
+AG22,AG,Pattern recognition,perception,assessment_construct,draft
+AG23,AG,Decision speed,perception,assessment_construct,draft
+AG24,AG,Decision accuracy,perception,assessment_construct,draft
+AG25,AG,Perception-action coordination,perception,assessment_construct,draft
+SE01,SE,Maximum speed reserve,fresh,assessment_construct,draft
+SE02,SE,Anaerobic power,sustained,assessment_construct,draft
+SE03,SE,Anaerobic capacity,sustained,assessment_construct,draft
+SE04,SE,Aerobic capacity,recovery,assessment_construct,draft
+SE05,SE,Phosphocreatine recovery,recovery,assessment_construct,draft
+SE06,SE,Metabolic buffering capacity,fatigue,assessment_construct,draft
+SE07,SE,Muscular endurance,fatigue,assessment_construct,draft
+SE08,SE,Neuromuscular fatigue resistance,fatigue,assessment_construct,draft
+SE09,SE,Velocity maintenance,sustained,assessment_construct,draft
+SE10,SE,Stride frequency maintenance,fatigue,assessment_construct,draft
+SE11,SE,Stride length maintenance,fatigue,assessment_construct,draft
+SE12,SE,Ground contact maintenance,fatigue,assessment_construct,draft
+SE13,SE,Reactive strength maintenance,fatigue,assessment_construct,draft
+SE14,SE,Postural endurance,fatigue,assessment_construct,draft
+SE15,SE,Coordination endurance,fatigue,assessment_construct,draft
+SE16,SE,Force maintenance,fatigue,assessment_construct,draft
+SE17,SE,Repeated sprint ability,repeated,assessment_construct,draft
+SE18,SE,Between-effort recovery,recovery,assessment_construct,draft
+SE19,SE,Pacing control,sustained,assessment_construct,draft
+SE20,SE,Cognitive fatigue resistance,fatigue,assessment_construct,draft

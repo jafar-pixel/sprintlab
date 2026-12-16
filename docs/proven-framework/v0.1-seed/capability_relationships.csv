@@ -1,0 +1,17 @@
+source,target,type,context,status
+C01,C05,supports,force production,draft
+C03,C11,supports,rebound,draft
+C17,C13,context_interaction,contact,draft
+C16,C15,supports,plant,draft
+C19,C27,supports,swing,draft
+C25,C10,supports,force expression,draft
+C21,C28,supports,dynamic movement,draft
+C32,C25,supports,reactive braking,draft
+C33,C35,supports,reactive movement,draft
+C38,C39,context_interaction,repeated effort,draft
+C39,C24,supports,fatigue,draft
+C14,C15,supports,redirection,draft
+C13,C11,context_interaction,rebound,draft
+C04,C22,supports,single leg,draft
+C30,C28,context_interaction,approach,draft
+C34,C35,supports,reactive movement,draft

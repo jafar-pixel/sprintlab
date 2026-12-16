@@ -1,0 +1,41 @@
+id,name,family
+C01,Relative strength,force_power
+C02,Concentric force capacity,force_power
+C03,Eccentric force capacity,force_power
+C04,Isometric force capacity,force_power
+C05,Rate of force development,force_power
+C06,Horizontal force application,force_power
+C07,Vertical force application,force_power
+C08,Lateral force application,force_power
+C09,Unilateral power,force_power
+C10,Force-velocity capability,force_power
+C11,Reactive strength,reactive_elastic
+C12,Elastic energy utilization,reactive_elastic
+C13,Stiffness regulation,reactive_elastic
+C14,Force absorption,reactive_elastic
+C15,Rapid force redirection,reactive_elastic
+C16,Foot stability,stability_mobility
+C17,Ankle mobility,stability_mobility
+C18,Hip mobility,stability_mobility
+C19,Hip and pelvic stability,stability_mobility
+C20,Knee control,stability_mobility
+C21,Trunk stability,stability_mobility
+C22,Dynamic balance,stability_mobility
+C23,Rotational control,stability_mobility
+C24,Interlimb coordination,motor_control
+C25,Motor sequencing,motor_control
+C26,Movement rhythm,motor_control
+C27,Limb repositioning speed,motor_control
+C28,Center-of-mass control,motor_control
+C29,Bilateral coordination,motor_control
+C30,Velocity regulation,motor_control
+C31,Reaction capability,perception
+C32,Anticipation,perception
+C33,Decision speed,perception
+C34,Decision accuracy,perception
+C35,Perception-action coupling,perception
+C36,Anaerobic power,energy_endurance
+C37,Anaerobic capacity,energy_endurance
+C38,Aerobic recovery capacity,energy_endurance
+C39,Neuromuscular fatigue resistance,energy_endurance
+C40,Metabolic fatigue resistance,energy_endurance
