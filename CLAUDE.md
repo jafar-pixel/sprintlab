@@ -24,7 +24,18 @@ Read `docs/HANDOFF.md` for where things stand. Read this file fully before any c
 - No marketing/prospect features. Face matching only with consent, on his server, internal coaching use only.
 - Keep development language out of the app and its rules docs (no "coming soon", "to-build", "draft feature" text in the UI).
 - The old PROVEN container is stopped, not deleted — leave it.
-- No PROVEN score: progressive tiers (Developing / Emerging / Competitive / Advanced / Elite).
+- No PROVEN score and no global athlete tier. Development stage is set **per capability / task**: Explore → Establish → Develop → Express → Perform (`proven_intelligence.development_stages`), entered by demonstrated execution, not a number cutoff. The old Developing/Emerging/Competitive/Advanced/Elite tiers and `proven_tier_cutoffs` are legacy.
+
+## The PROVEN framework (authoritative; replaces the old athlete logic)
+Source: jl-pulse PR #79 (`proven/intelligence-rules-v1`, `docs/proven-intelligence/v1/`) and Supabase `proven_intelligence` + `proven_athlete_v2`. Where older docs or code disagree, this wins. Keep the existing app designs; replace the logic behind them.
+- **40 capabilities** (C01–C40) are the one shared language. **100 indicators** (sprint 30, jump 25, agility 25, speed endurance 20) are observations linked to possible capabilities (345 links). A fault is what we see; a limiter is a supported cause.
+- Four identities — Sprinter, Jumper, Runs with Speed, Movement athlete — with 1,080 requirement weights across 27 contexts. Strengths (10 types) are evaluated alongside limiters; preserve strengths.
+- 160 governing rules in `proven_intelligence.framework_rules` are the AI's rules. Key ones: measurements ≠ interpretations; unknown stays unknown (missing data is never a weakness); no finding from one observation; every finding has traceable evidence; AI hypotheses ≠ coach-verified findings; record uncertainty; **no change claim without repeatability and uncertainty (ASM11, VAL03)**; benchmarks must be age-appropriate and matched to protocol and population (DEV10); age groups (9–11, 12–14, 15–19, JUCO/NAIA, NCAA DIII/DII, NCAA DI, Pro) are context, not eligibility.
+- **Reliability comes from his own repeat trials** (same protocol, same day), not from published numbers. Until a protocol has it, reassessment reports the raw change and makes no "real improvement" claim.
+- Athlete records live in `proven_athlete_v2` (athletes keep `legacy_id` = public `athletes.id`). Exercises: `exercise_versions` + `exercise_capability_links` (approved only when coach-approved). Assessments: `assessment_protocols` (one row per test + metric) → sessions → attempts → `evidence_sources` → `measurements`.
+- **The intelligence runs in the background** (assessment, video, sensor, training, reassessment events update the athlete profile; the AI Coach reads it). It is not a new screen; results show in the existing reports, cards, plans and AI Coach.
+- Video Card Studio is a separate production tool (real footage and real pose only, no illustrations); it uploads finished cards to the app.
+- Prescriptions stay off until validated and coach-approved. Block 10/30/60 m and wickets/plyos adapt to the athlete.
 
 ## Product decisions
 - **Athlete App** (phone first, "sophisticated underneath, intuitive on the surface"). Nav: **Today / Develop / Train / Exercise Lab / Progress.** Sensors are invisible infrastructure (no sensor page). Recording, messaging the coach and AI available everywhere. Compare clips is a pop-up tool (screenshots to coach). No how-to videos.

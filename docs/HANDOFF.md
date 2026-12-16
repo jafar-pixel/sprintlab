@@ -10,6 +10,7 @@ First job in Claude Code on AiQ: make `proven` the one branch.
 After that, always work on `proven`.
 
 ## Done recently
+- Dec 15: `proven_athlete_v2` loaded (copy only, originals untouched): 164 exercise versions (29 approved = coach-approved guides), 328 capability links, 9 progression/regression links; 29 assessment protocols (one per test + metric); 8 athletes with contexts and access; Olivia's Body Check (8 uncalibrated measurements); 32 videos as evidence.
 - Training data: every set saved (athlete count, AI video count, sensor reps + heart rate, times, clip). Clips queue on the device if upload fails. Fixed sessions that silently failed to save (missing `recorded_by`).
 - Training Lab: set camera/player with controls, AI rep count, sensor pull per set, Compare pop-up (screenshot / send to coach), add exercises mid-session, coach programs run in the same player.
 - Drill cards: My tracking (sessions, sets, best, clips) and How it's measured.
@@ -26,7 +27,9 @@ After that, always work on `proven`.
 - AI video rep count not yet confirmed on real footage.
 - Reaction time (voice "Go" → first movement) not measured yet.
 - Compare "Send to coach" screenshots: saved to storage + journey event, but the coach can't open the image yet (storage read needs a videos row or a policy). Needs a fix.
-- Tier cutoffs and metric reliability are empty. Benchmarks are college recruiting bands for 40 yd, 60 yd, home-to-first, 100 m, 400 m only; battery tests and youth ages need researched sources.
+- Reliability: collect repeat trials per protocol on test days; until then no change claims (ASM11/VAL03). Benchmarks: only college bands exist (40 yd, 60 yd, home-to-first, 100 m, 400 m); age-matched benchmarks per protocol need sources Jafar approves (DEV10). Legacy `proven_tier_cutoffs` is not used by the new framework.
+- App still reads the legacy public tables; cutover to `proven_athlete_v2` and the background engine (Codex PR #1, `dev/proven-intelligence`) is pending.
+- Production backup (`scripts/intelligence/backup.sh`) not yet completed.
 - Wondershare: export-folder watcher on AiQ that uploads into PROVEN (designed, not built; needs: which computer he edits on, which library).
 - Voice picker for Training Lab voice cues (offered).
 - Earlier backlog: zones conflict (2 vs 3 zones for 30 m), MEASURE.TRAIN.PROVE. logo file, OZ clip / hand-counted steps, security advisor migrations (prepare only), gate-time comparison, athlete profile sex / DOB / height, verify WitMotion on real hardware, contact time per rep.
