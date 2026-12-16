@@ -30,6 +30,7 @@ After that, always work on `proven`.
 - Reaction time (voice "Go" → first movement) not measured yet.
 - Compare "Send to coach" screenshots: saved to storage + journey event, but the coach can't open the image yet (storage read needs a videos row or a policy). Needs a fix.
 - Reliability references loaded (published, cited): 10 yd, 40 yd, CMJ, broad jump, drop-jump RSI and contact, repeated-hop RSI, 5-10-5, stopping distance. Reassess uses them until own retests exist. No reference yet for flying sprint / top speed.
+- `proven_intelligence.reference_values` created (Jafar approved Dec 15): 9 reliability + 31 youth norms (metrics), 3 sled dose refs (Vdec bands, Cahill 2019), 4 drill reliability refs (Pogo, Depth Jump, RSI drop jump). Pogo progress rule (RSI within 5%) is tighter than published 10-5 RSI noise (CV 7%) — for Jafar to review. Next: references for the remaining drill-guide measures.
 - Youth benchmarks researched (`docs/references/youth-benchmarks.json`: CMJ and drop-jump index by age/sex from Lesinski 2020 elite young athletes; 10 m, 30 m, broad jump for boys 12–16 from Nowak 2025). Not loaded: `proven_benchmarks` only accepts college divisions; needs a reference-norms table (schema change, Jafar's approval). Legacy `proven_tier_cutoffs` is not used by the new framework.
 - App still reads the legacy public tables; cutover to `proven_athlete_v2` and the background engine (Codex PR #1, `dev/proven-intelligence`) is pending.
 - Production backup (`scripts/intelligence/backup.sh`) not yet completed.
