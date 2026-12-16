@@ -1,0 +1,3421 @@
+[
+ {
+  "framework": "01 Limiters",
+  "section": "Definition",
+  "seq": 1,
+  "name": "Limiter",
+  "detail": "A physical, mechanical, neurological, perceptual or physiological constraint that prevents an athlete from achieving their performance potential. A movement fault is what we observe; a limiter is a possible reason that fault occurs."
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 1,
+  "name": "Strength",
+  "detail": "Ability to produce force"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 2,
+  "name": "Explosive power",
+  "detail": "Ability to produce force rapidly"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 3,
+  "name": "Reactive strength",
+  "detail": "Ability to absorb and rapidly redirect force"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 4,
+  "name": "Mobility",
+  "detail": "Available functional range of motion"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 5,
+  "name": "Stability",
+  "detail": "Ability to maintain and control body positions"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 6,
+  "name": "Coordination",
+  "detail": "Timing and sequencing of movements"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 7,
+  "name": "Biomechanics",
+  "detail": "Efficient application of movement mechanics"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 8,
+  "name": "Force absorption",
+  "detail": "Braking, landing and deceleration"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 9,
+  "name": "Neuromuscular control",
+  "detail": "Muscle recruitment and movement execution"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 10,
+  "name": "Elastic qualities",
+  "detail": "Storage and return of elastic energy"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 11,
+  "name": "Perception",
+  "detail": "Recognition of environmental information"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 12,
+  "name": "Decision-making",
+  "detail": "Selection of an appropriate movement response"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 13,
+  "name": "Energy systems",
+  "detail": "Ability to produce and sustain effort"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 14,
+  "name": "Fatigue resistance",
+  "detail": "Ability to maintain performance and mechanics"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Master limiter categories",
+  "seq": 15,
+  "name": "Asymmetry",
+  "detail": "Meaningful differences between limbs or movement directions"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Primary assessments by domain",
+  "seq": 1,
+  "name": "Sprinting / Speed",
+  "detail": "10-yard sprint, 20-yard sprint, 40-yard sprint, flying 10 m, flying 30 m, high-speed video analysis and appropriate strength testing."
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Primary assessments by domain",
+  "seq": 2,
+  "name": "Jumping / Plyometrics",
+  "detail": "Vertical jump, squat jump, countermovement jump, broad jump, drop jump, reactive strength index (RSI), repeated pogo jumps and single-leg hop tests."
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Primary assessments by domain",
+  "seq": 3,
+  "name": "Agility",
+  "detail": "5-10-5 shuttle, 505 change-of-direction test, T-test, reactive cone drills, mirror drills and sport-specific decision-making tasks. Distinguish change of direction (known movement) from reactive agility (perceive, decide, execute)."
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Primary assessments by domain",
+  "seq": 4,
+  "name": "Speed Endurance",
+  "detail": "Repeated 20 m or 30 m sprints, 60-150 m sprint splits, sport-specific repeated-effort protocols, heart rate recovery and movement analysis under fatigue. Determine what deteriorates with fatigue; distinguish maintaining speed in one sprint from reproducing it across efforts."
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 1,
+  "name": "Body alignment",
+  "video": "yes",
+  "sensors": "optional",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 2,
+  "name": "Knee drive",
+  "video": "yes",
+  "sensors": "optional",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 3,
+  "name": "Joint angles",
+  "video": "yes",
+  "sensors": "optional",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 4,
+  "name": "Rep counting",
+  "video": "yes",
+  "sensors": "yes",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 5,
+  "name": "Ground contact time",
+  "video": "high-speed",
+  "sensors": "validated sensor",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "yes",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 6,
+  "name": "Flight time",
+  "video": "high-speed",
+  "sensors": "validated sensor",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "yes",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 7,
+  "name": "Stride frequency",
+  "video": "yes",
+  "sensors": "validated sensor",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 8,
+  "name": "Stride length",
+  "video": "calibrated",
+  "sensors": "validated sensor",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 9,
+  "name": "Sprint time",
+  "video": "optional",
+  "sensors": "optional",
+  "speed_gates": "yes",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 10,
+  "name": "Sprint splits",
+  "video": "optional",
+  "sensors": "optional",
+  "speed_gates": "yes",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 11,
+  "name": "Maximum velocity",
+  "video": "calibrated",
+  "sensors": "validated sensor",
+  "speed_gates": "average between gates only",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 12,
+  "name": "Jump height",
+  "video": "validated",
+  "sensors": "validated sensor",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "yes",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 13,
+  "name": "Reactive strength index",
+  "video": "validated",
+  "sensors": "validated sensor",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "yes",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 14,
+  "name": "Heart rate",
+  "video": "-",
+  "sensors": "yes",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 15,
+  "name": "Heart rate recovery",
+  "video": "-",
+  "sensors": "yes",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 16,
+  "name": "Force production",
+  "video": "-",
+  "sensors": "specialized",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "force plate",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 17,
+  "name": "Braking forces",
+  "video": "-",
+  "sensors": "specialized",
+  "speed_gates": "-",
+  "force_plate_jump_mat": "force plate",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 18,
+  "name": "Movement asymmetry",
+  "video": "yes",
+  "sensors": "validated sensor",
+  "speed_gates": "optional",
+  "force_plate_jump_mat": "force plate",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 19,
+  "name": "Fatigue-related speed loss",
+  "video": "yes",
+  "sensors": "validated sensor",
+  "speed_gates": "yes",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Which technology identifies each measurement",
+  "seq": 20,
+  "name": "Reaction time",
+  "video": "synchronized",
+  "sensors": "optional",
+  "speed_gates": "synchronized",
+  "force_plate_jump_mat": "-",
+  "detail": ""
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 1,
+  "name": "Ground contact time",
+  "detail": "Pogo jumps, reactive split jumps, wicket runs"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 2,
+  "name": "Foot stability",
+  "detail": "Single-leg holds, single-leg hops, lateral stick landings"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 3,
+  "name": "Knee drive",
+  "detail": "Wall switches, marching drills, resisted knee drives"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 4,
+  "name": "Reactive strength",
+  "detail": "Hurdle hops, drop jumps, reactive bounds"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 5,
+  "name": "Horizontal force",
+  "detail": "Resisted sprints, broad jumps, acceleration starts"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 6,
+  "name": "Vertical force",
+  "detail": "Squat jumps, countermovement jumps"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 7,
+  "name": "Hip stability",
+  "detail": "Single-leg RDL, lateral step-down"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 8,
+  "name": "Deceleration",
+  "detail": "Sprint-to-stop, lateral braking drills"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 9,
+  "name": "Reacceleration",
+  "detail": "45° cuts, 90° cuts, shuttle sprints"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 10,
+  "name": "Decision speed",
+  "detail": "Reactive mirror drills, stimulus-based direction changes"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 11,
+  "name": "Speed maintenance",
+  "detail": "Flying sprints, longer sprint repetitions"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter to development cards",
+  "seq": 12,
+  "name": "Repeated sprint ability",
+  "detail": "Repeated acceleration circuits"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 1,
+  "name": "Limiter ID",
+  "detail": "Unique identifier"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 2,
+  "name": "Limiter name",
+  "detail": "Standardized terminology"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 3,
+  "name": "Performance category",
+  "detail": "Speed, jumping, agility or endurance"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 4,
+  "name": "Movement phase",
+  "detail": "When the limitation occurs"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 5,
+  "name": "Observable indicators",
+  "detail": "What the AI should look for"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 6,
+  "name": "Possible underlying causes",
+  "detail": "What could explain the observation"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 7,
+  "name": "Assessment protocol",
+  "detail": "How to investigate the limiter"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 8,
+  "name": "Measurement unit",
+  "detail": "Seconds, milliseconds, degrees, meters"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 9,
+  "name": "Age group",
+  "detail": "Age-appropriate development criteria"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 10,
+  "name": "Sport and position",
+  "detail": "Context-specific requirements"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 11,
+  "name": "Detection method",
+  "detail": "Video, sensor, timing gate or manual"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 12,
+  "name": "Confidence level",
+  "detail": "Reliability of the finding"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 13,
+  "name": "Primary exercise cards",
+  "detail": "Targeted development interventions"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 14,
+  "name": "Secondary exercise cards",
+  "detail": "Supporting development interventions"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 15,
+  "name": "Progression rules",
+  "detail": "When to increase difficulty"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 16,
+  "name": "Regression rules",
+  "detail": "When to reduce difficulty"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 17,
+  "name": "Retest protocol",
+  "detail": "How to verify improvement"
+ },
+ {
+  "framework": "01 Limiters",
+  "section": "Limiter record fields",
+  "seq": 18,
+  "name": "Coach verification",
+  "detail": "Approval of the finding"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Three foundational frameworks",
+  "seq": 1,
+  "name": "Limiters",
+  "detail": "What prevents the athlete from performing better? Physical, mechanical, neurological, cognitive and physiological constraints."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Three foundational frameworks",
+  "seq": 2,
+  "name": "Strengths",
+  "detail": "What capabilities does the athlete already possess? Established capabilities, competitive advantages, compensatory strengths and transferable qualities."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Three foundational frameworks",
+  "seq": 3,
+  "name": "Performance requirements",
+  "detail": "What does the athlete need to become? Sprinter, jumper, athlete who runs with speed, multidirectional movement athlete."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Three dimensions",
+  "seq": 1,
+  "name": "X - Athletic capabilities",
+  "detail": "What the athlete can physically, neurologically and physiologically produce."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Three dimensions",
+  "seq": 2,
+  "name": "Y - Performance domains",
+  "detail": "Sprinting, jumping, agility and speed endurance."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Three dimensions",
+  "seq": 3,
+  "name": "Z - Movement context",
+  "detail": "Movement phase, direction, velocity, load, fatigue, stimulus and time constraints. Reactive strength in max-velocity sprinting is not expressed the same way as in a 180-degree change of direction."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Relationship scale",
+  "seq": 1,
+  "name": "3 - Primary",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Relationship scale",
+  "seq": 2,
+  "name": "2 - Supporting",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Relationship scale",
+  "seq": 3,
+  "name": "1 - Contextual",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Relationship scale",
+  "seq": 4,
+  "name": "0 - Minimal direct relevance",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Movement contexts by domain",
+  "seq": 1,
+  "name": "Sprinting",
+  "detail": "Reaction, start, initial acceleration, transition, maximum velocity, deceleration"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Movement contexts by domain",
+  "seq": 2,
+  "name": "Jumping",
+  "detail": "Preparation, loading, braking, propulsion, takeoff, flight, landing, rebound"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Movement contexts by domain",
+  "seq": 3,
+  "name": "Agility",
+  "detail": "Perception, approach, braking, plant, redirection, reacceleration"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Movement contexts by domain",
+  "seq": 4,
+  "name": "Speed endurance",
+  "detail": "Fresh effort, sustained effort, fatigue onset, mechanical deterioration, recovery, repeated effort"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 1,
+  "name": "Direction",
+  "detail": "Forward, backward, lateral, diagonal, rotational"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 2,
+  "name": "Velocity",
+  "detail": "Low, moderate, high, maximum"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 3,
+  "name": "Support",
+  "detail": "Single-leg, double-leg, alternating"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 4,
+  "name": "Load",
+  "detail": "Bodyweight, resisted, externally loaded"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 5,
+  "name": "Fatigue",
+  "detail": "Fresh, accumulating, fatigued, recovering"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 6,
+  "name": "Environment",
+  "detail": "Predictable, unpredictable, competitive"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 7,
+  "name": "Stimulus",
+  "detail": "Self-initiated, visual, auditory, opponent"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 8,
+  "name": "Development stage",
+  "detail": "Age, biological maturation, training experience"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Context modifiers",
+  "seq": 9,
+  "name": "Sport demands",
+  "detail": "Position, playing surface, movement frequency"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 1,
+  "name": "Supports",
+  "detail": "One capability contributes to another."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 2,
+  "name": "Depends on",
+  "detail": "A task may require a minimum level of another capability."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 3,
+  "name": "Compensates for",
+  "detail": "A strength may partially offset a limitation."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 4,
+  "name": "Constrains",
+  "detail": "A deficit restricts the expression of another capability."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 5,
+  "name": "Amplifies",
+  "detail": "Two capabilities may produce greater performance together."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 6,
+  "name": "Transfers",
+  "detail": "Development may benefit another performance domain."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 7,
+  "name": "Trade-off",
+  "detail": "Improving one movement characteristic may compromise another under specific conditions."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Capability relationship types",
+  "seq": 8,
+  "name": "Deteriorates under fatigue",
+  "detail": "A relationship changes with accumulating fatigue."
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "AI relationship situations",
+  "seq": 1,
+  "name": "Direct limiter",
+  "detail": "A capability restricts performance"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "AI relationship situations",
+  "seq": 2,
+  "name": "Secondary limiter",
+  "detail": "A deficiency contributes to another limitation"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "AI relationship situations",
+  "seq": 3,
+  "name": "Compensation",
+  "detail": "An existing strength offsets a limitation"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "AI relationship situations",
+  "seq": 4,
+  "name": "Dependency",
+  "detail": "A capability requires another capability to be expressed effectively"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "AI relationship situations",
+  "seq": 5,
+  "name": "Transfer",
+  "detail": "Development in one domain may improve another"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "AI relationship situations",
+  "seq": 6,
+  "name": "Contextual limiter",
+  "detail": "A limitation appears only under particular conditions"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 1,
+  "name": "Never confuse a movement observation with its underlying cause.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 2,
+  "name": "Never evaluate a limiter without considering existing strengths.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 3,
+  "name": "Never treat missing data as poor performance.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 4,
+  "name": "Never ignore age, development stage, sport or position.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 5,
+  "name": "Never prescribe an exercise simply because it matches a limiter name.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 6,
+  "name": "Never treat a single assessment as definitive proof of a deficiency.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Permanent development rules",
+  "seq": 7,
+  "name": "Always use reassessment to determine whether the development intervention worked.",
+  "detail": ""
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Development equation",
+  "seq": 1,
+  "name": "Athletic strengths",
+  "detail": "What the athlete possesses"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Development equation",
+  "seq": 2,
+  "name": "Performance limiters",
+  "detail": "What restricts performance expression"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Development equation",
+  "seq": 3,
+  "name": "Movement context",
+  "detail": "Where and when capabilities are expressed"
+ },
+ {
+  "framework": "02 Athletic Intelligence Matrix",
+  "section": "Development equation",
+  "seq": 4,
+  "name": "Performance potential",
+  "detail": "Compared against target athletic requirements. Conceptual model, not a literal equation."
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Definition",
+  "seq": 1,
+  "name": "Strength",
+  "detail": "Any demonstrated athletic capability that contributes positively to performance, represents a competitive advantage or provides a foundation for further development. Strength is context-dependent, not simply the opposite of a limiter."
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 1,
+  "name": "Relative strength",
+  "detail": "Standardized load relative to body mass"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 2,
+  "name": "Reactive strength",
+  "detail": "Jump displacement and ground contact duration"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 3,
+  "name": "Rate of force development",
+  "detail": "Validated force-time measurements"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 4,
+  "name": "Foot stability",
+  "detail": "Actual movement analysis or pressure measurement"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 5,
+  "name": "Hip mobility",
+  "detail": "Joint-specific range-of-motion assessment"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 6,
+  "name": "Motor sequencing",
+  "detail": "Actual movement phase analysis"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 7,
+  "name": "Movement rhythm",
+  "detail": "Step timing and consistency"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 8,
+  "name": "Limb repositioning",
+  "detail": "High-speed video"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 9,
+  "name": "Reaction capability",
+  "detail": "Synchronized stimulus and movement onset"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 10,
+  "name": "Decision accuracy",
+  "detail": "Correct responses under relevant conditions"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 11,
+  "name": "Fatigue resistance",
+  "detail": "Comparable fresh and fatigued assessments"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Strength evidence required",
+  "seq": 12,
+  "name": "Aerobic recovery",
+  "detail": "Validated recovery and aerobic assessment protocols"
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Compensation intelligence",
+  "seq": 1,
+  "name": "Rule",
+  "detail": "Recognize when an athlete uses an existing strength to compensate for a limitation, and check whether that compensation creates another problem. Investigate whether the athlete can express existing strength at game speed before prescribing more general strength training."
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 1,
+  "name": "Maximum velocity",
+  "sprinter": "Primary",
+  "jumper": "Supporting",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Supporting",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 2,
+  "name": "Linear acceleration",
+  "sprinter": "Primary",
+  "jumper": "Supporting",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 3,
+  "name": "Vertical power",
+  "sprinter": "Supporting",
+  "jumper": "Primary",
+  "runs_with_speed": "Supporting",
+  "movement_athlete": "Supporting",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 4,
+  "name": "Horizontal power",
+  "sprinter": "Primary",
+  "jumper": "Primary*",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 5,
+  "name": "Reactive strength",
+  "sprinter": "Primary",
+  "jumper": "Primary",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 6,
+  "name": "Force absorption",
+  "sprinter": "Supporting",
+  "jumper": "Primary",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 7,
+  "name": "Deceleration",
+  "sprinter": "Contextual",
+  "jumper": "Supporting",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 8,
+  "name": "Dynamic balance",
+  "sprinter": "Supporting",
+  "jumper": "Primary",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 9,
+  "name": "Lateral power",
+  "sprinter": "Contextual",
+  "jumper": "Contextual",
+  "runs_with_speed": "Supporting",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 10,
+  "name": "Movement transitions",
+  "sprinter": "Supporting",
+  "jumper": "Supporting",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 11,
+  "name": "Anticipation",
+  "sprinter": "Contextual",
+  "jumper": "Contextual",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 12,
+  "name": "Decision-making",
+  "sprinter": "Contextual",
+  "jumper": "Contextual",
+  "runs_with_speed": "Primary",
+  "movement_athlete": "Primary",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 13,
+  "name": "Speed endurance",
+  "sprinter": "Primary*",
+  "jumper": "Contextual",
+  "runs_with_speed": "Primary*",
+  "movement_athlete": "Supporting",
+  "detail": ""
+ },
+ {
+  "framework": "03 Strengths",
+  "section": "Four athletic performance identities",
+  "seq": 14,
+  "name": "Repeated-effort recovery",
+  "sprinter": "Supporting",
+  "jumper": "Supporting",
+  "runs_with_speed": "Primary*",
+  "movement_athlete": "Primary*",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 1,
+  "name": "Force production",
+  "detail": "Generate sufficient force relative to body mass"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 2,
+  "name": "Force application",
+  "detail": "Direct force appropriately for the movement phase"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 3,
+  "name": "Force expression",
+  "detail": "Produce effective force within the available time"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 4,
+  "name": "Movement coordination",
+  "detail": "Organize the body at increasing velocities"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 5,
+  "name": "Reactive capability",
+  "detail": "Absorb and redirect force efficiently"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 6,
+  "name": "Neurological control",
+  "detail": "Coordinate movement under high-speed constraints"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Seven requirements of sprinting",
+  "seq": 7,
+  "name": "Speed maintenance",
+  "detail": "Sustain velocity and mechanical effectiveness"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint phases",
+  "seq": 1,
+  "name": "Start",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint phases",
+  "seq": 2,
+  "name": "Acceleration",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint phases",
+  "seq": 3,
+  "name": "Transition",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint phases",
+  "seq": 4,
+  "name": "Maximum velocity",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint phases",
+  "seq": 5,
+  "name": "Maintenance",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint phases",
+  "seq": 6,
+  "name": "Controlled deceleration",
+  "detail": "Training requirement, not a competitive objective before the finish line"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 1,
+  "name": "Stabilizing foot",
+  "detail": "Foot stability, stiffness regulation, knee control"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 2,
+  "name": "Knee drive",
+  "detail": "Hip mobility, pelvic control, limb repositioning"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 3,
+  "name": "Body projection",
+  "detail": "Horizontal force, trunk stability, center-of-mass control"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 4,
+  "name": "Ground contact",
+  "detail": "Reactive strength, rapid force production, stiffness regulation"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 5,
+  "name": "Arm action",
+  "detail": "Motor sequencing, rotational control, interlimb coordination"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 6,
+  "name": "Step rhythm",
+  "detail": "Coordination, limb repositioning, velocity regulation"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 7,
+  "name": "Hip extension",
+  "detail": "Force production, hip mobility, pelvic stability"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 8,
+  "name": "Landing position",
+  "detail": "Force absorption, coordination, center-of-mass control"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 9,
+  "name": "Posture transition",
+  "detail": "Force direction, trunk stability, motor sequencing"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint movement characteristics",
+  "seq": 10,
+  "name": "Speed maintenance",
+  "detail": "Reactive capability, fatigue resistance, coordination"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 1,
+  "name": "Stimulus reaction",
+  "detail": "Movement initiation · synchronized stimulus and camera"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 2,
+  "name": "10-yard sprint",
+  "detail": "Initial acceleration · timing gates"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 3,
+  "name": "20-yard sprint",
+  "detail": "Acceleration progression · timing gates"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 4,
+  "name": "40-yard sprint",
+  "detail": "Combined acceleration and speed · timing gates"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 5,
+  "name": "Flying 10 m",
+  "detail": "High-speed performance · timing gates"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 6,
+  "name": "Flying 30 m",
+  "detail": "High-speed performance over a longer segment · timing gates"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 7,
+  "name": "Sprint POSE analysis",
+  "detail": "Actual movement mechanics · high-speed video"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 8,
+  "name": "Ground contact",
+  "detail": "Contact duration · validated high-speed video or sensor"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 9,
+  "name": "Stride analysis",
+  "detail": "Step length, frequency and rhythm · calibrated video"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 10,
+  "name": "Reactive jump",
+  "detail": "Reactive strength indicators · jump mat or force plate"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 11,
+  "name": "Strength assessment",
+  "detail": "Available force capacity · appropriate strength equipment"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 12,
+  "name": "Longer sprint splits",
+  "detail": "Velocity maintenance · timing gates"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint assessments",
+  "seq": 13,
+  "name": "Repeated sprint assessment",
+  "detail": "Performance deterioration and recovery · timing gates and sensors"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 1,
+  "name": "Wall drives",
+  "detail": "Start · projection and limb coordination"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 2,
+  "name": "Three-point starts",
+  "detail": "Start · initial movement execution"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 3,
+  "name": "Resisted sprints",
+  "detail": "Acceleration · horizontal force application"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 4,
+  "name": "Falling starts",
+  "detail": "Acceleration · projection and transition"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 5,
+  "name": "Wicket runs",
+  "detail": "Maximum velocity · rhythm and step organization"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 6,
+  "name": "Pogo jumps",
+  "detail": "Supporting · reactive capability"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 7,
+  "name": "Reactive split jumps",
+  "detail": "Supporting · unilateral reactive strength"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 8,
+  "name": "Sprint bounds",
+  "detail": "Supporting · force application and coordination"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 9,
+  "name": "Flying sprints",
+  "detail": "Maximum velocity · high-speed execution"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 10,
+  "name": "Longer sprint repetitions",
+  "detail": "Maintenance · sprint-specific endurance"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 11,
+  "name": "Block 10m",
+  "detail": "Start and initial acceleration · projection, first-step mechanics, horizontal force"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 12,
+  "name": "Block 30m",
+  "detail": "Acceleration and transition · force application, posture progression, rhythm"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 13,
+  "name": "Block 60m",
+  "detail": "Acceleration through high-speed running · reactive strength, stride mechanics, velocity development"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Sprint drills by phase",
+  "seq": 14,
+  "name": "Adaptive wickets",
+  "detail": "Individualized sprint mechanics · rhythm, foot placement, coordination, limb repositioning"
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 1,
+  "name": "Height and leg length",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 2,
+  "name": "Natural step length and frequency",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 3,
+  "name": "Current sprint velocity",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 4,
+  "name": "Ground contact characteristics",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 5,
+  "name": "Supporting-foot stability",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 6,
+  "name": "Knee drive and limb recovery",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 7,
+  "name": "Movement rhythm and coordination",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 8,
+  "name": "Identified strengths and limiters",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 9,
+  "name": "Desired movement outcome",
+  "detail": ""
+ },
+ {
+  "framework": "04 Sprinter",
+  "section": "Adaptive wicket factors",
+  "seq": 10,
+  "name": "Developmental stage",
+  "detail": "Spacing, approach and speed adjust to actual performance; never force overstriding to reach a wicket. Wickets are a development tool, not a fixed prescription."
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Four fundamental jumping capabilities",
+  "seq": 1,
+  "name": "Explosive",
+  "detail": "Produce force to create displacement"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Four fundamental jumping capabilities",
+  "seq": 2,
+  "name": "Reactive",
+  "detail": "Absorb and rapidly redirect force"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Four fundamental jumping capabilities",
+  "seq": 3,
+  "name": "Directional",
+  "detail": "Apply force vertically, horizontally or laterally"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Four fundamental jumping capabilities",
+  "seq": 4,
+  "name": "Controlled",
+  "detail": "Maintain stability through takeoff, flight and landing"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 1,
+  "name": "Force production",
+  "detail": "Generate sufficient force relative to body mass"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 2,
+  "name": "Force expression",
+  "detail": "Produce force within the available time"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 3,
+  "name": "Force direction",
+  "detail": "Apply force toward the intended displacement"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 4,
+  "name": "Force absorption",
+  "detail": "Manage landing and eccentric loading"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 5,
+  "name": "Reactive capability",
+  "detail": "Transition rapidly from loading to propulsion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 6,
+  "name": "Movement coordination",
+  "detail": "Sequence hip, knee, ankle and upper-body movement"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 7,
+  "name": "Dynamic stability",
+  "detail": "Maintain control during takeoff and landing"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Eight requirements of jumping",
+  "seq": 8,
+  "name": "Repeatability",
+  "detail": "Reproduce effective jumps across multiple efforts"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 1,
+  "name": "Preparation",
+  "detail": "Organize the body · stance, posture, balance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 2,
+  "name": "Loading",
+  "detail": "Prepare muscular and elastic systems · loading depth, speed, alignment"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 3,
+  "name": "Braking",
+  "detail": "Control incoming momentum · eccentric strength, force absorption"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 4,
+  "name": "Transition",
+  "detail": "Convert loading into propulsion · reactive strength, transition time"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 5,
+  "name": "Propulsion",
+  "detail": "Generate displacement · force, power, extension sequencing"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 6,
+  "name": "Takeoff",
+  "detail": "Direct the body to the target · projection, takeoff angle, coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 7,
+  "name": "Flight",
+  "detail": "Control body position in the air · rotation, limb positioning, landing preparation"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 8,
+  "name": "Landing",
+  "detail": "Absorb impact and maintain control · foot stability, knee control, pelvic stability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump phases",
+  "seq": 9,
+  "name": "Rebound",
+  "detail": "Initiate another explosive movement · ground contact, elastic qualities, repeatability. Landing (stick) and rebound are different objectives."
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Reactive strength rule",
+  "seq": 1,
+  "name": "RSI",
+  "detail": "RSI = jump height (m) / ground contact time (s). Retain the individual measurements: two athletes with the same RSI can have different movement (30 cm/150 ms vs 40 cm/200 ms). RSI does not identify the underlying cause."
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 1,
+  "name": "High vertical jump",
+  "detail": "Long reactive contact → rapid force expression"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 2,
+  "name": "High horizontal power",
+  "detail": "Poor landing control → braking and force absorption"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 3,
+  "name": "High relative strength",
+  "detail": "Low jump displacement → explosive force and sequencing"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 4,
+  "name": "Excellent double-leg power",
+  "detail": "Poor single-leg performance → unilateral force and stability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 5,
+  "name": "Excellent reactive strength",
+  "detail": "Poor directional control → force application and coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 6,
+  "name": "Strong initial jump",
+  "detail": "Declining repeated jumps → fatigue resistance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 7,
+  "name": "Excellent landing control",
+  "detail": "Slow rebound → reactive transition"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 8,
+  "name": "High approach jump",
+  "detail": "Weak standing jump → investigate approach contribution and available force"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 9,
+  "name": "Strong dominant leg",
+  "detail": "Weak opposite leg → task-specific asymmetry"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jumping strength and limiter combinations",
+  "seq": 10,
+  "name": "Excellent planned jumping",
+  "detail": "Poor reactive sport jumping → perception-action coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 1,
+  "name": "Horizontal power",
+  "detail": "Sprint: acceleration · Agility: reacceleration · Endurance: supporting propulsion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 2,
+  "name": "Vertical power",
+  "detail": "Sprint: high-speed force application · Agility: explosive movement · Endurance: maintaining force"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 3,
+  "name": "Reactive strength",
+  "detail": "Sprint: rapid ground contacts · Agility: cutting transitions · Endurance: maintaining reactive quality"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 4,
+  "name": "Unilateral power",
+  "detail": "Sprint: alternating propulsion · Agility: single-leg planting · Endurance: repeated propulsion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 5,
+  "name": "Force absorption",
+  "detail": "Sprint: touchdown control · Agility: deceleration · Endurance: landing control under fatigue"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 6,
+  "name": "Foot stability",
+  "detail": "Sprint: supporting-foot control · Agility: plant stability · Endurance: mechanical consistency"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 7,
+  "name": "Dynamic balance",
+  "detail": "Sprint: movement control · Agility: direction changes · Endurance: postural maintenance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Cross-domain transfer",
+  "seq": 8,
+  "name": "Repeated jump ability",
+  "detail": "Sprint: supporting capacity · Agility: repeated explosive efforts · Endurance: fatigue resistance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 1,
+  "name": "Snap-down landing",
+  "detail": "Force absorption and landing control"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 2,
+  "name": "Double-leg stick jump",
+  "detail": "Bilateral stability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 3,
+  "name": "Single-leg stick landing",
+  "detail": "Unilateral stability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 4,
+  "name": "Seated medicine-ball jump",
+  "detail": "Explosive propulsion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 5,
+  "name": "Squat jump",
+  "detail": "Concentric force expression"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 6,
+  "name": "Countermovement jump",
+  "detail": "Loading and propulsion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 7,
+  "name": "Standing broad jump",
+  "detail": "Horizontal power"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 8,
+  "name": "Box jump",
+  "detail": "Upward displacement and coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 9,
+  "name": "Single-leg broad jump",
+  "detail": "Unilateral horizontal power"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 10,
+  "name": "Approach vertical jump",
+  "detail": "Momentum conversion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 11,
+  "name": "Single-leg approach jump",
+  "detail": "Running-to-jumping transition"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 12,
+  "name": "Double-leg pogos",
+  "detail": "Reactive ankle capability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 13,
+  "name": "Single-leg pogos",
+  "detail": "Unilateral reactive capability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 14,
+  "name": "Alternating pogos",
+  "detail": "Rhythm and coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 15,
+  "name": "Forward hurdle hops",
+  "detail": "Reactive forward movement"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 16,
+  "name": "Lateral hurdle hops",
+  "detail": "Lateral force redirection"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 17,
+  "name": "Rear-foot-elevated jump",
+  "detail": "Unilateral power and stability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 18,
+  "name": "Rear-foot-elevated reactive jump",
+  "detail": "Rapid contact and rebound when continuous"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 19,
+  "name": "Alternating split jumps",
+  "detail": "Interlimb coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 20,
+  "name": "Skater jumps",
+  "detail": "Lateral power and stability"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 21,
+  "name": "Single-leg bounds",
+  "detail": "Horizontal force application"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 22,
+  "name": "Alternating bounds",
+  "detail": "Sprint-related coordination"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 23,
+  "name": "Drop landing",
+  "detail": "Eccentric force absorption"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 24,
+  "name": "Drop jump",
+  "detail": "Reactive strength"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 25,
+  "name": "Depth jump",
+  "detail": "Explosive rebound from eccentric loading"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 26,
+  "name": "Repeated vertical jumps",
+  "detail": "Power maintenance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 27,
+  "name": "Continuous broad jumps",
+  "detail": "Repeated horizontal propulsion"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 28,
+  "name": "Reactive multidirectional jumps",
+  "detail": "Adaptive movement"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Plyometric exercise framework",
+  "seq": 29,
+  "name": "Stimulus-based jumps",
+  "detail": "Perception and decision-making"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 1,
+  "name": "Squat jump",
+  "detail": "Concentric jump performance · jump mat / force plate"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 2,
+  "name": "Countermovement jump",
+  "detail": "Combined loading and propulsion · jump mat / force plate"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 3,
+  "name": "Standing broad jump",
+  "detail": "Horizontal displacement · distance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 4,
+  "name": "Single-leg jump",
+  "detail": "Unilateral performance · jump mat / calibrated video"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 5,
+  "name": "Drop jump",
+  "detail": "Reactive strength · contact mat / force plate"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 6,
+  "name": "Repeated pogo jumps",
+  "detail": "Contact consistency · validated sensors / high-speed video"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 7,
+  "name": "Lateral bound",
+  "detail": "Lateral displacement and control · video / distance"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 8,
+  "name": "Approach jump",
+  "detail": "Running-to-jumping transfer · jump measurement / video"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 9,
+  "name": "Landing assessment",
+  "detail": "Movement control · actual POSE analysis"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 10,
+  "name": "Repeated jump assessment",
+  "detail": "Performance deterioration · jump mat / validated sensors"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Jump assessments",
+  "seq": 11,
+  "name": "Stimulus-based jump",
+  "detail": "Response and execution · synchronized stimulus and camera"
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Five jumper questions",
+  "seq": 1,
+  "name": "How much force can the athlete produce?",
+  "detail": ""
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Five jumper questions",
+  "seq": 2,
+  "name": "How quickly can the athlete express it?",
+  "detail": ""
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Five jumper questions",
+  "seq": 3,
+  "name": "Can the athlete direct that force effectively?",
+  "detail": ""
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Five jumper questions",
+  "seq": 4,
+  "name": "Can the athlete absorb and redirect force?",
+  "detail": ""
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Five jumper questions",
+  "seq": 5,
+  "name": "Can the athlete maintain those capabilities under changing conditions?",
+  "detail": ""
+ },
+ {
+  "framework": "05 Jumper",
+  "section": "Adaptive plyometric rule",
+  "seq": 1,
+  "name": "Configuration",
+  "detail": "The athlete's ability determines hurdle height, spacing, jump distance, external resistance, repetitions, contact demands and recovery. Higher boxes and harder exercises do not automatically produce better development."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Definition",
+  "seq": 1,
+  "name": "Run with speed",
+  "detail": "A sprinter develops velocity under predictable conditions. A field-sport athlete must express speed while processing information, adjusting direction, controlling momentum and responding to an unpredictable environment. Express the right speed, in the right direction, at the right moment."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Game-speed movement cycle",
+  "seq": 1,
+  "name": "Think fast",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Game-speed movement cycle",
+  "seq": 2,
+  "name": "Stabilize the foot",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Game-speed movement cycle",
+  "seq": 3,
+  "name": "Process information",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Game-speed movement cycle",
+  "seq": 4,
+  "name": "Execute at speed",
+  "detail": "Not a linear sequence: the athlete continuously receives information and adjusts; perception and movement influence one another."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 1,
+  "name": "Available speed",
+  "detail": "Possess sufficient acceleration and maximum velocity"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 2,
+  "name": "Accessible speed",
+  "detail": "Express available speed from different movement positions"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 3,
+  "name": "Perception",
+  "detail": "Recognize relevant information while moving"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 4,
+  "name": "Processing",
+  "detail": "Interpret information at game speed"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 5,
+  "name": "Anticipation",
+  "detail": "Recognize developing movement opportunities"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 6,
+  "name": "Decision-making",
+  "detail": "Select the appropriate movement response"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 7,
+  "name": "Foot stabilization",
+  "detail": "Establish effective support for force application"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 8,
+  "name": "Momentum control",
+  "detail": "Adjust velocity without losing movement effectiveness"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 9,
+  "name": "Movement adaptability",
+  "detail": "Transition between movement patterns"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Ten requirements of running with speed",
+  "seq": 10,
+  "name": "Execution",
+  "detail": "Apply the appropriate movement at the required time"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 1,
+  "name": "Linear speed",
+  "detail": "Move rapidly in a straight line"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 2,
+  "name": "Transitional speed",
+  "detail": "Accelerate from a different movement pattern"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 3,
+  "name": "Directional speed",
+  "detail": "Express speed in multiple directions"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 4,
+  "name": "Deceleration speed",
+  "detail": "Reduce momentum effectively"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 5,
+  "name": "Reacceleration speed",
+  "detail": "Restore velocity following a transition"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 6,
+  "name": "Reactive speed",
+  "detail": "Respond rapidly to external information"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 7,
+  "name": "Adaptive speed",
+  "detail": "Modify movement as conditions change"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Eight expressions of speed",
+  "seq": 8,
+  "name": "Repeatable speed",
+  "detail": "Sustain effective speed throughout competition"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 1,
+  "name": "Supporting-foot placement and stability",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 2,
+  "name": "Ankle stiffness regulation",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 3,
+  "name": "Ground contact duration",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 4,
+  "name": "Knee alignment and control",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 5,
+  "name": "Hip and pelvic stability",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 6,
+  "name": "Center-of-mass positioning",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 7,
+  "name": "Direction of force application",
+  "detail": ""
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Supporting-foot intelligence",
+  "seq": 8,
+  "name": "Transition into the next movement",
+  "detail": "A stabilized foot is not a rigid foot; it adapts to surface, direction, speed and intended outcome."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Thinking fast versus moving fast",
+  "seq": 1,
+  "name": "Rule",
+  "detail": "Distinguish an athlete who moves slowly, one who decides slowly, and one who chooses an ineffective movement. Each requires a different development approach."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 1,
+  "name": "Maximum velocity",
+  "detail": "Slow decision-making → perception and response training"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 2,
+  "name": "Excellent acceleration",
+  "detail": "Poor braking → deceleration development"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 3,
+  "name": "Fast reaction",
+  "detail": "Incorrect movement selection → decision accuracy"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 4,
+  "name": "Excellent planned agility",
+  "detail": "Poor reactive agility → perception-action coupling"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 5,
+  "name": "High unilateral power",
+  "detail": "Unstable supporting foot → dynamic stability"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 6,
+  "name": "Excellent footwork",
+  "detail": "Low displacement velocity → effective propulsion"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 7,
+  "name": "Strong anticipation",
+  "detail": "Poor physical execution → movement capacity"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 8,
+  "name": "High initial speed",
+  "detail": "Poor repeated-effort performance → speed endurance"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 9,
+  "name": "Powerful cutting ability",
+  "detail": "Excessive braking distance → momentum control"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 10,
+  "name": "Good straight-line mechanics",
+  "detail": "Poor movement transitions → motor sequencing"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 11,
+  "name": "Fast movement execution",
+  "detail": "Poor adaptability → variable movement training"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed strength and limiter combinations",
+  "seq": 12,
+  "name": "Excellent technical execution",
+  "detail": "Poor performance under fatigue → mechanical durability"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed availability versus utilization",
+  "seq": 1,
+  "name": "Rule",
+  "detail": "An athlete with excellent available speed may not need more max-velocity work; they may need to access and control the speed they have in changing environments."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 1,
+  "name": "Block 10m",
+  "detail": "Starting ability and acceleration"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 2,
+  "name": "Block 30m",
+  "detail": "Acceleration and transition"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 3,
+  "name": "Block 60m",
+  "detail": "Acceleration and high-speed expression"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 4,
+  "name": "Adaptive wickets",
+  "detail": "Athlete-specific rhythm and mechanics"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 5,
+  "name": "Transition starts",
+  "detail": "Acceleration from different movement positions"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 6,
+  "name": "Lateral-to-linear acceleration",
+  "detail": "Directional transitions"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 7,
+  "name": "Backpedal-to-sprint",
+  "detail": "Movement conversion"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 8,
+  "name": "Crossover-to-sprint",
+  "detail": "Hip rotation and propulsion"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 9,
+  "name": "Accelerate-to-stop",
+  "detail": "Braking and momentum control"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 10,
+  "name": "Decelerate-to-reaccelerate",
+  "detail": "Force redirection"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 11,
+  "name": "Planned directional cuts",
+  "detail": "Change-of-direction mechanics"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 12,
+  "name": "Reactive directional cuts",
+  "detail": "Perception-action coupling"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 13,
+  "name": "Mirror drills",
+  "detail": "Anticipation and adaptability"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 14,
+  "name": "Pursuit drills",
+  "detail": "Speed regulation and decision-making"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 15,
+  "name": "Evasion drills",
+  "detail": "Reactive movement and directional speed"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 16,
+  "name": "Variable-distance sprints",
+  "detail": "Velocity regulation"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 17,
+  "name": "Stimulus-based acceleration",
+  "detail": "Response initiation"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 18,
+  "name": "Reactive hurdle movements",
+  "detail": "Coordination under changing conditions"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 19,
+  "name": "Repeated transition sprints",
+  "detail": "Mechanical durability"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Speed exercise families",
+  "seq": 20,
+  "name": "Sport-specific speed scenarios",
+  "detail": "Competitive movement application"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 1,
+  "name": "10-yard sprint",
+  "detail": "Initial acceleration"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 2,
+  "name": "Flying sprint",
+  "detail": "Available high-speed running"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 3,
+  "name": "5-10-5 shuttle",
+  "detail": "Planned directional speed"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 4,
+  "name": "505 test",
+  "detail": "Braking, turning and reacceleration"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 5,
+  "name": "Controlled stopping test",
+  "detail": "Deceleration"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 6,
+  "name": "Reactive directional test",
+  "detail": "Response and movement execution"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 7,
+  "name": "Stimulus-response assessment",
+  "detail": "Reaction and decision time"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 8,
+  "name": "Mirror assessment",
+  "detail": "Adaptive movement"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 9,
+  "name": "Pursuit assessment",
+  "detail": "Speed regulation"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 10,
+  "name": "Transition sprint",
+  "detail": "Movement conversion"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 11,
+  "name": "Supporting-foot video analysis",
+  "detail": "Plant mechanics"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 12,
+  "name": "Repeated multidirectional sprint",
+  "detail": "Performance maintenance"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Applied-speed assessments",
+  "seq": 13,
+  "name": "Representative sport scenario",
+  "detail": "Application of speed in context. 5-10-5 and 505 are preplanned and must not independently determine reactive agility."
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Framework relationships",
+  "seq": 1,
+  "name": "Sprinter",
+  "detail": "Develop available velocity"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Framework relationships",
+  "seq": 2,
+  "name": "Jumper",
+  "detail": "Develop force expression"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Framework relationships",
+  "seq": 3,
+  "name": "Run with speed",
+  "detail": "Apply velocity and force under changing conditions"
+ },
+ {
+  "framework": "06 Run with Speed",
+  "section": "Framework relationships",
+  "seq": 4,
+  "name": "Movement athlete",
+  "detail": "Integrate physical, mechanical and cognitive capabilities"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Definition",
+  "seq": 1,
+  "name": "Movement",
+  "detail": "The ability to control, coordinate, transition and adapt the body to accomplish an intended task. Understand not only what an athlete can produce, but how effectively they use what they possess."
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 1,
+  "name": "Mobility",
+  "detail": "Access the range of motion required by a task"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 2,
+  "name": "Stability",
+  "detail": "Maintain effective control while applying force"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 3,
+  "name": "Balance",
+  "detail": "Manage the body's relationship to its base of support"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 4,
+  "name": "Coordination",
+  "detail": "Organize multiple body segments"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 5,
+  "name": "Body awareness",
+  "detail": "Understand body position and movement"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 6,
+  "name": "Rhythm",
+  "detail": "Maintain appropriate movement timing"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 7,
+  "name": "Force production",
+  "detail": "Generate the force necessary to move"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 8,
+  "name": "Force absorption",
+  "detail": "Manage incoming forces and momentum"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 9,
+  "name": "Force redirection",
+  "detail": "Transition between movement directions"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 10,
+  "name": "Movement sequencing",
+  "detail": "Organize actions in an effective order"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 11,
+  "name": "Adaptability",
+  "detail": "Adjust movement to changing demands"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Twelve foundations of athletic movement",
+  "seq": 12,
+  "name": "Movement durability",
+  "detail": "Maintain effectiveness during repeated efforts"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 1,
+  "name": "Locomotion",
+  "detail": "Walking, running, marching, skipping, crawling"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 2,
+  "name": "Stability",
+  "detail": "Balancing, bracing, supporting, stabilizing"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 3,
+  "name": "Bilateral movement",
+  "detail": "Squatting, hinging, pushing, pulling"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 4,
+  "name": "Unilateral movement",
+  "detail": "Lunging, stepping, hopping, single-leg support"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 5,
+  "name": "Multidirectional movement",
+  "detail": "Shuffling, crossing over, cutting, redirecting"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 6,
+  "name": "Rotational movement",
+  "detail": "Turning, twisting, pivoting, counter-rotation"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 7,
+  "name": "Transitional movement",
+  "detail": "Changing posture, direction, velocity or movement pattern"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Eight movement families",
+  "seq": 8,
+  "name": "Manipulative movement",
+  "detail": "Throwing, catching, striking, kicking, object control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Three planes",
+  "seq": 1,
+  "name": "Sagittal",
+  "detail": "Forward and backward · sprint, squat, hinge, lunge"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Three planes",
+  "seq": 2,
+  "name": "Frontal",
+  "detail": "Side to side · shuffle, lateral lunge, skater jump"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Three planes",
+  "seq": 3,
+  "name": "Transverse",
+  "detail": "Rotational · pivot, throw, crossover, turn. Most competitive movements combine planes."
+ },
+ {
+  "framework": "07 Move",
+  "section": "Capacity versus expression",
+  "seq": 1,
+  "name": "Rule",
+  "detail": "Distinguish having a capability from expressing it in movement. Adequate isolated hip mobility but limited hip movement in sprinting may need coordination work, not more mobility."
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 1,
+  "name": "Excellent mobility",
+  "detail": "Poor dynamic stability → control available range"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 2,
+  "name": "Excellent static balance",
+  "detail": "Poor dynamic balance → moving base-of-support tasks"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 3,
+  "name": "Strong bilateral movement",
+  "detail": "Weak unilateral execution → single-leg development"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 4,
+  "name": "Excellent linear movement",
+  "detail": "Poor rotational control → multiplanar development"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 5,
+  "name": "Excellent slow execution",
+  "detail": "Poor high-speed execution → coordination at increasing velocity"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 6,
+  "name": "Strong lower body",
+  "detail": "Poor trunk control → integrated force transmission"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 7,
+  "name": "High explosive power",
+  "detail": "Poor force absorption → landing and braking"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 8,
+  "name": "Excellent planned movement",
+  "detail": "Poor reactive movement → perception-action training"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 9,
+  "name": "Excellent initial execution",
+  "detail": "Mechanical deterioration → movement durability"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 10,
+  "name": "Good isolated movements",
+  "detail": "Poor transitions → motor sequencing"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 11,
+  "name": "Strong dominant side",
+  "detail": "Limited opposite side → task-specific bilateral development"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement strength and limiter combinations",
+  "seq": 12,
+  "name": "Fast footwork",
+  "detail": "Poor displacement → effective force application"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 1,
+  "name": "Marching variations",
+  "detail": "Posture and limb coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 2,
+  "name": "Skipping variations",
+  "detail": "Rhythm and elastic coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 3,
+  "name": "Crawling variations",
+  "detail": "Integrated trunk and limb control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 4,
+  "name": "Squat variations",
+  "detail": "Bilateral force and body control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 5,
+  "name": "Hinge variations",
+  "detail": "Hip movement and posterior chain"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 6,
+  "name": "Lunge variations",
+  "detail": "Unilateral strength and control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 7,
+  "name": "Step-up variations",
+  "detail": "Single-leg force application"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 8,
+  "name": "Single-leg balance",
+  "detail": "Supporting-foot control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 9,
+  "name": "Single-leg reach",
+  "detail": "Dynamic stability"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 10,
+  "name": "Single-leg hinge",
+  "detail": "Pelvic and trunk control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 11,
+  "name": "Lateral lunge",
+  "detail": "Frontal-plane movement"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 12,
+  "name": "Crossover lunge",
+  "detail": "Multiplanar coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 13,
+  "name": "Crossover running",
+  "detail": "Hip rotation and movement transition"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 14,
+  "name": "Lateral shuffle",
+  "detail": "Directional movement"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 15,
+  "name": "Carioca",
+  "detail": "Rotation and limb sequencing"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 16,
+  "name": "Hip-turn drills",
+  "detail": "Directional transitions"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 17,
+  "name": "Rotational medicine-ball throws",
+  "detail": "Rotational force expression"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 18,
+  "name": "Anti-rotation exercises",
+  "detail": "Trunk control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 19,
+  "name": "Multidirectional hops",
+  "detail": "Force redirection"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 20,
+  "name": "Controlled landing drills",
+  "detail": "Force absorption"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 21,
+  "name": "Reactive movement drills",
+  "detail": "Perception-action coupling"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 22,
+  "name": "Object-control drills",
+  "detail": "Manipulative movement coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 23,
+  "name": "Combined movement sequences",
+  "detail": "Motor sequencing"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 24,
+  "name": "Adaptive obstacle movement",
+  "detail": "Environmental adaptability"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement exercise families",
+  "seq": 25,
+  "name": "Repeated movement circuits",
+  "detail": "Movement durability"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 1,
+  "name": "Standing posture",
+  "detail": "Baseline body positioning"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 2,
+  "name": "Overhead squat",
+  "detail": "Coordinated movement and available range"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 3,
+  "name": "Hip hinge",
+  "detail": "Hip and trunk coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 4,
+  "name": "Single-leg balance - left/right",
+  "detail": "Static unilateral control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 5,
+  "name": "Single-leg reach",
+  "detail": "Dynamic unilateral control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 6,
+  "name": "Forward lunge",
+  "detail": "Unilateral movement organization"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 7,
+  "name": "Lateral lunge",
+  "detail": "Frontal-plane control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 8,
+  "name": "Walking analysis",
+  "detail": "Gait characteristics"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 9,
+  "name": "Jogging analysis",
+  "detail": "Low-speed running mechanics"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 10,
+  "name": "Skipping analysis",
+  "detail": "Rhythm and interlimb coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 11,
+  "name": "Rotational movement",
+  "detail": "Trunk and pelvic coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 12,
+  "name": "Landing assessment",
+  "detail": "Force absorption and control"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 13,
+  "name": "Transitional movement",
+  "detail": "Movement conversion"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 14,
+  "name": "Reactive movement",
+  "detail": "Perception-action coordination"
+ },
+ {
+  "framework": "07 Move",
+  "section": "Movement assessments",
+  "seq": 15,
+  "name": "Repeated movement sequence",
+  "detail": "Consistency under repeated demands"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 1,
+  "name": "Primary capabilities",
+  "detail": "What the exercise directly develops"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 2,
+  "name": "Secondary capabilities",
+  "detail": "Additional development benefits"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 3,
+  "name": "Limiters",
+  "detail": "Which limitations it may address"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 4,
+  "name": "Strengths",
+  "detail": "Which existing strengths it reinforces"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 5,
+  "name": "Transfer",
+  "detail": "Which performance domains may benefit"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 6,
+  "name": "Prerequisites",
+  "detail": "What the athlete needs before attempting it"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 7,
+  "name": "Progressions",
+  "detail": "How to increase difficulty"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 8,
+  "name": "Regressions",
+  "detail": "How to simplify execution"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 9,
+  "name": "POSE",
+  "detail": "Actual movement positions to analyze"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 10,
+  "name": "Measurement",
+  "detail": "What can reliably be tracked"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 11,
+  "name": "Equipment",
+  "detail": "Cameras, sensors, timing gates or other tools"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 12,
+  "name": "Adaptability",
+  "detail": "How to adjust the exercise for individual athletes"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Exercise card dimensions",
+  "seq": 13,
+  "name": "Validation",
+  "detail": "How to determine whether the exercise is working"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Card types",
+  "seq": 1,
+  "name": "Visual demonstration",
+  "detail": "Athletes watch and replicate; no tracking (A-skips, B-skips, ankling, warm-ups)"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Card types",
+  "seq": 2,
+  "name": "Video analysis",
+  "detail": "Camera tracks reps, joint angles, alignment, faults (squats, lunges, wall drives, single-leg balance)"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Card types",
+  "seq": 3,
+  "name": "Sensor tracking",
+  "detail": "Heart rate, acceleration, movement and recovery (conditioning, repeated jumps, stability)"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Card types",
+  "seq": 4,
+  "name": "Speed gate tracking",
+  "detail": "Time, splits, speed (10-yd, 20-yd, flying 30 m, 5-10-5)"
+ },
+ {
+  "framework": "Exercise card intelligence",
+  "section": "Card types",
+  "seq": 5,
+  "name": "Combined analysis",
+  "detail": "Video + sensors + timing gates (acceleration, change of direction, power)"
+ }
+]
