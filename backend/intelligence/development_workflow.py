@@ -5,6 +5,7 @@ from .development_profile import build_profile
 
 def development_workflow(athlete, readiness, goal, context, findings, cards, trials=()):
     profile = build_profile(athlete, readiness, goal, context, findings)
+    cards = list(cards)
     candidates = []
     if profile['decision']['action'] == 'develop' and not profile['review_required']:
         for priority in profile['decision']['priorities']:
