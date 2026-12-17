@@ -1,0 +1,772 @@
+[
+ {
+  "name": "Block Start – 30 m Acceleration",
+  "category": "acceleration_drill",
+  "instructions": "Block start, projecting out of the blocks and rising progressively through 30 m.",
+  "fault_keys": [
+   "popping_up",
+   "arm_swing",
+   "overstride",
+   "trunk_control"
+  ],
+  "doses": {
+   "S1": "Falling / standing start, 5–10 m, 4–6 reps, 60–90 s rest",
+   "S2": "Three-point / introductory blocks, 10–15 m, 4–6 reps, 90–120 s rest",
+   "S3": "Block starts, 10–20 m, 4–6 reps, 2–3 min rest",
+   "S4": "Block starts, 10–30 m, 4–8 reps, 3–5 min rest"
+  },
+  "mistakes": [
+   "Premature upright posture (→ Falling Starts)",
+   "Poor block clearance (→ wall drives)",
+   "Excessive first-step reach (→ short acceleration starts)",
+   "Poor arm coordination (→ split-stance arm drives)",
+   "Lateral instability (→ split-stance stability)",
+   "Slow initial acceleration (→ resisted acceleration)",
+   "Inconsistent starting position (→ repeated setup holds)"
+  ],
+  "progression": "Race Starts (head-to-head)",
+  "regression": "Falling Starts",
+  "safety": "Progress by movement competency, biological maturity, sport needs and training experience, not age alone. Video findings are limiter hypotheses, not a diagnosis of weakness.",
+  "evidence": [
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6872694",
+    "source": "Haugen et al. 2019, Sports Medicine Open — training and development of sprint performance",
+    "finding": "Acceleration and top-speed work is done at maximal effort with long rests; speed endurance and tempo are separate training zones."
+   },
+   {
+    "url": "https://dx.doi.org/10.1055/s-0042-111439",
+    "source": "Moran et al. 2017, Int J Sports Med — sprint training responses by maturity in male youth",
+    "finding": "Sprint training worked well mid- and post-growth spurt; effects before the growth spurt were unclear, so dose by maturity."
+   },
+   {
+    "url": "https://doi.org/10.1007/s40279-019-01138-1",
+    "source": "Bezodis et al. 2019, Sports Medicine — The Biomechanics of the Track and Field Sprint Start",
+    "finding": "Block push-off, first flight and first ground contacts described for block-start coaching."
+   },
+   {
+    "url": null,
+    "source": "Maturation-related adaptations in running speed in response to sprint training in youth soccer players",
+    "finding": "Supports sprint training across maturity stages; younger athletes are not excluded."
+   }
+  ],
+  "measures": [
+   {
+    "unit": "s",
+    "label": "Split time",
+    "better": "down",
+    "metric": "split_s",
+    "source": "timer"
+   },
+   {
+    "metric": "clearance_s",
+    "label": "Block clearance time",
+    "unit": "s",
+    "better": "down",
+    "source": "video"
+   },
+   {
+    "metric": "first_step_cm",
+    "label": "First-step length",
+    "unit": "cm",
+    "better": "up",
+    "source": "video"
+   },
+   {
+    "unit": "°",
+    "label": "Trunk angle, first 3 steps",
+    "better": "up",
+    "metric": "trunk_deg",
+    "source": "video"
+   },
+   {
+    "metric": "shin_deg",
+    "label": "Shin angle at touchdown",
+    "unit": "°",
+    "better": "up",
+    "source": "video"
+   },
+   {
+    "unit": "ms",
+    "label": "Ground contact",
+    "better": "down",
+    "metric": "contact_ms",
+    "source": "sensor"
+   }
+  ],
+  "working_when": "Setup is stable, set position holds tension, athlete projects out of the blocks with coordinated arms and rises progressively through 10–30 m.",
+  "progress_when": "Coach-approved movement competency."
+ },
+ {
+  "name": "LJ Approach with Check-Mark",
+  "category": "sprint_drill",
+  "instructions": "Long-jump approach run using a check-mark to steady step length before the board.",
+  "fault_keys": [
+   "rhythm_break"
+  ],
+  "doses": {
+   "S1": "6-step approach, check-mark set, 4 runs",
+   "S2": "10-step approach, 5 runs",
+   "S3": "Full approach, 5–6 runs",
+   "S4": "Full approach, 6 runs + jumps from it"
+  },
+  "mistakes": [
+   "Looking down at the board",
+   "Chopping or reaching on the last steps"
+  ],
+  "progression": "LJ Approach to Target Zone",
+  "regression": "LJ Short-Approach Takeoff",
+  "safety": "Full rest; count take-offs toward the session's jump total.",
+  "evidence": [
+   {
+    "url": "https://www.redalyc.org/pdf/3010/301047714001.pdf",
+    "source": "Makaruk et al. 2015, J Hum Sport Exerc — the role of a check-mark in step length adjustment in long jump",
+    "finding": "Low-skilled or inconsistent jumpers should use a check-mark in training and competition."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "toe_board_cm",
+    "label": "Toe-to-board distance",
+    "unit": "cm",
+    "better": "down",
+    "source": "video"
+   },
+   {
+    "metric": "footfall_sd_cm",
+    "label": "Footfall variability",
+    "unit": "cm",
+    "better": "down",
+    "source": "video"
+   },
+   {
+    "metric": "approach_s",
+    "label": "Approach speed, last 5 m",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   }
+  ],
+  "working_when": "Lands on the check-mark and the board with little last-step adjustment.",
+  "progress_when": "Toe-to-board distance stays consistent across runs in two sessions."
+ },
+ {
+  "name": "LJ Approach to Target Zone",
+  "category": "sprint_drill",
+  "instructions": "Full long-jump approach to a target zone that narrows to board width, training early visual steering.",
+  "fault_keys": [
+   "rhythm_break"
+  ],
+  "doses": {
+   "S1": "Full approach, wide target zone, 4 runs",
+   "S2": "Narrower zone, 5 runs",
+   "S3": "Board-width zone, 5–6 runs",
+   "S4": "Zone + take-off, 6 runs"
+  },
+  "mistakes": [
+   "Slowing to hit the zone",
+   "Eyes on the board too late"
+  ],
+  "progression": "LJ Full-Approach Run-Through",
+  "regression": "LJ Approach with Check-Mark",
+  "safety": "Full rest; count take-offs toward the session's jump total.",
+  "evidence": [
+   {
+    "url": "https://core.ac.uk/works/5843656",
+    "source": "Long-jump visual regulation study — run-throughs vs competition approaches",
+    "finding": "Run-throughs used less than half the visual regulation of real approaches; coaches should add visual-guidance exercises."
+   },
+   {
+    "url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/4047/3746",
+    "source": "Galloway & Connor — steering in the long-jump run-up (citing Hay 1988)",
+    "finding": "Jumpers steer the last strides of the approach; where steering starts varies by athlete."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "toe_board_cm",
+    "label": "Toe-to-board distance",
+    "unit": "cm",
+    "better": "down",
+    "source": "video"
+   },
+   {
+    "metric": "approach_s",
+    "label": "Approach speed, last 5 m",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "metric": "footfall_sd_cm",
+    "label": "Footfall variability",
+    "unit": "cm",
+    "better": "down",
+    "source": "video"
+   }
+  ],
+  "working_when": "Adjusts steps early and smoothly while keeping approach speed.",
+  "progress_when": "Hits the zone at full approach speed across two sessions."
+ },
+ {
+  "name": "Curve Sprint (both sides)",
+  "category": "sprint_drill",
+  "instructions": "Sprint along a marked arc on both the weak and good side.",
+  "fault_keys": [
+   "trunk_control",
+   "left_right"
+  ],
+  "doses": {
+   "S1": "3 reps each side, wide arc",
+   "S2": "4 reps each side",
+   "S3": "4–5 reps each side, tighter arc",
+   "S4": "5–6 reps each side"
+  },
+  "mistakes": [
+   "Slowing into the arc",
+   "Leaning from the waist"
+  ],
+  "progression": "Reactive Stimulus Cut",
+  "regression": "Curved-Run Acceleration",
+  "safety": "Full recovery; both sides every session; weak side first.",
+  "evidence": [
+   {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11694198/",
+    "source": "Solleiro-Duran et al. 2025, Biology of Sport — linear vs curvilinear sprint training in young soccer players",
+    "finding": "Six weeks of curve-sprint training in U16 players improved linear sprints, curve sprints on both sides and change of direction."
+   },
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7433323",
+    "source": "Fílter et al. 2020, Biology of Sport — curve sprinting in soccer",
+    "finding": "Curve sprinting relates to linear speed and jumping; most top-speed efforts in elite soccer are curved."
+   }
+  ],
+  "measures": [
+   {
+    "unit": "s",
+    "label": "Split time",
+    "better": "down",
+    "metric": "split_s",
+    "source": "timer"
+   },
+   {
+    "metric": "curve_deficit_pct",
+    "label": "Curve deficit, weak vs good side",
+    "unit": "%",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "unit": "ms",
+    "label": "Ground contact",
+    "better": "down",
+    "metric": "contact_ms",
+    "source": "sensor"
+   }
+  ],
+  "working_when": "Speed holds through the arc on both sides.",
+  "progress_when": "Weak-side time closes on the good side across two sessions."
+ },
+ {
+  "name": "505 Turn (180° change of direction)",
+  "category": "agility_drill",
+  "instructions": "Sprint through, plant and turn 180°, re-accelerate 5 m; both turning legs.",
+  "fault_keys": [
+   "trunk_control",
+   "left_right"
+  ],
+  "doses": {
+   "S1": "3 reps each way, controlled turn",
+   "S2": "4 reps each way",
+   "S3": "5 reps each way, full speed",
+   "S4": "5 reps each way, timed"
+  },
+  "mistakes": [
+   "Rounding the turn",
+   "Long braking with tall trunk"
+  ],
+  "progression": "Y-Agility Reactive Sprint",
+  "regression": "2-Step Deceleration",
+  "safety": "Full rest; test both turning legs.",
+  "evidence": [
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162567",
+    "source": "Sammoud et al. 2021 — change-of-direction deficit reliability in prepubertal soccer players",
+    "finding": "The 505 showed good reliability in prepubertal soccer players."
+   },
+   {
+    "url": "https://www.open-access.bcu.ac.uk/10104",
+    "source": "Clarke et al. 2020, Movement and Sport Sciences — phases of the 505 test",
+    "finding": "505 phases are reliable between sessions; score each turning direction separately."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "total_s",
+    "label": "Total time",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "metric": "turn_leg_s",
+    "label": "Each turning leg / direction",
+    "unit": "s",
+    "better": "even",
+    "source": "timer"
+   },
+   {
+    "metric": "cod_deficit_s",
+    "label": "Change-of-direction deficit",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   }
+  ],
+  "working_when": "Sharp 180° turn and fast re-acceleration off both legs.",
+  "progress_when": "Both turning legs within a close margin across two sessions."
+ },
+ {
+  "name": "Y-Agility Reactive Sprint",
+  "category": "agility_drill",
+  "instructions": "Sprint into a Y and cut left or right, first pre-planned, then to a cue.",
+  "fault_keys": [
+   "left_right",
+   "trunk_control"
+  ],
+  "doses": {
+   "S1": "4 reps, pre-planned direction",
+   "S2": "5 reps, light/partner cue",
+   "S3": "6 reps, reactive cue",
+   "S4": "6–8 reps, live opponent"
+  },
+  "mistakes": [
+   "Guessing before the cue",
+   "False step"
+  ],
+  "progression": "Reactive Stimulus Cut",
+  "regression": "505 Turn (180° change of direction)",
+  "safety": "Full rest; short reps.",
+  "evidence": [
+   {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7240391/",
+    "source": "Dugdale et al. 2020, Sports — reliability of change-of-direction and agility tests in youth soccer players",
+    "finding": "Pre-planned and reactive Y-sprint tests were assessed in youth players; use with caution in younger, less mature players."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "total_s",
+    "label": "Total time",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "unit": "ms",
+    "label": "Reaction time",
+    "better": "down",
+    "metric": "reaction_ms",
+    "source": "sensor"
+   },
+   {
+    "unit": "%",
+    "label": "Left–right difference",
+    "better": "down",
+    "metric": "lr_diff_pct",
+    "source": "sensor"
+   }
+  ],
+  "working_when": "Reads the cue and cuts the right way without slowing early.",
+  "progress_when": "Reactive time approaches pre-planned time across two sessions."
+ },
+ {
+  "name": "Sprint–Decelerate–Turn",
+  "category": "agility_drill",
+  "instructions": "Linear sprint, brake hard, turn and re-sprint.",
+  "fault_keys": [
+   "trunk_control",
+   "left_right"
+  ],
+  "doses": {
+   "S1": "4 reps, 10 m entry",
+   "S2": "5 reps, 15 m entry",
+   "S3": "6 reps, 20 m entry",
+   "S4": "6 reps, 20–30 m entry + re-sprint"
+  },
+  "mistakes": [
+   "Stopping tall",
+   "Knee caving in on the braking steps"
+  ],
+  "progression": "Reactive Stimulus Cut",
+  "regression": "2-Step Deceleration",
+  "safety": "Build entry speed over weeks; full rest.",
+  "evidence": [
+   {
+    "url": "https://salford-repository.worktribe.com/OutputFile/1485839",
+    "source": "Martínez-Hernández et al. 2022, Science and Medicine in Football — movements preceding goals",
+    "finding": "Linear sprints followed by deceleration and turns were the most common movements before goals in Premier League soccer."
+   },
+   {
+    "url": "https://link.springer.com/article/10.1007/s40279-022-01693-0",
+    "source": "Harper et al. 2022, Sports Medicine — requirements of horizontal deceleration",
+    "finding": "Braking steps carry high impact forces and loading rates; eccentric strength and reactive qualities decide how fast an athlete can stop."
+   }
+  ],
+  "measures": [
+   {
+    "unit": "",
+    "label": "Steps",
+    "better": "down",
+    "metric": "steps",
+    "source": "sensor"
+   },
+   {
+    "unit": "s",
+    "label": "Split time",
+    "better": "down",
+    "metric": "split_s",
+    "source": "timer"
+   },
+   {
+    "unit": "%",
+    "label": "Left–right difference",
+    "better": "down",
+    "metric": "lr_diff_pct",
+    "source": "sensor"
+   }
+  ],
+  "working_when": "Brakes in few steps, turns and re-accelerates without pause.",
+  "progress_when": "Steps to stop hold as entry speed rises."
+ },
+ {
+  "name": "Jab-Step Steal Start",
+  "category": "acceleration_drill",
+  "instructions": "Base-steal start with a short jab step toward second, then low projection.",
+  "fault_keys": [
+   "popping_up"
+  ],
+  "doses": {
+   "S1": "4 reps, 5 m",
+   "S2": "5 reps, 10 m",
+   "S3": "6 reps, to second base",
+   "S4": "6 reps, to second base, timed"
+  },
+  "mistakes": [
+   "Standing tall on the jab",
+   "Jab step too long"
+  ],
+  "progression": "Get-Off vs Stimulus",
+  "regression": "Lead to Steal Crossover Start",
+  "safety": "Full rest; electronic timing for steal times.",
+  "evidence": [
+   {
+    "url": "https://www.pubmed.gov/28632045/",
+    "source": "Base-stealing start biomechanics, 2017 (PubMed 28632045)",
+    "finding": "The jab-step start produced larger forward ground force than the crossover start."
+   },
+   {
+    "url": "https://www.jstage.jst.go.jp/article/iarshs/3/0/3_21/_article/-char/en",
+    "source": "Ritsumeikan pilot study — initial step patterns of MLB base stealers",
+    "finding": "About 92% of the MLB base stealers studied used the jab step."
+   },
+   {
+    "url": "https://digitalcommons.wku.edu/ijesab/vol16/iss2/47",
+    "source": "Matthews et al. — timing method and start technique for base stealing",
+    "finding": "Electronic timing is more accurate than a handheld stopwatch for steal times."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "steal_s",
+    "label": "Steal time",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "unit": "s",
+    "label": "Split time",
+    "better": "down",
+    "metric": "split_s",
+    "source": "timer"
+   },
+   {
+    "unit": "ms",
+    "label": "Reaction time",
+    "better": "down",
+    "metric": "reaction_ms",
+    "source": "sensor"
+   }
+  ],
+  "working_when": "Short jab, low projection and a fast first 3 steps.",
+  "progress_when": "Steal time steady across two sessions."
+ },
+ {
+  "name": "Lane Agility Drill",
+  "category": "agility_drill",
+  "instructions": "NBA Combine lane drill: sprint, shuffle, backpedal and shuffle around the key.",
+  "fault_keys": [
+   "left_right",
+   "trunk_control"
+  ],
+  "doses": {
+   "S1": "2 reps, walk-through each way",
+   "S2": "3 reps each way",
+   "S3": "3 reps each way, full speed",
+   "S4": "4 reps each way, timed"
+  },
+  "mistakes": [
+   "Crossing feet on the shuffle",
+   "Cutting corners"
+  ],
+  "progression": "Reactive Shuffle to Sprint",
+  "regression": "Lateral Shuffle",
+  "safety": "Full rest; good court surface.",
+  "evidence": [
+   {
+    "url": "https://www.topendsports.com/testing/tests/agility-lane.htm",
+    "source": "Lane Agility Drill — NBA Combine / SPARQ protocol",
+    "finding": "Standard protocol around the basketball key."
+   },
+   {
+    "url": "https://core.ac.uk/works/4499158",
+    "source": "Brown 2012, thesis — reliability and validity of the Lane Agility Test",
+    "finding": "Reliable within and between sessions in collegiate basketball players."
+   },
+   {
+    "url": "https://link.springer.com/10.1007/s40279-017-0772-5",
+    "source": "Taylor et al. 2017, Sports Medicine — multi-directional demands of sport",
+    "finding": "Basketball showed the most lateral movement of the sports studied, up to 450 per game."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "total_s",
+    "label": "Total time",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "metric": "turn_leg_s",
+    "label": "Each turning leg / direction",
+    "unit": "s",
+    "better": "even",
+    "source": "timer"
+   }
+  ],
+  "working_when": "Sprint, shuffle and backpedal transitions without false steps.",
+  "progress_when": "Both directions steady across two sessions."
+ },
+ {
+  "name": "Three-Quarter Court Sprint",
+  "category": "acceleration_drill",
+  "instructions": "Baseline to far free-throw line sprint (NBA Combine ¾-court sprint).",
+  "fault_keys": [
+   "popping_up"
+  ],
+  "doses": {
+   "S1": "3 reps",
+   "S2": "4 reps",
+   "S3": "5 reps",
+   "S4": "5–6 reps, timed"
+  },
+  "mistakes": [
+   "Upright first steps",
+   "Slowing before the line"
+  ],
+  "progression": "Transition Full-Court Sprint",
+  "regression": "Falling Starts",
+  "safety": "Full rest; every rep at full speed.",
+  "evidence": [
+   {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7241640",
+    "source": "Lockie et al. 2020, Int J Exerc Sci — NBA Combine tests in Division I players",
+    "finding": "Uses the ¾-court sprint as part of the NBA Combine battery."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "sprint_s",
+    "label": "Sprint time",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "unit": "s",
+    "label": "Split time",
+    "better": "down",
+    "metric": "split_s",
+    "source": "timer"
+   }
+  ],
+  "working_when": "Projected start and speed through the line.",
+  "progress_when": "Time steady across two sessions."
+ },
+ {
+  "name": "Swing Block Jump",
+  "category": "plyometric",
+  "instructions": "Volleyball block jump with a full arm swing, then with running-step footwork.",
+  "fault_keys": [
+   "arm_swing",
+   "left_right"
+  ],
+  "doses": {
+   "S1": "4 reps, no approach",
+   "S2": "5 reps, one step",
+   "S3": "6 reps, running-step footwork",
+   "S4": "6 reps each side, footwork + live cue"
+  },
+  "mistakes": [
+   "Arms not swinging through",
+   "Drifting into the net"
+  ],
+  "progression": "Block Footwork to Jump",
+  "regression": "Squat Jump / CMJ",
+  "safety": "Count jumps toward the session's jump total; full rest.",
+  "evidence": [
+   {
+    "url": "https://www.jssm.org/jssm-13-78.xml-Fulltext",
+    "source": "Ficklin et al. 2014, JSSM — swing vs traditional blocking",
+    "finding": "The swing block gave greater jump height, take-off velocity and blocking area."
+   },
+   {
+    "url": "https://jssm.org/jssm-10-452.xml-Fulltext",
+    "source": "JSSM 2011 — blocking technique with running-step footwork",
+    "finding": "The swing block was best for jump height and hand penetration."
+   }
+  ],
+  "measures": [
+   {
+    "unit": "cm",
+    "label": "Jump height",
+    "better": "up",
+    "metric": "height_cm",
+    "source": "sensor"
+   },
+   {
+    "metric": "hands_over_s",
+    "label": "Time to hands over net",
+    "unit": "s",
+    "better": "down",
+    "source": "video"
+   },
+   {
+    "unit": "%",
+    "label": "Left–right difference",
+    "better": "down",
+    "metric": "lr_diff_pct",
+    "source": "sensor"
+   }
+  ],
+  "working_when": "Higher block with hands over the net quickly.",
+  "progress_when": "Height holds with the footwork added, across two sessions."
+ },
+ {
+  "name": "Football 505 (10 + 5 yd)",
+  "category": "agility_drill",
+  "instructions": "505 adapted for football: 10 yd in, 180° turn, 5 yd out.",
+  "fault_keys": [
+   "trunk_control",
+   "left_right"
+  ],
+  "doses": {
+   "S1": "3 reps each way, controlled",
+   "S2": "4 reps each way",
+   "S3": "5 reps each way, full speed",
+   "S4": "5 reps each way, timed"
+  },
+  "mistakes": [
+   "Rounding the turn",
+   "Standing up out of the turn"
+  ],
+  "progression": "Reactive Shuffle to Sprint",
+  "regression": "2-Step Deceleration",
+  "safety": "Full rest; test both turning legs.",
+  "evidence": [
+   {
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27227795/",
+    "source": "Lockie et al. 2017, JSCR — adapting the 505 for American football",
+    "finding": "A 10 + 5 yd version of the 505 with reliability and usefulness reported."
+   }
+  ],
+  "measures": [
+   {
+    "metric": "total_s",
+    "label": "Total time",
+    "unit": "s",
+    "better": "down",
+    "source": "timer"
+   },
+   {
+    "metric": "turn_leg_s",
+    "label": "Each turning leg / direction",
+    "unit": "s",
+    "better": "even",
+    "source": "timer"
+   }
+  ],
+  "working_when": "Fast plant and drive out on both legs.",
+  "progress_when": "Both turning legs steady across two sessions."
+ },
+ {
+  "name": "Power Skip for Distance",
+  "category": "plyometric",
+  "instructions": "Skip for maximum distance per skip with a powerful arm drive.",
+  "fault_keys": [
+   "popping_up",
+   "arm_swing"
+  ],
+  "doses": {
+   "S1": "2×10 m",
+   "S2": "3×15 m",
+   "S3": "3×20 m",
+   "S4": "4×20 m"
+  },
+  "mistakes": [
+   "Skipping for height instead of distance",
+   "Short arm action"
+  ],
+  "progression": "Bounding",
+  "regression": "A-Skip",
+  "safety": "Count contacts toward the session total.",
+  "evidence": [
+   {
+    "url": "https://dxpprod.nsca.com/education/articles/nsca-coach/the-need-for-speedimproving-sprinting-performance-in-football-players/",
+    "source": "NSCA Coach — The Need for Speed: improving sprinting in football players",
+    "finding": "Broad jumps and power skips are listed as plyometrics for acceleration."
+   },
+   {
+    "url": "https://link.springer.com/doi/10.1007/s40279-020-01340-6",
+    "source": "Moran et al. 2021, Sports Medicine — vertical vs horizontal plyometric training",
+    "finding": "Horizontal jumps are at least as good as vertical jumps for vertical outcomes and better for horizontal ones."
+   }
+  ],
+  "measures": [
+   {
+    "unit": "",
+    "label": "Steps",
+    "better": "down",
+    "metric": "steps",
+    "source": "sensor"
+   },
+   {
+    "unit": "ms",
+    "label": "Ground contact",
+    "better": "down",
+    "metric": "contact_ms",
+    "source": "sensor"
+   },
+   {
+    "unit": "cm",
+    "label": "Distance",
+    "better": "up",
+    "metric": "distance_cm",
+    "source": "tape"
+   }
+  ],
+  "working_when": "Big horizontal push with a long, powerful arm drive.",
+  "progress_when": "Fewer skips for the same distance across two sessions."
+ }
+]
