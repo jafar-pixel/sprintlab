@@ -13,6 +13,7 @@ import { athleteVideos } from './profile';
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
 import { fitLane, GRADE_TEXT, type Mark } from './lanecal';
+import { contactMetrics } from './coneSpacing';
 import { SETUPS, NO_GRID, setupById, setupForDrill } from './testSetups';
 import { drawTestGrid } from './gridOverlay';
 import { joinRun, measureTest, type RunPart } from './testMeasure';
@@ -1725,6 +1726,20 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                       <span className="text-[#8A9AB5]">Foot contacts from the start: </span>
                       {steps.filter((st) => st.x != null && !st.issue).map((st) => `${st.side} ${(laneFit ? laneFit.toM(st.x!) : onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters })).toFixed(2)}`).join(' · ')} m
                     </div>
+                  )}
+                  {isCoach && video.athlete_id && realLane && laneFit && calib && !laneIssue && !follows && !track?.camera?.moving && !track?.camera?.x && fps >= 60 && laneFit.checkCm != null && laneFit.checkCm <= 5 && (
+                    <button type="button" className="rounded-lg border border-[#2A3A56] px-3 py-2 text-xs font-semibold text-[#FF9A4A]" onClick={async () => {
+                      if (!confirm('Confirm: one unrestricted sprint for the assigned athlete, fixed calibrated camera, every post-start touchdown reviewed, no walking or standing contacts.')) return;
+                      const start = prompt('Start type: standing or crouch', 'standing');
+                      if (start !== 'standing' && start !== 'crouch') return;
+                      const contacts = testSteps.map(st => ({ foot: st.side, tS: st.t, xM: st.x == null || st.issue ? NaN : laneFit.toM(st.x) }));
+                      try {
+                        if (contacts.some(c => !Number.isFinite(c.xM) || c.xM < 0 || c.xM > calib.meters)) throw Error('Review all touchdown positions inside the measured lane first.');
+                        contactMetrics(contacts);
+                        await navigator.clipboard.writeText(JSON.stringify([{ id: video.id, athleteId: video.athlete_id, protocol: start+'-'+calib.meters+'m', start, distanceM: calib.meters, reviewed: true, fixedCamera: true, calibrationErrorCm: laneFit.checkCm, fps, contacts }],null,2));
+                        alert('Draft video evidence copied. In Training > Cone Spacing, paste and add this trial.');
+                      } catch (e) { alert((e as Error).message); }
+                    }}>Copy unrestricted video evidence for Cone Spacing</button>
                   )}
                   <div className="flex flex-wrap gap-1.5">
                     <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? '📏 Reset the lane' : '📏 Set the lane'}</ToolBtn>

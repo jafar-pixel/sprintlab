@@ -1,3 +1,4 @@
+import { ConeSpacingPanel } from './ConeSpacingPanel';
 // The tabs of the Performance Workspace, each for the athlete that is open.
 import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, PersonStanding, Camera, Upload, Video as VideoIcon, MessageCircle } from 'lucide-react';
@@ -118,13 +119,13 @@ export function AssessmentTab({ me, athlete, onAssess }: { me: Me; athlete: Athl
 }
 
 // ── Training ────────────────────────────────────────────────────────────────
-type TSub = 'today' | 'self' | 'program' | 'ask';
+type TSub = 'today' | 'self' | 'program' | 'ask' | 'spacing';
 export function TrainingTab({ me, view, athlete, onRecord }: { me: Me; view: Me | null; athlete: AthleteRow; onRecord: () => void }) {
   const isCoach = me.role !== 'athlete';
   const [sub, setSub] = useState<TSub>('today');
   const subs: { id: TSub; label: string }[] = [
     { id: 'today', label: 'Today' }, { id: 'self', label: 'Strength & Plyo' },
-    ...(isCoach ? [{ id: 'program' as TSub, label: 'Program' }] : []), { id: 'ask', label: isCoach ? 'Ask' : 'Ask Coach' },
+    ...(isCoach ? [{ id: 'program' as TSub, label: 'Program' }, { id: 'spacing' as TSub, label: 'Cone Spacing' }] : []), { id: 'ask', label: isCoach ? 'Ask' : 'Ask Coach' },
   ];
   if (!view) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
   return (
@@ -141,6 +142,7 @@ export function TrainingTab({ me, view, athlete, onRecord }: { me: Me; view: Me 
           <PlanEditor athleteId={athlete.id} />
         </div>
       )}
+      {sub === 'spacing' && isCoach && <ConeSpacingPanel key={athlete.id} athleteId={athlete.id} />}
       {sub === 'ask' && <div className="max-w-3xl"><Ask key={athlete.id} me={view} docked /></div>}
     </div>
   );
@@ -241,3 +243,4 @@ export function ProgressTab({ view, athlete, isCoach, onAssess }: { view: Me | n
     </div>
   );
 }
+

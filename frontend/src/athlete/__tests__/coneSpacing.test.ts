@@ -1,0 +1,24 @@
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { heightUnits, researchIndex, buildConePlan, contactMetrics, assessConeTrials, type PlanInput, type Baseline, type GateTrial } from '../coneSpacing';
+
+const input:PlanInput={athleteId:'athlete-a',heightCm:172.72,population:'competitive-male',start:'crouch',distanceM:10,protocol:'crouch-10m'};
+const positions=[.6,1.5,2.6,3.9,5.3,6.9,8.5];
+const baseline=(id:string,shift=0):Baseline=>({id,athleteId:input.athleteId,protocol:input.protocol,start:input.start,distanceM:10,reviewed:true,fixedCamera:true,calibrationErrorCm:3,fps:120,contacts:positions.map((x,i)=>({xM:x+shift,tS:.2+i*.22,foot:i%2?'R':'L'}))});
+const calibrated=()=>buildConePlan({...input,baseline:[baseline('a',-.02),baseline('b'),baseline('c',.02)]});
+const gate=(id:string,phase:GateTrial['phase'],elapsedS:number):GateTrial=>({id,athleteId:input.athleteId,phase,elapsedS,protocol:input.protocol,distanceM:10,device:'test gates',startTrigger:'movement',conditions:'same',valid:true,layoutKey:calibrated().layoutKey,clearances:6,videoReviewed:true,faults:[]});
+const trials=()=>[...Array.from({length:3},(_,i)=>gate('b'+i,'baseline',2.2)),...Array.from({length:3},(_,i)=>gate('c'+i,'cones',2.3)),...Array.from({length:3},(_,i)=>gate('t'+i,'transfer',2.1))];
+test('standing height supports 220 cm, exact imperial carry',()=>{assert.equal(heightUnits(172.72).feet,5);assert.equal(heightUnits(172.72).remainingInches,8);assert.equal(heightUnits(220).meters,2.2);assert.throws(()=>heightUnits(221));assert.throws(()=>heightUnits(NaN));});
+test('research coefficients and monotone envelope',()=>{assert.equal(researchIndex('elementary',1),.628);assert.equal(researchIndex('competitive-male',1),.545);for(const p of ['elementary','competitive-male'] as const)for(let i=2;i<40;i++)assert.ok(researchIndex(p,i)>=researchIndex(p,i-1));});
+test('one cone between two landings, no start-flight assumption',()=>{const p=calibrated();assert.equal(p.source,'video-median');assert.equal(p.markers.length,6);assert.equal(p.markers[0].centerM,1.05);assert.equal(p.markers[1].centerM,2.05);assert.ok(p.markers.every(m=>m.centerM>m.fromContactM&&m.centerM<m.toContactM));assert.equal(p.status,'draft');});
+test('AMES cumulative distances and device range',()=>{const p=buildConePlan({...input,laserZeroOffsetM:.1});assert.equal(p.markers[0].amesM,Number((p.markers[0].centerM+.1).toFixed(3)));assert.ok(p.markers.every(m=>m.centerM<10));assert.throws(()=>buildConePlan({...input,distanceM:30,laserZeroOffsetM:.1}));});
+test('220 cm accepted but not labeled a validated prescription',()=>{const p=buildConePlan({...input,heightCm:220});assert.equal(p.source,'population-preview');assert.ok(p.warnings.some(w=>w.includes('Outside')));});
+test('step vs stride length and invalid alternating contacts',()=>{const b=baseline('a');const m=contactMetrics(b.contacts);assert.equal(m.stepLengthsM[0],.9);assert.equal(m.strideLengthsM[0],2);assert.throws(()=>contactMetrics([b.contacts[0],b.contacts[0],b.contacts[2]]));});
+test('no invented prior for individual population or insufficient evidence',()=>{assert.equal(buildConePlan({...input,population:'individual'}).markers.length,0);assert.equal(buildConePlan({...input,baseline:[baseline('a'),baseline('a'),baseline('a')]}).source,'population-preview');assert.equal(buildConePlan({...input,baseline:[baseline('a'),baseline('b'),{...baseline('c'),fixedCamera:false}]}).source,'population-preview');});
+test('timing cannot approve a population preview',()=>{assert.equal(assessConeTrials(buildConePlan(input),trials(),.05).action,'collect-baseline');});
+test('transfer requires evidence and protocol-specific MDC95',()=>{const p=calibrated();assert.equal(assessConeTrials(p,trials()).action,'descriptive-only');assert.equal(assessConeTrials(p,trials(),.05).action,'retain-review');assert.equal(assessConeTrials(p,trials(),.2).action,'hold-review');});
+test('faults, missing video, device mismatch and duplicate attempts fail closed',()=>{const p=calibrated();let t=trials();t[3].faults=['struck'];assert.equal(assessConeTrials(p,t,.05).action,'review-clearance');t=trials();t[3].videoReviewed=false;assert.equal(assessConeTrials(p,t,.05).action,'review-video');t=trials();t[3].device='different';assert.equal(assessConeTrials(p,t,.05).action,'incompatible');t=trials();t[3].id=t[0].id;assert.equal(assessConeTrials(p,t,.05).action,'incompatible');});
+
+test('cross-athlete evidence rejected',()=>{assert.equal(buildConePlan({...input,baseline:[baseline('a'),baseline('b'),{...baseline('c'),athleteId:'other'}]}).source,'population-preview');const t=trials();t[0].athleteId='other';assert.equal(assessConeTrials(calibrated(),t,.05).action,'incompatible');});
+
+test('a changed layout requires new clearance evidence',()=>{let t=trials();t[3].layoutKey='old';assert.equal(assessConeTrials(calibrated(),t,.05).action,'review-video');});
