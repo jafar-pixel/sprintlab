@@ -6,6 +6,18 @@ Development is the focus. Every circuit serves the athlete's limiters, stage and
 - 45–60 minutes, built from blocks in the order the coach sets for the day.
 - Sessions change by day; each athlete can carry a different plan inside the same session.
 
+## Weekend structure
+Circuits address each athlete's limiters. Athletes from different sports (track, football, soccer and other field sports) train in the same session, each with their own plan.
+
+**Saturday — speed and sprint mechanics, sport acceleration and change of direction**
+1. Sprint mechanics.
+2. Sport split: track does block and jump work; football, soccer and other field sports do change-of-direction work.
+3. Everyone together: sprint and power acceleration through the timing gates.
+
+**Sunday — strength and conditioning circuits**
+- Athletes with a conditioning limiter are grouped for sprint-endurance work.
+- Less mechanics; fewer drop-off blocks.
+
 ## Block types
 | Block | Use |
 |---|---|
