@@ -48,7 +48,7 @@ export function pickMdc(rows: RelRow[]): Map<string, Mdc> {
       ? (r.method ?? '').startsWith('published|abs') ? { abs: Number(r.mdc95), source: 'published', note: r.note ?? undefined } : { pct: Number(r.mdc95), source: 'published', note: r.note ?? undefined }
       : { abs: Number(r.mdc95), source: 'lab' };
     const cur = out.get(r.metric_id);
-    if (!cur || (cur.source === 'published' && m.source === 'lab')) out.set(r.metric_id, m);
+    if (!cur || (cur.source === 'lab' && m.source === 'published')) out.set(r.metric_id, m);
   }
   return out;
 }

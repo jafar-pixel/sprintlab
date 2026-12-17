@@ -38,7 +38,7 @@ describe('reassessment verdict', () => {
   });
 });
 
-describe('research reference until own retests exist', () => {
+describe('published research is the reference', () => {
   const pub = { metric_id: 'broad_jump', measurement_source: 'published', typical_error: null, mdc95: 5.68, method: 'published|pct|x', note: 'ref' };
   const abs = { metric_id: 'ten_yd', measurement_source: 'published', typical_error: 0.092, mdc95: 0.255, method: 'published|abs|x', note: 'ref' };
   const lab = { metric_id: 'broad_jump', measurement_source: 'timing_gate', typical_error: 0.05, mdc95: 0.14, method: 'lab', note: null };
@@ -50,9 +50,11 @@ describe('research reference until own retests exist', () => {
   it('uses an absolute published reference as is', () => {
     expect(mdcFor(pickMdc([abs]).get('ten_yd'), 1.9)).toBe(0.255);
   });
-  it('own retests replace the reference', () => {
-    const m = pickMdc([pub, lab]).get('broad_jump');
-    expect(m).toEqual({ abs: 0.14, source: 'lab' });
-    expect(pickMdc([lab, pub]).get('broad_jump')).toEqual({ abs: 0.14, source: 'lab' });
+  it('the published reference wins over athlete retests', () => {
+    expect(pickMdc([pub, lab]).get('broad_jump')?.source).toBe('published');
+    expect(pickMdc([lab, pub]).get('broad_jump')?.source).toBe('published');
+  });
+  it('athlete retests are used only where no published reference exists', () => {
+    expect(pickMdc([lab]).get('broad_jump')).toEqual({ abs: 0.14, source: 'lab' });
   });
 });
