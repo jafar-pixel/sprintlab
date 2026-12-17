@@ -26,6 +26,15 @@ The day sets the emphasis; the athletes' limiters set the groups, stations and d
 3. Each station gets a purpose that covers a group's limiter; each athlete's drill and dose at that station come from their own plan.
 4. Heart rate decides intensity for each athlete inside the session.
 5. Every limiter of every athlete present is covered by at least one block or station, or the session flags it to the coach.
+## Drop-off
+Drop-off is the point where an athlete hits their limit: times fall and form can't be held.
+
+- Measured live, per athlete: rep times through the timing gates against that athlete's best rep in the session; bar or movement velocity from sensors on lifts and jumps; form from video; heart rate.
+- Speed, mechanics, acceleration and power blocks: quality work. When an athlete reaches drop-off, their set ends and they move to the technical option or rest. The rest of the group carries on.
+- Conditioning and sprint-endurance blocks: the work is built to approach drop-off; when and how far each athlete drops is recorded as data for the endurance limiter.
+- Lifts: sets are stopped by velocity loss. In adolescent sprinters, a 10% velocity-loss threshold gave larger gains in 30 m sprint, jump and RSI than 20% or 30% (Wang et al. 2026, Frontiers in Physiology); higher velocity loss hurt sprint and jump adaptations in a meta-analysis (PMC9807551).
+- Repeated sprints: the average sprint decrement in repeated-sprint training is about 5% (Thurlow et al. 2023, Sports Medicine).
+
 ## Block types
 | Block | Use |
 |---|---|
