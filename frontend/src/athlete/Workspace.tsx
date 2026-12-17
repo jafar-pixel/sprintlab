@@ -14,6 +14,7 @@ import { AthleteProfile, Athletes } from './AthleteProfile';
 import { Guard } from './Guard';
 import { Knowledge } from './Knowledge';
 import { Studio } from './Studio';
+import { canUseCoachTools } from '../coach/access';
 import { AnalysisTab, AssessmentTab, GroupTab, ProgressTab, SensorsTab, TrainingTab } from './WorkspaceTabs';
 const LabView = lazy(() => import('./LabView'));
 
@@ -97,6 +98,9 @@ export function Workspace({ me }: { me: Me }) {
   const needAthlete = section === 'workspace' && !open && tab !== 'group';
   const body = (
     <MapAthlete.Provider value={open?.id ?? null}>
+      {section === 'workspace' && tab === 'training' && canUseCoachTools(me.role) && (
+        <a href="/coach/" className="mb-4 flex max-w-3xl items-center justify-between gap-4 rounded-2xl border border-[#2A3A56] bg-[#0B1526] p-4 hover:border-[#FF7A1A]"><span><span className="block font-bold text-white">Coach Tools</span><span className="block text-sm text-[#8A9AB5]">Open the separate training tools workspace. No athlete selection required.</span></span><span className="shrink-0 font-semibold text-[#FF9A4A]">Open →</span></a>
+      )}
       {section === 'workspace' && needAthlete && (
         <div className="flex flex-col gap-3">
           <div className="text-[15px] text-[#8A9AB5]">Choose an athlete to open their workspace.</div>
@@ -225,3 +229,4 @@ export function Workspace({ me }: { me: Me }) {
     </div>
   );
 }
+

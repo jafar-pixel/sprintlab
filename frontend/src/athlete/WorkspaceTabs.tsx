@@ -29,7 +29,7 @@ const pill = (on: boolean) => `shrink-0 h-10 px-4 rounded-xl text-[14px] font-se
 const action = 'h-11 px-4 rounded-xl border border-[#2A3A56] bg-[#0D1728] flex items-center gap-2 text-[14px] font-semibold text-[#E6ECF5] hover:border-[#FF7A1A]/60';
 
 // ── Analysis ────────────────────────────────────────────────────────────────
-export function AnalysisTab({ me, athlete, athletes, seed, refreshKey, onChanged }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; seed: Video | null; refreshKey: number; onChanged: () => void }) {
+export function AnalysisTab({ me, athlete, athletes, seed, refreshKey, onChanged, coachTools = false }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; seed: Video | null; refreshKey: number; onChanged: () => void; coachTools?: boolean }) {
   const isCoach = me.role !== 'athlete';
   const [clips, setClips] = useState<Video[] | null>(null);
   const [sel, setSel] = useState<Video | null>(seed);
@@ -90,7 +90,7 @@ export function AnalysisTab({ me, athlete, athletes, seed, refreshKey, onChanged
   return (
     <>
       <Guard key={sel.id} onBack={() => setSel(null)}>
-        <Studio embedded me={me} video={sel} athletes={athletes} onClose={() => setSel(null)} onChanged={() => { void load(); onChanged(); }} onPickClip={() => setMenu('clips')} />
+        <Studio embedded coachTools={coachTools} me={me} video={sel} athletes={athletes} onClose={() => setSel(null)} onChanged={() => { void load(); onChanged(); }} onPickClip={() => setMenu('clips')} />
       </Guard>
       {panel}
     </>
@@ -241,3 +241,4 @@ export function ProgressTab({ view, athlete, isCoach, onAssess }: { view: Me | n
     </div>
   );
 }
+

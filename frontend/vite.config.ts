@@ -23,6 +23,7 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
         assessment: path.resolve(__dirname, 'assessment/index.html'),
         athlete: path.resolve(__dirname, 'athlete/index.html'),
+        coach: path.resolve(__dirname, 'coach/index.html'),
       },
     },
   },
@@ -36,3 +37,4 @@ export default defineConfig({
     exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
   },
 });
+
