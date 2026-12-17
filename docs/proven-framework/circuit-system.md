@@ -13,7 +13,7 @@ The day sets the emphasis; the athletes' limiters set the groups, stations and d
 
 **Saturday — emphasis: speed and sprint mechanics, sport acceleration, change of direction**
 1. Everyone together, fresh: sprint and power acceleration through the timing gates.
-2. Sprint mechanics.
+2. Mechanics routes: four routes — position, rhythm, balance, reaction — with three drills each; athletes rotate through all four in small groups, and their faults pick the drill inside each route.
 3. Sport split: track does block and jump work; football, soccer and other field sports do change-of-direction work. Inside each split, athletes are grouped by limiter.
 4. Wrap.
 
