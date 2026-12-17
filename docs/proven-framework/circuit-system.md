@@ -18,7 +18,7 @@ The day sets the emphasis; the athletes' limiters set the groups, stations and d
 
 **Sunday — emphasis: strength and conditioning circuits**
 - Athletes are grouped by limiter: for example, a conditioning limiter puts an athlete in the sprint-endurance group; a strength limiter puts them in a strength circuit aimed at it.
-- Less mechanics; fewer drop-off blocks.
+- Less mechanics. Fewer blocks push athletes to drop-off; the sprint-endurance (conditioning-limiter) group is the main group that works to drop-off.
 
 **How a session is built**
 1. Check in: who is here, their sport, stage, plan, top limiters and heart-rate readiness.
