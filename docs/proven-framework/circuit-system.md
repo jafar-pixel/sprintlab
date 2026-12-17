@@ -12,9 +12,10 @@ Every session, both days, is built around the limiters of the athletes who are t
 The day sets the emphasis; the athletes' limiters set the groups, stations and drills inside it.
 
 **Saturday — emphasis: speed and sprint mechanics, sport acceleration, change of direction**
-1. Sprint mechanics.
-2. Sport split: track does block and jump work; football, soccer and other field sports do change-of-direction work. Inside each split, athletes are grouped by limiter.
-3. Everyone together: sprint and power acceleration through the timing gates.
+1. Everyone together, fresh: sprint and power acceleration through the timing gates.
+2. Sprint mechanics.
+3. Sport split: track does block and jump work; football, soccer and other field sports do change-of-direction work. Inside each split, athletes are grouped by limiter.
+4. Wrap.
 
 **Sunday — emphasis: strength and conditioning circuits**
 - Athletes are grouped by limiter: for example, a conditioning limiter puts an athlete in the sprint-endurance group; a strength limiter puts them in a strength circuit aimed at it.
