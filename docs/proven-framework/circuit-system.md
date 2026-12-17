@@ -49,6 +49,7 @@ The same circuit runs for 4, 8, 12, 16 or 32 athletes. Stations stay the same; t
 ## Stations
 - A station is a purpose, not a fixed drill. The day's focus (acceleration, top speed, change of direction, deceleration, reactive strength) sets each station's purpose.
 - Inside a station each athlete gets the drill and dose that fits them: drills linked to that purpose, matched to their limiters and development stage, dosed from the drill guide (S1–S4). Two athletes at one station can do different drills.
+- Every limiter station holds the same number of drills — three — each reaching the limiter by a different route: the sport-specific skill, the mechanics behind it, and the force or reactive quality under it (matching the mechanical, strength and endurance hypotheses in `limiter_diagnostics`). Athletes work through all three; alternatives in the guides (move up / step back) cover stage and equipment.
 - Drills come only from the coach's drill guides, by exact name.
 - Stations run on a clock the coach sets, using the work and rest in each drill's guide.
 
