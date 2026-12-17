@@ -42,3 +42,4 @@ After that, always work on `proven`.
 - Voice picker for Training Lab voice cues (offered).
 - Earlier backlog: zones conflict (2 vs 3 zones for 30 m), MEASURE.TRAIN.PROVE. logo file, OZ clip / hand-counted steps, security advisor migrations (prepare only), gate-time comparison, athlete profile sex / DOB / height, verify WitMotion on real hardware, contact time per rep.
 - The Movement Intelligence graphic contains a "JL Speed Benchmark Method" tag; swap if he sends a clean version.
+- Drill guides: all 164 exercise-library drills now have a guide (29 approved, 135 draft). Pack `proven_drillpack_2026_12b` (131 guides, source in `docs/proven-framework/drill-guides-2026-12b.json`) covers acceleration, change of direction, deceleration, reactive agility, mechanics, plyometrics, strength, repeated sprint, speed endurance and tempo, each with S1–S4 doses, measures and cited research. The 16 'PROVEN |' video entries have no guide until confirmed as drills.
