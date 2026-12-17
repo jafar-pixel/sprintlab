@@ -7,17 +7,25 @@ Development is the focus. Every circuit serves the athlete's limiters, stage and
 - Sessions change by day; each athlete can carry a different plan inside the same session.
 
 ## Weekend structure
-Circuits address each athlete's limiters. Athletes from different sports (track, football, soccer and other field sports) train in the same session, each with their own plan.
+Every session, both days, is built around the limiters of the athletes who are there. Athletes from different sports (track, football, soccer and other field sports) train together, each with their own plan.
 
-**Saturday — speed and sprint mechanics, sport acceleration and change of direction**
+The day sets the emphasis; the athletes' limiters set the groups, stations and drills inside it.
+
+**Saturday — emphasis: speed and sprint mechanics, sport acceleration, change of direction**
 1. Sprint mechanics.
-2. Sport split: track does block and jump work; football, soccer and other field sports do change-of-direction work.
+2. Sport split: track does block and jump work; football, soccer and other field sports do change-of-direction work. Inside each split, athletes are grouped by limiter.
 3. Everyone together: sprint and power acceleration through the timing gates.
 
-**Sunday — strength and conditioning circuits**
-- Athletes with a conditioning limiter are grouped for sprint-endurance work.
+**Sunday — emphasis: strength and conditioning circuits**
+- Athletes are grouped by limiter: for example, a conditioning limiter puts an athlete in the sprint-endurance group; a strength limiter puts them in a strength circuit aimed at it.
 - Less mechanics; fewer drop-off blocks.
 
+**How a session is built**
+1. Check in: who is here, their sport, stage, plan, top limiters and heart-rate readiness.
+2. Group athletes whose limiters overlap, within the day's emphasis and their sport split.
+3. Each station gets a purpose that covers a group's limiter; each athlete's drill and dose at that station come from their own plan.
+4. Heart rate decides intensity for each athlete inside the session.
+5. Every limiter of every athlete present is covered by at least one block or station, or the session flags it to the coach.
 ## Block types
 | Block | Use |
 |---|---|
