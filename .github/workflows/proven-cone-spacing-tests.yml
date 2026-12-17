@@ -2,9 +2,10 @@ name: PROVEN cone spacing tests
 on:
   pull_request:
     paths:
-      - 'frontend/src/athlete/coneSpacing.ts'
-      - 'frontend/src/athlete/ConeSpacingPanel.tsx'
-      - 'frontend/src/athlete/__tests__/coneSpacing.test.ts'
+      - 'frontend/src/coach/**'
+      - 'frontend/coach/**'
+      - 'frontend/vite.config.ts'
+      - 'frontend/src/athlete/Workspace.tsx'
       - 'frontend/src/athlete/WorkspaceTabs.tsx'
       - 'frontend/src/athlete/Studio.tsx'
       - '.github/workflows/proven-cone-spacing-tests.yml'
@@ -25,5 +26,5 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm test -- src/athlete/__tests__/coneSpacing.test.ts
+      - run: npm test -- src/coach/__tests__/coneSpacing.test.ts
       - run: npm run build

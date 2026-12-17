@@ -1,4 +1,3 @@
-import { ConeSpacingPanel } from './ConeSpacingPanel';
 // The tabs of the Performance Workspace, each for the athlete that is open.
 import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, PersonStanding, Camera, Upload, Video as VideoIcon, MessageCircle } from 'lucide-react';
@@ -30,7 +29,7 @@ const pill = (on: boolean) => `shrink-0 h-10 px-4 rounded-xl text-[14px] font-se
 const action = 'h-11 px-4 rounded-xl border border-[#2A3A56] bg-[#0D1728] flex items-center gap-2 text-[14px] font-semibold text-[#E6ECF5] hover:border-[#FF7A1A]/60';
 
 // ── Analysis ────────────────────────────────────────────────────────────────
-export function AnalysisTab({ me, athlete, athletes, seed, refreshKey, onChanged }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; seed: Video | null; refreshKey: number; onChanged: () => void }) {
+export function AnalysisTab({ me, athlete, athletes, seed, refreshKey, onChanged, coachTools = false }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; seed: Video | null; refreshKey: number; onChanged: () => void; coachTools?: boolean }) {
   const isCoach = me.role !== 'athlete';
   const [clips, setClips] = useState<Video[] | null>(null);
   const [sel, setSel] = useState<Video | null>(seed);
@@ -91,7 +90,7 @@ export function AnalysisTab({ me, athlete, athletes, seed, refreshKey, onChanged
   return (
     <>
       <Guard key={sel.id} onBack={() => setSel(null)}>
-        <Studio embedded me={me} video={sel} athletes={athletes} onClose={() => setSel(null)} onChanged={() => { void load(); onChanged(); }} onPickClip={() => setMenu('clips')} />
+        <Studio embedded coachTools={coachTools} me={me} video={sel} athletes={athletes} onClose={() => setSel(null)} onChanged={() => { void load(); onChanged(); }} onPickClip={() => setMenu('clips')} />
       </Guard>
       {panel}
     </>
@@ -119,13 +118,13 @@ export function AssessmentTab({ me, athlete, onAssess }: { me: Me; athlete: Athl
 }
 
 // ── Training ────────────────────────────────────────────────────────────────
-type TSub = 'today' | 'self' | 'program' | 'ask' | 'spacing';
+type TSub = 'today' | 'self' | 'program' | 'ask';
 export function TrainingTab({ me, view, athlete, onRecord }: { me: Me; view: Me | null; athlete: AthleteRow; onRecord: () => void }) {
   const isCoach = me.role !== 'athlete';
   const [sub, setSub] = useState<TSub>('today');
   const subs: { id: TSub; label: string }[] = [
     { id: 'today', label: 'Today' }, { id: 'self', label: 'Strength & Plyo' },
-    ...(isCoach ? [{ id: 'program' as TSub, label: 'Program' }, { id: 'spacing' as TSub, label: 'Cone Spacing' }] : []), { id: 'ask', label: isCoach ? 'Ask' : 'Ask Coach' },
+    ...(isCoach ? [{ id: 'program' as TSub, label: 'Program' }] : []), { id: 'ask', label: isCoach ? 'Ask' : 'Ask Coach' },
   ];
   if (!view) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
   return (
@@ -142,7 +141,6 @@ export function TrainingTab({ me, view, athlete, onRecord }: { me: Me; view: Me 
           <PlanEditor athleteId={athlete.id} />
         </div>
       )}
-      {sub === 'spacing' && isCoach && <ConeSpacingPanel key={athlete.id} athleteId={athlete.id} />}
       {sub === 'ask' && <div className="max-w-3xl"><Ask key={athlete.id} me={view} docked /></div>}
     </div>
   );

@@ -33,3 +33,6 @@ test('TrackSpeed CSV maps reviewed athlete, distance, trigger and mode',()=>{con
 test('CSV rejects duplicate runs, malformed quoting, unconfirmed imports and wrong protocol rows',()=>{assert.throws(()=>parseTrackSpeedCsv(csvHeader+'"unclosed'));assert.throws(()=>importTrackSpeed(parseTrackSpeedCsv(csvHeader+csvRow+'\n'+csvRow),csvConfig));assert.throws(()=>importTrackSpeed(parseTrackSpeedCsv(csvHeader+csvRow),{...csvConfig,confirmed:false}));assert.throws(()=>importTrackSpeed(parseTrackSpeedCsv(csvHeader+csvRow),{...csvConfig,distanceM:15}));});
 test('CSV units explicit and invalid time is rejected',()=>{const row=csvRow.replace(',10,2.15,',',10,2150,');assert.equal(importTrackSpeed(parseTrackSpeedCsv(csvHeader+row),{...csvConfig,timeUnit:'ms'})[0].elapsedS,2.15);assert.throws(()=>importTrackSpeed(parseTrackSpeedCsv(csvHeader+csvRow.replace(',2.15,',',2:15,')),csvConfig));});
 
+
+import { canUseCoachTools } from '../access';
+test('standalone coach entry only allows coach and admin roles',()=>{for(const role of ['coach','admin'])assert.equal(canUseCoachTools(role),true);for(const role of ['athlete','parent','unknown','',null,undefined])assert.equal(canUseCoachTools(role),false);});

@@ -13,7 +13,7 @@ import { athleteVideos } from './profile';
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
 import { fitLane, GRADE_TEXT, type Mark } from './lanecal';
-import { contactMetrics } from './coneSpacing';
+import { contactMetrics } from '../coach/coneSpacing';
 import { SETUPS, NO_GRID, setupById, setupForDrill } from './testSetups';
 import { drawTestGrid } from './gridOverlay';
 import { joinRun, measureTest, type RunPart } from './testMeasure';
@@ -50,7 +50,7 @@ const fmtT = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStar
 const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 border-red-500/40', fix: 'bg-orange-500/15 text-orange-300 border-orange-500/40', watch: 'bg-sky-500/10 text-[#FF9A4A] border-sky-500/30' };
 
 /** `embedded`: drawn inside the Performance Workspace (Analysis tab) instead of over the whole screen. `onPickClip`: the clip menu. */
-export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void }) {
+export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip, coachTools = false }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void; coachTools?: boolean }) {
   const isCoach = me.role !== 'athlete';
   const vRef = useRef<HTMLVideoElement>(null);
   const cRef = useRef<HTMLCanvasElement>(null);
@@ -1727,7 +1727,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                       {steps.filter((st) => st.x != null && !st.issue).map((st) => `${st.side} ${(laneFit ? laneFit.toM(st.x!) : onLane(st.x!, { start: calib.pts[0], finish: calib.pts[1], meters: calib.meters })).toFixed(2)}`).join(' · ')} m
                     </div>
                   )}
-                  {isCoach && video.athlete_id && realLane && laneFit && calib && !laneIssue && !follows && !track?.camera?.moving && !track?.camera?.x && fps >= 60 && laneFit.checkCm != null && laneFit.checkCm <= 5 && (
+                  {coachTools && (me.role === 'coach' || me.role === 'admin') && video.athlete_id && realLane && laneFit && calib && !laneIssue && !follows && !track?.camera?.moving && !track?.camera?.x && fps >= 60 && laneFit.checkCm != null && laneFit.checkCm <= 5 && (
                     <button type="button" className="rounded-lg border border-[#2A3A56] px-3 py-2 text-xs font-semibold text-[#FF9A4A]" onClick={async () => {
                       if (!confirm('Confirm: one unrestricted sprint for the assigned athlete, fixed calibrated camera, every post-start touchdown reviewed, no walking or standing contacts.')) return;
                       const start = prompt('Start type: standing or crouch', 'standing');
@@ -1737,7 +1737,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                         if (contacts.some(c => !Number.isFinite(c.xM) || c.xM < 0 || c.xM > calib.meters)) throw Error('Review all touchdown positions inside the measured lane first.');
                         contactMetrics(contacts);
                         await navigator.clipboard.writeText(JSON.stringify([{ id: video.id, athleteId: video.athlete_id, protocol: start+'-'+calib.meters+'m', start, distanceM: calib.meters, reviewed: true, fixedCamera: true, calibrationErrorCm: laneFit.checkCm, fps, contacts }],null,2));
-                        alert('Draft video evidence copied. In Training > Cone Spacing, paste and add this trial.');
+                        alert('Draft video evidence copied. In Coach Tools > Cone Strides, paste and add this trial.');
                       } catch (e) { alert((e as Error).message); }
                     }}>Copy unrestricted video evidence for Cone Spacing</button>
                   )}

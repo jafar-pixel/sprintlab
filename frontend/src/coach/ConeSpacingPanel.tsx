@@ -8,7 +8,7 @@ const exampleBaseline=JSON.stringify([{id:'video-1',athleteId:'selected-athlete-
 const exampleGate=JSON.stringify([{id:'gate-1',athleteId:'selected-athlete-id',phase:'baseline',protocol:'standing-10m',distanceM:10,device:'TrackSpeed',startTrigger:'first movement',conditions:'same lane, surface, shoes and session protocol',valid:true,elapsedS:2.4}],null,2);
 function parseList<T>(s:string):T[] { if(!s.trim())return []; const a:unknown=JSON.parse(s); if(!Array.isArray(a))throw Error('Evidence must be a JSON array.'); return a as T[]; }
 
-export function ConeSpacingPanel({athleteId}:{athleteId:string}) {
+export function ConeSpacingPanel({athleteId,allowAthleteEvidence=true}:{athleteId:string;allowAthleteEvidence?:boolean}) {
   const [height,setHeight]=useState('');
   const [population,setPopulation]=useState<Population>('elementary');
   const [start,setStart]=useState<Start>('standing');
@@ -52,7 +52,7 @@ export function ConeSpacingPanel({athleteId}:{athleteId:string}) {
       <p className="text-xs text-[#B8C4D8]">Keep AMES on a fixed reference; confirm the device's reference setting, aim at a flat target aligned with each cone center and set up before athletes enter the lane. No laser aimed at people.</p>
       <ul className="text-xs text-amber-300 list-disc pl-5">{plan.warnings.map(w=><li key={w}>{w}</li>)}</ul>
     </>}
-    <details className="border-t border-[#2A3A56] pt-3"><summary className="cursor-pointer font-semibold">Optional video and timing refinement</summary>
+    {allowAthleteEvidence&&<details className="border-t border-[#2A3A56] pt-3"><summary className="cursor-pointer font-semibold">Optional video and timing refinement</summary>
       <p className="text-xs mt-2 text-[#B8C4D8]">Current protocol: {protocol}. Athlete ID: {athleteId}. The research-based layout needs no previous video or measurements. If available, import reviewed unrestricted clips with consecutive post-start contacts from a fixed calibrated camera (≥60 fps, ≤5 cm check error).</p>
       <label className="block text-sm mt-2">Paste one Studio evidence export<textarea className={field+' font-mono text-xs'} rows={3} value={videoImport} onChange={e=>setVideoImport(e.target.value)} placeholder="Copy from Studio after reviewing the unrestricted sprint"/></label>
       <button type="button" className={button+' mt-2'} disabled={!videoImport.trim()} onClick={()=>{try{setVideos(JSON.stringify([...parseList<Baseline>(videos),...parseList<Baseline>(videoImport)],null,2));setVideoImport('');setImportError('');}catch(e){setImportError((e as Error).message);}}}>Add video trial</button>
@@ -62,7 +62,7 @@ export function ConeSpacingPanel({athleteId}:{athleteId:string}) {
       <label className="block text-sm mt-2">Gate trials (JSON)<textarea className={field+' font-mono text-xs'} rows={6} value={trials} onChange={e=>setTrials(e.target.value)} placeholder={exampleGate}/></label>
       <p className="text-xs text-[#B8C4D8]">Cone trials require the current layoutKey, videoReviewed, clearances and faults (empty array when none). Copy the draft below for layoutKey. Transfer trials are unrestricted runs after training. Use the same timing device, start trigger and conditions.</p>
       <label className="block text-sm mt-2">Protocol-specific MDC95 (seconds, optional)<input className={field} type="number" step=".001" min="0" value={mdc} onChange={e=>setMdc(e.target.value)}/></label>
-    </details>
+    </details>}
     {assessment&&<div className="rounded-lg bg-[#111E33] p-3"><div className="font-bold text-[#00E5FF]">Coaching recommendation · {assessment.action.replaceAll('-',' ')}</div><p className="text-sm">{assessment.rationale}</p>{assessment.deltaS!==null&&<p className="text-sm">Unrestricted median improvement: {assessment.deltaS.toFixed(3)} s</p>}</div>}
     <button className={button+' disabled:opacity-40'} disabled={!plan||!plan.markers.length} onClick={async()=>{if(!plan)return;try{await navigator.clipboard.writeText(JSON.stringify({plan,assessment},null,2));setCopied(true);}catch{setCopied(false);}}}>{copied?'Draft copied':'Copy training setup and recommendation'}</button>
     <p className="text-xs text-[#8A9AB5]">Local setup. No athlete record or drill card is written. Research: <a href="https://www.jstage.jst.go.jp/article/jcoaching/38/2/38_171/_article/-char/en" target="_blank" rel="noreferrer" className="underline">Kintaka 2025</a> · <a href="https://doi.org/10.34518/rjsp.18.0_10" target="_blank" rel="noreferrer" className="underline">stick drill proposal 2026</a>.</p>
