@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TrackSpeedImport } from './TrackSpeedImport';
 import { buildConePlan, assessConeTrials, type Baseline, type GateTrial, type Population, type Start } from './coneSpacing';
 
 const field='w-full rounded-lg border border-[#2A3A56] bg-[#111E33] px-3 py-2 text-white';
@@ -27,19 +28,19 @@ export function ConeSpacingPanel({athleteId}:{athleteId:string}) {
   }catch(e){return {plan:null,assessment:null,error:(e as Error).message};}})();
   const {plan,assessment,error}=calculated;
   return <section className="max-w-4xl rounded-2xl border border-[#1C2A42] bg-[#0D1728] p-4 sm:p-6 flex flex-col gap-4">
-    <header><div className="text-[#FF9A4A] text-xs font-bold tracking-widest">PROVEN · COACH TOOLS</div><h2 className="text-2xl font-black text-white">Progressive Cone Strides</h2><p className="text-sm text-[#B8C4D8]">AI-assisted spacing preview. Run directly over low-profile cones in one straight line. Coach review required.</p></header>
+    <header><div className="text-[#FF9A4A] text-xs font-bold tracking-widest">PROVEN · COACH TOOLS</div><h2 className="text-2xl font-black text-white">Progressive Cone Strides</h2><p className="text-sm text-[#B8C4D8]">Research-based training setup. Run directly over low-profile cones in one straight line. Coach review required.</p></header>
     <div className="grid sm:grid-cols-2 gap-3">
       <label className="text-sm">AMES standing height (cm)<input className={field} type="number" min="80" max="220" step=".01" value={height} onChange={e=>setHeight(e.target.value)} placeholder="172.72"/></label>
       <label className="text-sm">Acceleration distance (m)<select className={field} value={distance} onChange={e=>setDistance(e.target.value)}>{[5,10,15,20,25,30].map(d=><option key={d}>{d}</option>)}</select></label>
-      <label className="text-sm">Research reference<select className={field} value={population} onChange={e=>setPopulation(e.target.value as Population)}><option value="elementary">Elementary school (mixed sex)</option><option value="competitive-male">Competitive adult male sprinter</option><option value="individual">Individual / other population (video only)</option></select></label>
+      <label className="text-sm">Research reference<select className={field} value={population} onChange={e=>setPopulation(e.target.value as Population)}><option value="elementary">Elementary school (mixed sex)</option><option value="competitive-male">Competitive adult male sprinter</option><option value="individual">General developmental / individual</option></select></label>
       <label className="text-sm">Start protocol<select className={field} value={start} onChange={e=>setStart(e.target.value as Start)}><option value="standing">Standing</option><option value="crouch">Crouch</option></select></label>
-      <label className="text-sm">Measured first landing (m, optional)<input className={field} type="number" min="0" step=".01" value={first} onChange={e=>setFirst(e.target.value)} placeholder="Preview uses 40% of height"/></label>
+      <label className="text-sm">Measured first landing (m, optional)<input className={field} type="number" min="0" step=".01" value={first} onChange={e=>setFirst(e.target.value)} placeholder="Research estimate: 60% of height"/></label>
       <label className="text-sm">AMES zero behind start (m)<input className={field} type="number" min="0" max="2" step=".01" value={zero} onChange={e=>setZero(e.target.value)}/></label>
     </div>
     {error&&<p role="alert" className="text-amber-300 text-sm">{error}</p>}
     {plan&&<>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {[[plan.height.meters.toFixed(3)+' m','Height'],[plan.height.feet+' ft '+plan.height.remainingInches+' in','Converted'],[String(plan.markers.length),'Cones'],[plan.source==='video-median'?'Video median':'Preview','Source']].map(([v,label])=><div key={label} className="rounded-lg bg-[#111E33] p-3"><div className="text-xs text-[#8A9AB5]">{label}</div><div className="text-lg text-[#00E5FF] font-bold">{v}</div></div>)}
+        {[[plan.height.meters.toFixed(3)+' m','Height'],[plan.height.feet+' ft '+plan.height.remainingInches+' in','Converted'],[String(plan.markers.length),'Cones'],[plan.source==='research-reference'?'Research':plan.source==='video-median'?'Video median':'Video observation','Source']].map(([v,label])=><div key={label} className="rounded-lg bg-[#111E33] p-3"><div className="text-xs text-[#8A9AB5]">{label}</div><div className="text-lg text-[#00E5FF] font-bold">{v}</div></div>)}
       </div>
       <svg viewBox="0 0 640 100" role="img" aria-label="Cones along the lane centerline, from start to finish" className="w-full rounded-lg bg-[#111E33]">
         <path d="M20 17H620M20 83H620" stroke="#58718D"/><path d="M20 50H620" stroke="#58718D" strokeDasharray="4 5"/>
@@ -51,18 +52,20 @@ export function ConeSpacingPanel({athleteId}:{athleteId:string}) {
       <p className="text-xs text-[#B8C4D8]">Keep AMES on a fixed reference; confirm the device's reference setting, aim at a flat target aligned with each cone center and set up before athletes enter the lane. No laser aimed at people.</p>
       <ul className="text-xs text-amber-300 list-disc pl-5">{plan.warnings.map(w=><li key={w}>{w}</li>)}</ul>
     </>}
-    <details className="border-t border-[#2A3A56] pt-3"><summary className="cursor-pointer font-semibold">Video calibration & timing-gate evidence</summary>
-      <p className="text-xs mt-2 text-[#B8C4D8]">Current protocol: {protocol}. Athlete ID: {athleteId}. Supply three distinct reviewed unrestricted clips with consecutive post-start contacts from a fixed calibrated camera (≥60 fps, ≤5 cm check error). Paste actual evidence; sample structure is only illustrative.</p>
+    <details className="border-t border-[#2A3A56] pt-3"><summary className="cursor-pointer font-semibold">Optional video and timing refinement</summary>
+      <p className="text-xs mt-2 text-[#B8C4D8]">Current protocol: {protocol}. Athlete ID: {athleteId}. The research-based layout needs no previous video or measurements. If available, import reviewed unrestricted clips with consecutive post-start contacts from a fixed calibrated camera (≥60 fps, ≤5 cm check error).</p>
       <label className="block text-sm mt-2">Paste one Studio evidence export<textarea className={field+' font-mono text-xs'} rows={3} value={videoImport} onChange={e=>setVideoImport(e.target.value)} placeholder="Copy from Studio after reviewing the unrestricted sprint"/></label>
       <button type="button" className={button+' mt-2'} disabled={!videoImport.trim()} onClick={()=>{try{setVideos(JSON.stringify([...parseList<Baseline>(videos),...parseList<Baseline>(videoImport)],null,2));setVideoImport('');setImportError('');}catch(e){setImportError((e as Error).message);}}}>Add video trial</button>
       {importError&&<p role="alert" className="text-amber-300">{importError}</p>}
       <label className="block text-sm mt-2">Video contact evidence (JSON)<textarea className={field+' font-mono text-xs'} rows={6} value={videos} onChange={e=>setVideos(e.target.value)} placeholder={exampleBaseline}/></label>
+      <TrackSpeedImport key={protocol} athleteId={athleteId} protocol={protocol} distanceM={Number(distance)} onImport={incoming=>{const existing=parseList<GateTrial>(trials);if(incoming.some(r=>existing.some(t=>t.id===r.id)))throw Error('A source session/run was already imported. Remove the duplicate or use a different export.');setTrials(JSON.stringify([...existing,...incoming],null,2));}}/>
       <label className="block text-sm mt-2">Gate trials (JSON)<textarea className={field+' font-mono text-xs'} rows={6} value={trials} onChange={e=>setTrials(e.target.value)} placeholder={exampleGate}/></label>
       <p className="text-xs text-[#B8C4D8]">Cone trials require the current layoutKey, videoReviewed, clearances and faults (empty array when none). Copy the draft below for layoutKey. Transfer trials are unrestricted runs after training. Use the same timing device, start trigger and conditions.</p>
       <label className="block text-sm mt-2">Protocol-specific MDC95 (seconds, optional)<input className={field} type="number" step=".001" min="0" value={mdc} onChange={e=>setMdc(e.target.value)}/></label>
     </details>
     {assessment&&<div className="rounded-lg bg-[#111E33] p-3"><div className="font-bold text-[#00E5FF]">Coaching recommendation · {assessment.action.replaceAll('-',' ')}</div><p className="text-sm">{assessment.rationale}</p>{assessment.deltaS!==null&&<p className="text-sm">Unrestricted median improvement: {assessment.deltaS.toFixed(3)} s</p>}</div>}
-    <button className={button+' disabled:opacity-40'} disabled={!plan||!plan.markers.length} onClick={async()=>{if(!plan)return;try{await navigator.clipboard.writeText(JSON.stringify({plan,assessment},null,2));setCopied(true);}catch{setCopied(false);}}}>{copied?'Draft copied':'Copy draft setup and recommendation'}</button>
-    <p className="text-xs text-[#8A9AB5]">Local draft only. No athlete record or drill card is written. Research: <a href="https://www.jstage.jst.go.jp/article/jcoaching/38/2/38_171/_article/-char/en" target="_blank" rel="noreferrer" className="underline">Kintaka 2025</a> · <a href="https://doi.org/10.34518/rjsp.18.0_10" target="_blank" rel="noreferrer" className="underline">stick drill proposal 2026</a>.</p>
+    <button className={button+' disabled:opacity-40'} disabled={!plan||!plan.markers.length} onClick={async()=>{if(!plan)return;try{await navigator.clipboard.writeText(JSON.stringify({plan,assessment},null,2));setCopied(true);}catch{setCopied(false);}}}>{copied?'Draft copied':'Copy training setup and recommendation'}</button>
+    <p className="text-xs text-[#8A9AB5]">Local setup. No athlete record or drill card is written. Research: <a href="https://www.jstage.jst.go.jp/article/jcoaching/38/2/38_171/_article/-char/en" target="_blank" rel="noreferrer" className="underline">Kintaka 2025</a> · <a href="https://doi.org/10.34518/rjsp.18.0_10" target="_blank" rel="noreferrer" className="underline">stick drill proposal 2026</a>.</p>
   </section>;
 }
+
