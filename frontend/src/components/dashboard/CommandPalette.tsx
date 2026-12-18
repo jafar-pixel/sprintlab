@@ -9,7 +9,7 @@ import {
   Flag, RotateCcw, Upload, PanelLeftOpen,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useUI, STAGES, STAGE_ACCENT, type Stage } from './UIContext';
+import { useUI, STAGES, type Stage } from './UIContext';
 import { useVideoContext } from './VideoContext';
 import { useCommands } from './CommandContext';
 
@@ -123,7 +123,7 @@ export function CommandPalette({
       ['speed-0.5', '0.5×', '1/2 speed'],
       ['speed-1', '1×', 'Normal speed'],
       ['speed-2', '2×', '2× speed'],
-    ] as const).forEach(([id, label, desc]) => {
+    ] as const).forEach(([id, , desc]) => {
       a.push({
         id,
         label: `Set speed: ${desc}`,

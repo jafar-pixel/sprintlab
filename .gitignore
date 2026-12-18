@@ -26,3 +26,10 @@ docs/.vitepress/cache/
 .env
 frontend/public/mediapipe/
 frontend/public/_sample.webm
+
+.mcp.json
+.env.*
+*.dump
+
+/scripts/intelligence/__pycache__/
+/.proven-private/

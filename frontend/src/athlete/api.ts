@@ -276,6 +276,7 @@ export async function loadPose(videoId: string): Promise<PoseTrack | null> {
 /** Reference grid images for a Test Setup (proven_test_grids). Empty when none or not available. */
 export interface RefGrid { id: string; title: string; description: string | null; image_webp: string; width: number | null; height: number | null }
 export async function loadGrids(setupId: string): Promise<RefGrid[]> {
+  if (!sb) return [];
   const { data, error } = await sb.from('proven_test_grids').select('id, title, description, image_webp, width, height').eq('setup_id', setupId).order('sort');
   return error || !data ? [] : (data as RefGrid[]);
 }
@@ -300,6 +301,7 @@ let seeding: Promise<number> | null = null;
 /** Put any field grid that is not in the database yet into proven_test_grids (staff accounts only; others are refused by the database). */
 export function seedGrids(): Promise<number> {
   seeding ??= (async () => {
+    if (!sb) return 0;
     const { data, error } = await sb.from('proven_test_grids').select('id');
     if (error) return 0;
     const have = new Set((data ?? []).map((r: { id: string }) => r.id));

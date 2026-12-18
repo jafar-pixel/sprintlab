@@ -7,7 +7,7 @@ import type { Gate, Readiness, Session } from '../session';
 import { useFlowFromStore } from '../flowStore';
 import { CAMERAS, testById } from '../battery';
 import { BODY_STEPS } from '../bodySteps';
-import { dose, scoreOf, useProtocols, SCREEN_ITEMS, SCREEN_FALLBACK, CUE_SCALE } from '../protocols';
+import { dose, scoreOf, useProtocols, SCREEN_ITEMS, SCREEN_FALLBACK } from '../protocols';
 import { STATION_CUES, SCREEN_CUES, READINESS_SAY } from '../cues';
 import { linkRecording, openSession, saveAssessment, saveScreens, syncAttempts, syncSession, useCloud } from '../cloud';
 import { uploadVideo } from '../../athlete/api';

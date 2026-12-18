@@ -40,7 +40,7 @@ describe("today's training", () => {
 
 describe('sessions with no drills', () => {
   it('are skipped', () => {
-    const p = { ...P, plan: { weeks: P.plan.weeks.map((w) => ({ ...w, sessions: w.sessions.map((s) => s.key === 'T1' ? { ...s, blocks: [] } : s) })) } };
+    const p = { ...P, plan: { weeks: P.plan.weeks!.map((w) => ({ ...w, sessions: w.sessions.map((s) => s.key === 'T1' ? { ...s, blocks: [] } : s) })) } };
     const logs = [{ week: 3, session_key: 'T0', rpe: 6, notes: null, completed_at: '2026-11-28T18:00:00Z' }];
     expect(pickSession(p as never, logs, d('2026-12-01'))?.session.title).toBe('W4 Sat');
   });
