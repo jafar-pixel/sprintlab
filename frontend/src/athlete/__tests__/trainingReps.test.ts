@@ -17,7 +17,7 @@ const hops = (t0: number, n: number, flight: number, contact: number) => {
   out.push({ t: (t += 1 / HZ), g: 4 });
   return out;
 };
-const at = (t: number, mode: 'sprint' | 'plyo' | 'agility' | 'lift') => [{ t, mode }];
+const at = (t: number, mode: 'sprint' | 'plyo' | 'agility' | 'lift' | 'rhythm' | 'landing' | 'hold' | 'conditioning') => [{ t, mode }];
 
 describe('kind of work from the drill', () => {
   it('reads the drill-library categories', () => {

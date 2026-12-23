@@ -140,7 +140,6 @@ export function buildBodyReport(inp: BodyInput): FlowReport & { parts: { part: P
     const w = fs.filter((f) => ok(get(f), LSH, RSH)).map((f) => Math.abs(get(f)[LSH].x - get(f)[RSH].x));
     return w.length < 3 ? null : median(w) > 0.15 * body ? 'front' : 'side';
   };
-  const clipS = n / fps;
 
   // ── standing tall: height + proportions + posture ─────────────────────
   const st = longest(labels, 'stand');

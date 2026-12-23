@@ -1,0 +1,2 @@
+FROM sprintlab-proven-lab:latest
+RUN pip install --no-cache-dir 'psycopg[binary]==3.2.13'

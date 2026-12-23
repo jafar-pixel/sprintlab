@@ -1,0 +1,19 @@
+name: PROVEN development tests
+on:
+  push:
+    branches: [dev/proven-intelligence]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run isolated intelligence tests
+        working-directory: backend
+        run: python -m unittest intelligence.test_development_profile intelligence.test_development_workflow intelligence.test_orchestration -v

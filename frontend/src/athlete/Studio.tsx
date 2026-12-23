@@ -9,7 +9,6 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { YARD as LANE_YARD, implausible, laneChecks, laneDefault, levelLane, onLane } from './lane';
 import { BASE_DRILLS, drillName, loadGrids, seedGrids, type RefGrid, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
-import { ModeSwitch } from './ModeSwitch';
 
 const LabView = lazy(() => import('./LabView'));
 import type { AthleteRow, Me, Video } from './api';
@@ -1926,7 +1925,7 @@ function AddNote({ onAdd, at }: { onAdd: (body: string) => Promise<void>; at: st
 }
 
 /** Fine-scrub jog wheel: drag left/right to move frame by frame (like OnForm's flywheel). */
-function Jog({ onStep, disabled }: { onStep: (n: number) => void; disabled?: boolean }) {
+export function Jog({ onStep, disabled }: { onStep: (n: number) => void; disabled?: boolean }) {
   const last = useRef<number | null>(null);
   const acc = useRef(0);
   const [shift, setShift] = useState(0);

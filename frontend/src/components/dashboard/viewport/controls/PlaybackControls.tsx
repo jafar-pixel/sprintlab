@@ -47,7 +47,6 @@ interface PlaybackControlsProps {
 export function PlaybackControls({
   currentFrame,
   totalFrames,
-  fps,
   isPlaying,
   setIsPlaying,
   videoEnded,

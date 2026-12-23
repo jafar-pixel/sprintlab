@@ -55,7 +55,6 @@ import { ProvenTransport } from '../../../proven/ProvenTransport';
 export interface InitialClip { videoId: string; title?: string; heightM?: number | null }
 
 export const Viewport = ({ initialClip }: { initialClip?: InitialClip } = {}) => {
-  const sectionHeights = { header: '1.25rem' };
   const exportingRef = useRef(false);
 
   // ── Pose ──────────────────────────────────────────────────────────────────

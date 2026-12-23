@@ -1,0 +1,3 @@
+FROM aiq-proven-review:driver
+COPY backend/ /app/backend/
+COPY frontend/dist/ /app/frontend/dist/

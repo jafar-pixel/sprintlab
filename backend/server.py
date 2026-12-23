@@ -11,6 +11,9 @@ import tempfile, os
 from rtmlib import PoseTracker, Wholebody3d
 
 app = FastAPI()
+if os.getenv("PROVEN_COACH_PREVIEW") == "1":
+    from intelligence.api import router
+    app.include_router(router)
 print('Hello')
 app.add_middleware(
     CORSMiddleware,
