@@ -1,11 +1,11 @@
 // The drill / exercise card, opened as a pop-up: How to (demo, muscle map, dose for the athlete's
 // stage, how it's measured, what to watch for, easier / harder) and My tracking (every set saved).
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Play, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Play, X } from 'lucide-react';
 import { DrillTracker } from '../DrillTracker';
 import { bestSide, loadSide, paintSide, ROLE_WORD } from './scan';
 import type { Lit, ScanData, SideAssets } from './scan';
-import { CATEGORY, doseFor, faultName, musclesOfExercise, videoUrl } from './labData';
+import { CATEGORY, doseFor, faultName, framesOf, musclesOfExercise, videoUrl } from './labData';
 import type { Guide, Limiter } from './labData';
 
 const LBL = 'font-label text-[10px] tracking-[.08em] text-[#8ea3cf] uppercase';
@@ -54,7 +54,9 @@ export function LabCard({ g, data, stage, limiters, athleteId, guides, onOpen, o
 }) {
   const [tab, setTab] = useState<'how' | 'track'>('how');
   const [watch, setWatch] = useState(false);
-  useEffect(() => { setTab('how'); setWatch(false); }, [g.id]);
+  const [research, setResearch] = useState(false);
+  useEffect(() => { setTab('how'); setWatch(false); setResearch(false); }, [g.id]);
+  const { summary, frames } = framesOf(g.instructions);
   const muscles = musclesOfExercise(data, g.name);
   const counts = [1, 2, 3].map((r) => muscles.filter(([, x]) => x === r).length);
   const dose = doseFor(g, stage);
@@ -103,7 +105,20 @@ export function LabCard({ g, data, stage, limiters, athleteId, guides, onOpen, o
                 )}
               </div>
             </div>
-            {g.instructions && <p className="text-[13.5px] leading-relaxed text-[#c9d6e8]">{g.instructions}</p>}
+            {summary && <p className="text-[13.5px] leading-relaxed text-[#c9d6e8]">{summary}</p>}
+            {frames.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <div className={LBL}>Frame by frame</div>
+                <ol className="flex flex-col gap-1.5">
+                  {frames.map((f, i) => (
+                    <li key={i} className="flex gap-2.5 rounded-xl border border-[#2D7BFF]/25 bg-[#0a1534] px-3 py-2 text-[13.5px] leading-snug">
+                      <span className="w-6 h-6 shrink-0 rounded-full bg-[#2D7BFF]/25 text-[#9cc0ff] grid place-items-center font-metric text-[12px] font-bold">{i + 1}</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
             {dose && (
               <div className={`${BOX} px-3 py-2.5 flex items-center justify-between gap-3`}>
                 <div><div className={LBL}>Your dose · {dose.stage}</div><div className="font-metric text-[22px] font-bold text-white">{dose.dose}</div></div>
@@ -147,6 +162,23 @@ export function LabCard({ g, data, stage, limiters, athleteId, guides, onOpen, o
                     <div className="text-[11px] text-[#8ea3cf]">{k as string}</div><div className="text-[13px] font-semibold text-white leading-tight">{(n as string | null) ?? '–'}</div>
                   </button>
                 ))}
+              </div>
+            )}
+            {g.evidence.length > 0 && (
+              <div className={BOX}>
+                <button type="button" aria-expanded={research} onClick={() => setResearch((r) => !r)} className="w-full flex items-center gap-2 px-3 py-2.5 text-[14px] font-semibold text-white">
+                  <BookOpen className="w-4 h-4 text-[#4D8DFF]" />Research behind it · {g.evidence.length}<ChevronDown className={`ml-auto w-4 h-4 transition-transform ${research ? '' : '-rotate-90'}`} />
+                </button>
+                {research && (
+                  <div className="px-3 pb-3 flex flex-col gap-2">
+                    {g.evidence.map((e, i) => (
+                      <div key={i} className="text-[13px] leading-snug">
+                        <div className="text-[#c9d6e8]">{e.finding}</div>
+                        <div className="text-[11.5px] text-[#6f84ad] mt-0.5">{e.url ? <a href={e.url} target="_blank" rel="noreferrer" className="underline decoration-dotted hover:text-[#9cc0ff]">{e.source}</a> : e.source}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

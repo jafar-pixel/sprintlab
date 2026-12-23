@@ -11,6 +11,15 @@ export interface Guide {
   working_when: string | null; progress_when: string | null; progression: string | null; regression: string | null;
   mistakes: string[]; safety: string | null; instructions: string | null;
   gif: string | null; video: { bucket: string; path: string } | null;
+  /** the research behind the drill: source, finding and link */
+  evidence: { source: string; finding: string; url: string | null }[];
+}
+
+/** A guide's instructions: a short summary, then the demo frame by frame ("1. …" lines). */
+export function framesOf(instructions: string | null): { summary: string; frames: string[] } {
+  const lines = (instructions ?? '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const frames = lines.filter((l) => /^\d+[.)]\s/.test(l)).map((l) => l.replace(/^\d+[.)]\s+/, ''));
+  return { summary: lines.filter((l) => !/^\d+[.)]\s/.test(l)).join(' '), frames };
 }
 export type FaultMuscles = Record<string, { muscle: string; role: 1 | 2 | 3 }[]>;
 
@@ -44,10 +53,10 @@ export function loadGuides(): Promise<Guide[]> {
     guidesP = (async () => {
       if (!sb) return [];
       const { data, error } = await sb.from('proven_drill_guides')
-        .select('fault_keys, doses, measures, working_when, progress_when, progression, regression, mistakes, safety, status, exercise_library!inner(id, name, category, instructions, media_url, media_type, videos)')
+        .select('fault_keys, doses, measures, working_when, progress_when, progression, regression, mistakes, safety, status, evidence, exercise_library!inner(id, name, category, instructions, media_url, media_type, videos)')
         .eq('status', 'coach_approved');
       if (error) throw new Error(error.message);
-      type Row = { fault_keys: string[] | null; doses: Record<string, string> | null; measures: Measure[] | null; working_when: string | null; progress_when: string | null; progression: string | null; regression: string | null; mistakes: string[] | null; safety: string | null;
+      type Row = { fault_keys: string[] | null; doses: Record<string, string> | null; measures: Measure[] | null; working_when: string | null; progress_when: string | null; progression: string | null; regression: string | null; mistakes: string[] | null; safety: string | null; evidence: Guide['evidence'] | null;
         exercise_library: { id: string; name: string; category: string | null; instructions: string | null; media_url: string | null; media_type: string | null; videos: { bucket?: string; path?: string }[] | null } };
       return ((data ?? []) as unknown as Row[]).map((r) => {
         const e = r.exercise_library;
@@ -58,6 +67,7 @@ export function loadGuides(): Promise<Guide[]> {
           mistakes: r.mistakes ?? [], safety: r.safety, instructions: e.instructions,
           gif: demoImage(e.media_url),
           video: v ? { bucket: v.bucket!, path: v.path! } : null,
+          evidence: Array.isArray(r.evidence) ? r.evidence.filter((x) => x && x.source) : [],
         };
       }).sort((a, b) => a.name.localeCompare(b.name));
     })();

@@ -41,3 +41,15 @@ describe('Exercise Lab', () => {
     expect(doseFor(guides[1], 'S1')).toBeNull();
   });
 });
+
+import { framesOf } from '../lab/labData';
+describe('framesOf', () => {
+  it('splits the summary from numbered frames', () => {
+    const r = framesOf('Lean into the curve.\n1. Set up tall.\n2. Drive in.\n3. Stride out.');
+    expect(r.summary).toBe('Lean into the curve.');
+    expect(r.frames).toEqual(['Set up tall.', 'Drive in.', 'Stride out.']);
+  });
+  it('handles empty text', () => {
+    expect(framesOf(null)).toEqual({ summary: '', frames: [] });
+  });
+});
