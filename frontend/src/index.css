@@ -236,3 +236,7 @@
 /* Exercise Lab body scan: turn animation */
 @keyframes scanspinl { from { transform: perspective(900px) rotateY(40deg); opacity: .35 } to { transform: none; opacity: 1 } }
 @keyframes scanspinr { from { transform: perspective(900px) rotateY(-40deg); opacity: .35 } to { transform: none; opacity: 1 } }
+
+/* No visible scroll bars anywhere: content still scrolls by touch, wheel and keys. */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
