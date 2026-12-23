@@ -4,7 +4,7 @@
 // bottom bar.
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
-  BarChart3, Bell, ChevronRight, ClipboardList, Dumbbell, Home, Library as LibraryIcon, Menu, PlaySquare, Radio, Search, Settings, TrendingUp, Users,
+  BarChart3, Bell, PersonStanding, ChevronRight, ClipboardList, Dumbbell, Home, Library as LibraryIcon, Menu, PlaySquare, Radio, Search, Settings, TrendingUp, Users,
 } from 'lucide-react';
 import { ProvenLockup } from '../proven/brand/ProvenLogo';
 import { MapAthlete } from '../proven/testMaps';
@@ -16,8 +16,9 @@ import { Knowledge } from './Knowledge';
 import { Studio } from './Studio';
 import { AnalysisTab, AssessmentTab, GroupTab, ProgressTab, SensorsTab, TrainingTab } from './WorkspaceTabs';
 const LabView = lazy(() => import('./LabView'));
+const ExerciseLab = lazy(() => import('./lab/ExerciseLab').then((m) => ({ default: m.ExerciseLab })));
 
-export type WTab = 'analysis' | 'assessment' | 'training' | 'group' | 'sensors' | 'progress';
+export type WTab = 'analysis' | 'assessment' | 'training' | 'lab' | 'group' | 'sensors' | 'progress';
 type Section = 'workspace' | 'athletes' | 'library' | 'settings';
 
 declare const __BUILD__: string;
@@ -27,6 +28,7 @@ const TABS: { id: WTab; label: string; icon: React.ReactNode; coach?: boolean }[
   { id: 'analysis', label: 'Analysis', icon: <PlaySquare className="w-5 h-5" /> },
   { id: 'assessment', label: 'Assessment', icon: <ClipboardList className="w-5 h-5" /> },
   { id: 'training', label: 'Training', icon: <TrendingUp className="w-5 h-5" /> },
+  { id: 'lab', label: 'Exercise Lab', icon: <PersonStanding className="w-5 h-5" /> },
   { id: 'group', label: 'Group', icon: <Users className="w-5 h-5" />, coach: true },
   { id: 'sensors', label: 'Sensors', icon: <Radio className="w-5 h-5" /> },
   { id: 'progress', label: 'Progress', icon: <BarChart3 className="w-5 h-5" /> },
@@ -77,6 +79,7 @@ export function Workspace({ me }: { me: Me }) {
     { id: 'workspace', label: 'Workspace', icon: <Home className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'analysis', fn: () => go('analysis') },
     { id: 'assessment', label: 'Assessment', icon: <ClipboardList className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'assessment', fn: () => go('assessment') },
     { id: 'training', label: 'Training', icon: <Dumbbell className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'training', fn: () => go('training') },
+    { id: 'lab', label: 'Exercise Lab', icon: <PersonStanding className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'lab', fn: () => go('lab') },
     { id: 'group', label: 'Group Sessions', icon: <Users className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'group', fn: () => go('group'), coach: true },
     { id: 'sensors', label: 'Sensors', icon: <Radio className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'sensors', fn: () => go('sensors') },
     { id: 'progress', label: 'Progress', icon: <BarChart3 className="w-[22px] h-[22px]" />, on: section === 'workspace' && tab === 'progress', fn: () => go('progress') },
@@ -108,6 +111,7 @@ export function Workspace({ me }: { me: Me }) {
           {tab === 'analysis' && open && <AnalysisTab key={open.id} me={me} athlete={open} athletes={athletes} seed={clip} refreshKey={refresh} onChanged={() => { setRefresh((r) => r + 1); reloadAthletes(); }} />}
           {tab === 'assessment' && open && <AssessmentTab me={me} athlete={open} onAssess={startAssess} />}
           {tab === 'training' && open && <TrainingTab me={me} view={view} athlete={open} onRecord={() => go('analysis')} />}
+          {tab === 'lab' && open && <Suspense fallback={<div className="text-[13px] text-[#8A9AB5]">Loading the Exercise Lab…</div>}><ExerciseLab me={me} athlete={open} isCoach={!isAthlete} /></Suspense>}
           {tab === 'group' && <GroupTab me={me} athletes={athletes} onOpen={(a, t) => { pickAthlete(a); go(t); }} />}
           {tab === 'sensors' && open && <SensorsTab me={me} athlete={open} />}
           {tab === 'progress' && open && <ProgressTab view={view} athlete={open} isCoach={!isAthlete} onAssess={startAssess} />}

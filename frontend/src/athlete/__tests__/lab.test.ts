@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { doseFor, drillsFor, exercisesByMuscle, limitersOf } from '../lab/labData';
+import type { Guide } from '../lab/labData';
+import type { ScanData } from '../lab/scan';
+import type { ContextFinding } from '../../proven/context';
+
+const D: ScanData = {
+  dims: { front: [10, 20], right: [10, 20], back: [10, 20], left: [10, 20] }, groups: [],
+  muscles: [
+    { k: 'biceps_femoris', n: 'Outer hamstring', sci: '', g: 'Hamstrings', v: { back: { cx: 1, cy: 1 } } },
+    { k: 'gluteus_maximus', n: 'Glutes', sci: '', g: 'Glutes', v: { back: { cx: 1, cy: 1 } } },
+    { k: 'gastrocnemius', n: 'Calf', sci: '', g: 'Calves', v: { back: { cx: 1, cy: 1 } } },
+  ],
+  exercises: [{ n: 'B-Skip', c: 'sprint_drill', m: [[0, 1], [1, 2]] }, { n: 'Nordic / Eccentric Hamstring', c: 'strength', m: [[0, 1]] }, { n: 'Pogo Hops', c: 'plyometric', m: [[2, 1]] }],
+};
+const G = (name: string, category: string, faults: string[], doses: Record<string, string> = {}): Guide => ({
+  id: name, name, category, faults, doses, measures: [], working_when: null, progress_when: null, progression: null, regression: null, mistakes: [], safety: null, instructions: null, gif: null, video: null,
+});
+const guides = [G('B-Skip', 'sprint_drill', ['overstride', 'backside_recovery'], { S1: '2×15 m', S2: '3×20 m' }), G('Nordic / Eccentric Hamstring', 'strength', ['overstride']), G('Pogo Hops', 'plyometric', ['long_contact'])];
+const F = (fault: string, decision: ContextFinding['decision']): ContextFinding => ({ id: fault + decision, limiter: 'x', fault_key: fault, decision, primary: null, cause: null, label: null, test: null, value: null, confidence: null, note: null, muscles: null });
+const FM = { overstride: [{ muscle: 'biceps_femoris', role: 1 as const }, { muscle: 'gluteus_maximus', role: 1 as const }], long_contact: [{ muscle: 'gastrocnemius', role: 1 as const }] };
+
+describe('Exercise Lab', () => {
+  it('builds limiters from findings: one per fault, rejected left out, confirmed first', () => {
+    const l = limitersOf([F('long_contact', 'pending'), F('overstride', 'confirmed'), F('overstride', 'pending'), F('trunk_control', 'rejected')], FM, D);
+    expect(l.map((x) => x.fault)).toEqual(['overstride', 'long_contact']);
+    expect(l[0].confirmed).toBe(true);
+    expect(l[0].muscles.map((m) => m.idx)).toEqual([0, 1]);
+  });
+  it('finds the drills for a limiter, then narrows by muscle', () => {
+    const by = exercisesByMuscle(D);
+    expect(drillsFor(guides, { fault: 'overstride' }).map((p) => p.guide.name)).toEqual(['B-Skip', 'Nordic / Eccentric Hamstring']);
+    const glutes = drillsFor(guides, { fault: 'overstride', muscles: [1], byMuscle: by });
+    expect(glutes.map((p) => [p.guide.name, p.role])).toEqual([['B-Skip', 2]]);
+    expect(drillsFor(guides, { kind: 'exercises' }).map((p) => p.guide.name)).toEqual(['Nordic / Eccentric Hamstring']);
+    expect(drillsFor(guides, { q: 'pogo' }).map((p) => p.guide.name)).toEqual(['Pogo Hops']);
+  });
+  it('doses by stage, falling back to the nearest lower stage', () => {
+    expect(doseFor(guides[0], 'S2')).toEqual({ stage: 'S2', dose: '3×20 m' });
+    expect(doseFor(guides[0], 'S3')).toEqual({ stage: 'S2', dose: '3×20 m' });
+    expect(doseFor(guides[1], 'S1')).toBeNull();
+  });
+});

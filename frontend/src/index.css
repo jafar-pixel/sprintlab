@@ -232,3 +232,7 @@
 .proven-scrub { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px; background: linear-gradient(to right, #FF7A1A 0%, #FF7A1A var(--p, 0%), #5C6B82 var(--p, 0%), #5C6B82 100%); outline: none; }
 .proven-scrub::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 9999px; background: #fff; box-shadow: 0 0 0 3px #0B1526; cursor: pointer; }
 .proven-scrub::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 9999px; background: #fff; cursor: pointer; }
+
+/* Exercise Lab body scan: turn animation */
+@keyframes scanspinl { from { transform: perspective(900px) rotateY(40deg); opacity: .35 } to { transform: none; opacity: 1 } }
+@keyframes scanspinr { from { transform: perspective(900px) rotateY(-40deg); opacity: .35 } to { transform: none; opacity: 1 } }
