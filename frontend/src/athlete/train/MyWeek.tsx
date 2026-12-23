@@ -111,7 +111,7 @@ export function MyWeek({ me, athlete, isCoach }: { me: Me; athlete: AthleteRow; 
                   const g = byName(i.name);
                   return (
                     <button key={i.name} type="button" onClick={() => g && setCard(g)} className="flex items-center gap-3 rounded-[12px] border border-[#2D7BFF]/30 bg-[#0a1534] px-3 py-2.5 text-left">
-                      {g?.gif ? <img src={g.gif} alt="" className="w-10 h-10 rounded-lg bg-white object-cover shrink-0" /> : null}
+                      {g?.gif ? <img src={g.gif} alt="" className="w-10 h-10 rounded-lg bg-[#02060f] object-cover shrink-0" /> : null}
                       <span className="flex-1 min-w-0">
                         <span className="flex justify-between gap-2"><span className="font-semibold text-white text-[15px] truncate">{i.name}</span><span className="text-[12.5px] text-[#b9c8ea] shrink-0">{i.dose}</span></span>
                         <span className="flex gap-1.5 mt-0.5">

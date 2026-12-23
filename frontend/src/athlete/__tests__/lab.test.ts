@@ -53,3 +53,17 @@ describe('framesOf', () => {
     expect(framesOf(null)).toEqual({ summary: '', frames: [] });
   });
 });
+
+import { demosFor } from '../lab/labData';
+describe('demosFor', () => {
+  const decel = { id: 'bcb9d67c-2d0f-436c-8b06-fe096c347126', gif: '/demos/decel-2step-10m.gif' };
+  it('picks the GIF that matches the dose distance', () => {
+    expect(demosFor(decel, '6 reps from 20 m').list[demosFor(decel, '6 reps from 20 m').pick].label).toBe('20 m');
+    expect(demosFor(decel, '4 reps from 10 m').pick).toBe(1);
+    expect(demosFor(decel, '5 reps from 15 m').pick).toBe(1);
+  });
+  it('falls back to the single GIF', () => {
+    expect(demosFor({ id: 'x', gif: '/demos/a-skip.gif' }).list).toEqual([{ label: '', src: '/demos/a-skip.gif' }]);
+    expect(demosFor({ id: 'x', gif: null }).list).toEqual([]);
+  });
+});

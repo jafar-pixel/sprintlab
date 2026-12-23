@@ -39,6 +39,30 @@ const ROLE_N: Record<string, 1 | 2 | 3> = { primary: 1, secondary: 2, stabilizer
 
 // The app runs cross-origin isolated (FFmpeg needs it), so pictures from other sites are blocked.
 // ExerciseDB demo GIFs are kept in public/demos under the same file name.
+/** Extra demo GIFs for drills whose setup changes with distance. The first is the default. */
+export const DEMO_VARIANTS: Record<string, { label: string; src: string }[]> = {
+  'bcb9d67c-2d0f-436c-8b06-fe096c347126': [
+    { label: '5 m', src: '/demos/decel-2step-5m.gif' },
+    { label: '10 m', src: '/demos/decel-2step-10m.gif' },
+    { label: '20 m', src: '/demos/decel-2step-20m.gif' },
+  ],
+  'a1984624-4211-4918-a31a-b726d7977006': [
+    { label: '20 m', src: '/demos/flying-20.gif' },
+    { label: '30 m', src: '/demos/flying-30.gif' },
+  ],
+};
+/** The demo GIFs for a drill, and which one fits the athlete's dose (e.g. "4 reps from 10 m" → 10 m). */
+export function demosFor(g: Pick<Guide, 'id' | 'gif'>, dose?: string | null): { list: { label: string; src: string }[]; pick: number } {
+  const list = DEMO_VARIANTS[g.id] ?? (g.gif ? [{ label: '', src: g.gif }] : []);
+  let pick = Math.max(0, list.findIndex((d) => d.src === g.gif));
+  if (dose && list.length > 1) {
+    const nums = [...dose.matchAll(/(\d+)(?:\s*[–-]\s*\d+)?\s*m\b/g)].map((m) => Number(m[1]));
+    const i = list.findIndex((d) => nums.includes(parseFloat(d.label)));
+    if (i >= 0) pick = i;
+  }
+  return { list, pick };
+}
+
 export function demoImage(url: string | null): string | null {
   if (!url || !/\.(gif|webp|png|jpe?g)$/i.test(url)) return null;
   const m = url.match(/^https:\/\/static\.exercisedb\.dev\/media\/([A-Za-z0-9]+\.gif)$/);

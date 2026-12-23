@@ -153,7 +153,7 @@ function Row({ g, stage, sub, onClick }: { g: Guide; stage: string | null; sub?:
   const ex = isExercise(g.category);
   return (
     <button type="button" onClick={onClick} className="flex items-center gap-3 rounded-[14px] border border-[#2D7BFF]/30 bg-[#0a1534] px-3 py-2.5 text-left hover:border-[#2D7BFF]/70">
-      {g.gif ? <img src={g.gif} alt="" className="w-11 h-11 rounded-lg bg-white object-cover shrink-0" />
+      {g.gif ? <img src={g.gif} alt="" className="w-11 h-11 rounded-lg bg-[#02060f] object-cover shrink-0" />
         : <span className={`w-11 h-11 shrink-0 rounded-lg grid place-items-center font-label text-[9px] ${ex ? 'bg-[#13214a] text-[#4D8DFF]' : 'bg-[#0d2a3a] text-[#00E5FF]'}`}>{ex ? 'EXER.' : 'DRILL'}</span>}
       <span className="flex-1 min-w-0">
         <span className="block font-semibold text-white text-[15px] truncate">{g.name}</span>

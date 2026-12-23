@@ -5,7 +5,7 @@ import { BookOpen, ChevronDown, Play, X } from 'lucide-react';
 import { DrillTracker } from '../DrillTracker';
 import { bestSide, loadSide, paintSide, ROLE_WORD } from './scan';
 import type { Lit, ScanData, SideAssets } from './scan';
-import { CATEGORY, doseFor, faultName, framesOf, musclesOfExercise, videoUrl } from './labData';
+import { CATEGORY, demosFor, doseFor, faultName, framesOf, musclesOfExercise, videoUrl } from './labData';
 import type { Guide, Limiter } from './labData';
 
 const LBL = 'font-label text-[10px] tracking-[.08em] text-[#8ea3cf] uppercase';
@@ -26,9 +26,12 @@ export function MiniScan({ data, muscles, height = 200 }: { data: ScanData; musc
   );
 }
 
-function Demo({ g }: { g: Guide }) {
+function Demo({ g, dose }: { g: Guide; dose: string | null }) {
   const [url, setUrl] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
+  const { list, pick } = demosFor(g, dose);
+  const [i, setI] = useState(pick);
+  useEffect(() => setI(pick), [g.id, pick]);
   const vid = useRef<HTMLVideoElement>(null);
   useEffect(() => { let on = true; setUrl(null); if (g.video) void videoUrl(g.video).then((u) => on && setUrl(u)); return () => { on = false; }; }, [g.video]);
   useEffect(() => { if (vid.current) vid.current.playbackRate = slow ? 0.5 : 1; }, [slow, url]);
@@ -39,10 +42,19 @@ function Demo({ g }: { g: Guide }) {
       <button type="button" onClick={() => setSlow((s) => !s)} className="absolute right-2 bottom-2 rounded-md border border-white/60 bg-black/60 px-2 text-[12px] font-bold text-white">{slow ? '1×' : '0.5×'}</button>
     </div>
   );
-  if (g.gif) return (
-    <div className="relative h-full rounded-xl overflow-hidden bg-white grid place-items-center">
-      <img src={g.gif} alt={`${g.name} demo`} className="max-h-full max-w-full object-contain" />
+  const d = list[Math.min(i, list.length - 1)];
+  if (d) return (
+    <div className="relative h-full rounded-xl overflow-hidden bg-[#02060f] border border-[#2D7BFF]/30 grid place-items-center">
+      <img src={d.src} alt={`${g.name} demo${d.label ? ` · ${d.label}` : ''}`} className="max-h-full max-w-full object-contain" />
       <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">Demo · how to</span>
+      {list.length > 1 && (
+        <div className="absolute right-2 top-2 flex gap-1" role="tablist" aria-label="Distance">
+          {list.map((x, k) => (
+            <button key={x.src} type="button" role="tab" aria-selected={k === i} onClick={() => setI(k)}
+              className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold border ${k === i ? 'border-[#00E5FF] bg-[#00E5FF]/25 text-white' : 'border-white/40 bg-black/60 text-[#c9d6e8]'}`}>{x.label}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
   return null;
@@ -65,6 +77,13 @@ export function LabCard({ g, data, stage, limiters, athleteId, guides, onOpen, o
   const byName = (n: string | null) => (n ? guides.find((x) => x.name.toLowerCase() === n.toLowerCase()) ?? null : null);
   const easier = byName(g.regression), harder = byName(g.progression);
   const hasDemo = !!(g.video || g.gif);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    setWide(false);
+    const src = demosFor(g).list[0]?.src;
+    if (!src || g.video) return;
+    const im = new Image(); im.onload = () => setWide(im.naturalWidth / im.naturalHeight > 1.3); im.src = src;
+  }, [g]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#02050d]/75 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label={g.name} onClick={onClose}>
@@ -94,10 +113,11 @@ export function LabCard({ g, data, stage, limiters, athleteId, guides, onOpen, o
 
         {tab === 'how' ? (
           <div className="px-4 flex flex-col gap-3">
-            <div className={`grid gap-2 ${hasDemo ? 'grid-cols-[1.35fr_1fr]' : 'grid-cols-1'}`} style={{ height: 230 }}>
-              {hasDemo && <Demo g={g} />}
+            {hasDemo && wide && <div style={{ aspectRatio: '2 / 1' }}><Demo g={g} dose={dose?.dose ?? null} /></div>}
+            <div className={`grid gap-2 ${hasDemo && !wide ? 'grid-cols-[1.35fr_1fr]' : 'grid-cols-1'}`} style={{ height: hasDemo && wide ? 190 : 230 }}>
+              {hasDemo && !wide && <Demo g={g} dose={dose?.dose ?? null} />}
               <div className="rounded-xl border border-[#00E5FF]/45 bg-[#02060f] p-2 flex flex-col">
-                <div className="flex-1 min-h-0">{muscles.length ? <MiniScan data={data} muscles={muscles} height={hasDemo ? 150 : 170} /> : <div className="h-full grid place-items-center text-[12px] text-[#8ea3cf]">No muscle links for this drill.</div>}</div>
+                <div className="flex-1 min-h-0">{muscles.length ? <MiniScan data={data} muscles={muscles} height={hasDemo && !wide ? 150 : 140} /> : <div className="h-full grid place-items-center text-[12px] text-[#8ea3cf]">No muscle links for this drill.</div>}</div>
                 {muscles.length > 0 && (
                   <div className="text-[12px] leading-5">
                     {counts.map((n, i) => n ? <div key={i}><span style={{ color: ['#00E5FF', '#4D8DFF', '#7E93C9'][i] }}>●</span> {ROLE_WORD[i + 1]} · {n}</div> : null)}
