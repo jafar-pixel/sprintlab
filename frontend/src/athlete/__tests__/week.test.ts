@@ -39,6 +39,12 @@ describe('training week', () => {
     expect(track.days[0].blocks.some((b) => b.key === 'cod')).toBe(false);
     expect(field.days[0].blocks.find((b) => b.key === 'cod')!.items[0].name).toBe('505 Turn');
   });
+  it('only picks drills the day\'s venue has equipment for, and marks private gym days', () => {
+    const w = buildWeek({ ...base, limiters: ['overstride'], identity: 'sprinter', privateDays: [2], canDo: (d, v) => !(d === 'Nordic' && v === 'own') });
+    expect(w.days[1]).toMatchObject({ kind: 'private', venue: 'gym' });
+    expect(w.days[1].blocks.find((b) => b.key === 'lower')!.items[0].name).toBe('Nordic');
+    expect(w.days[3].blocks.find((b) => b.key === 'lower')).toBeUndefined();
+  });
   it('before an assessment, covers the drill families evenly', () => {
     const w = buildWeek({ ...base, limiters: [], strengths: [], identity: 'sprinter' });
     expect(w.general).toBe(true);

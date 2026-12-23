@@ -20,7 +20,10 @@ export const RULES = {
   accelSessionM: { value: [100, 300], source: 'Haugen et al. 2019, Table 2 — acceleration total session volume 100–300 m.' },
 } as const;
 
-export type DayKind = 'coach_sprint' | 'coach_sc' | 'own_hi' | 'own_tech' | 'rest';
+export type DayKind = 'coach_sprint' | 'coach_sc' | 'own_hi' | 'own_tech' | 'private' | 'rest';
+/** Where a day happens decides which drills fit: the track on weekends, the box gym for weekday
+ *  private sessions, or the athlete's own place (no gear unless they add it). */
+export type Venue = 'track' | 'gym' | 'own';
 export type BlockKey = 'sprint' | 'cod' | 'plyo' | 'lower' | 'core';
 /** PROVEN performance identities: speed and sprinting first, for track and for field sports. */
 export type Identity = 'sprinter' | 'jumper' | 'runs_with_speed' | 'movement';
@@ -28,7 +31,7 @@ export type Identity = 'sprinter' | 'jumper' | 'runs_with_speed' | 'movement';
 export const FIELD: Identity[] = ['runs_with_speed', 'movement'];
 export interface Item { name: string; dose: string; stage: string; forFault: string | null; keeps?: boolean; category: string | null }
 export interface Block { key: BlockKey; title: string; items: Item[] }
-export interface Day { dow: number; label: string; kind: DayKind; title: string; faults: string[]; blocks: Block[] }
+export interface Day { dow: number; label: string; kind: DayKind; venue: Venue | null; title: string; faults: string[]; blocks: Block[] }
 export interface Week { days: Day[]; general: boolean; plyoContacts: number; notes: string[] }
 
 export interface WeekInput {
@@ -42,6 +45,10 @@ export interface WeekInput {
   /** youth through young adult, male and female; sets which published ranges apply */
   age: number | null;
   identity: Identity;
+  /** weekdays (1–5) with a private session with the coach at the box gym */
+  privateDays?: number[];
+  /** whether a drill can be done at a venue, from its equipment (coach-approved list) */
+  canDo?: (drill: string, venue: Venue) => boolean;
 }
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -112,8 +119,13 @@ export function buildWeek(inp: WeekInput): Week {
   const ownFaults = (turn: number) => (general ? [faults[(turn * 2) % faults.length], faults[(turn * 2 + 1) % faults.length]] : faults);
   const keepFaults = inp.strengths.filter((s) => !faults.includes(s));
 
+  const canDo = inp.canDo ?? (() => true);
   const ownDay = (dow: number, hi: boolean, turn: number): Day => {
+    const priv = inp.privateDays?.includes(dow) ?? false;
+    const venue: Venue = priv ? 'gym' : 'own';
     const fs = ownFaults(turn), used = new Set<string>();
+    // Drills that cannot be done at this day's venue count as used, so the next one is picked.
+    for (const m of pool.values()) for (const l of m.values()) for (const g of l) if (!canDo(g.name, venue)) used.add(g.name);
     const take = (f: string, k: Kind) => { const g = pick(pool, f, k, turn, used); if (g) used.add(g.name); return g; };
     const sprint: Item[] = [], cod: Item[] = [], plyo: Item[] = [], lower: Item[] = [], core: Item[] = [];
     const field = FIELD.includes(inp.identity);
@@ -142,14 +154,15 @@ export function buildWeek(inp: WeekInput): Week {
       { key: 'lower' as const, title: 'Strength · lower body', items: lower },
       { key: 'core' as const, title: 'Strength · core', items: core },
     ].filter((b) => b.items.length);
-    return { dow, label: DOW[dow], kind: hi ? 'own_hi' : 'own_tech', title: hi ? 'Sprint + plyometrics + core' : 'Mechanics + strength', faults: fs, blocks };
+    const title = (priv ? 'Private session · ' : '') + (hi ? 'Sprint + plyometrics + core' : 'Mechanics + strength');
+    return { dow, label: DOW[dow], kind: priv ? 'private' : hi ? 'own_hi' : 'own_tech', venue, title, faults: fs, blocks };
   };
 
   const days: Day[] = [
     ownDay(1, true, 0), ownDay(2, false, 1), ownDay(3, true, 2), ownDay(4, false, 3),
-    { dow: 5, label: 'Fri', kind: 'rest', title: 'Rest', faults: [], blocks: [] },
-    { dow: 6, label: 'Sat', kind: 'coach_sprint', title: 'Sprint work with Coach Jafar', faults, blocks: [] },
-    { dow: 0, label: 'Sun', kind: 'coach_sc', title: 'Strength & conditioning with Coach Jafar', faults, blocks: [] },
+    { dow: 5, label: 'Fri', kind: 'rest', venue: null, title: 'Rest', faults: [], blocks: [] },
+    { dow: 6, label: 'Sat', kind: 'coach_sprint', venue: 'track', title: 'Sprint work with Coach Jafar', faults, blocks: [] },
+    { dow: 0, label: 'Sun', kind: 'coach_sc', venue: 'track', title: 'Strength & conditioning with Coach Jafar', faults, blocks: [] },
   ];
   const plyoContacts = days.flatMap((d) => d.blocks.filter((b) => b.key === 'plyo').flatMap((b) => b.items)).reduce((s, i) => s + contactsOf(i.dose), 0);
   const notes: string[] = [];
