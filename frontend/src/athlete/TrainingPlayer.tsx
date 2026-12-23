@@ -37,7 +37,9 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
   const [set, setSet] = useState(1);
   const [phase, setPhase] = useState<'work' | 'rest' | 'finish'>('work');
   const [left, setLeft] = useState(0);
-  const [voice, setVoice] = useState(true);
+  const [voice, setVoice] = useState(false);
+  const [runTime, setRunTime] = useState('');
+  const [load, setLoad] = useState('');
   const [logs, setLogsState] = useState<SetRecord[]>([]);
   const logsRef = useRef<SetRecord[]>([]);
   const setLogs = (f: (l: SetRecord[]) => SetRecord[]) => { logsRef.current = f(logsRef.current); setLogsState(logsRef.current); };
@@ -77,6 +79,8 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
     const now = Date.now();
     const rec: SetRecord = {
       exercise: E.name, set, target: E.target, unit: E.unit, done: count,
+      time_s: E.unit === 'm' && runTime.trim() && Number.isFinite(Number(runTime)) ? Number(runTime) : null,
+      load: E.unit === 'reps' && load.trim() ? load.trim() : null,
       video: ai ? { id: null, queued: true, reps: ai.vr.reps, unit: ai.vr.unit, signal: ai.vr.signal, tracked_pct: ai.vr.tracked_pct } : clip ? { id: null, queued: true, reps: null, unit: 'reps', signal: '', tracked_pct: 0 } : null,
       sensor: sensorForSet(sensors, setAt, now),
       started_at: new Date(setAt).toISOString(), ended_at: new Date(now).toISOString(),
@@ -88,7 +92,7 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
       uploads.current.push(keepClip(me, { athleteId: athlete.id, drill: E.name, title: `${E.name} · set ${set}`, recorded: c.recorded, blob: c.blob, track: a?.track ?? null, measurements: a?.measurements ?? {} })
         .then((id) => setLogs((l) => l.map((x, i) => (i === idx && x.video ? { ...x, video: { ...x.video, id, queued: !id } } : x)))));
     }
-    setClip(null); setAi(null);
+    setClip(null); setAi(null); setRunTime('');
     if (set < E.sets) { setSet(set + 1); setCount(E.target); setLeft(E.restS); setPhase('rest'); say(`Rest ${E.restS} seconds.`, voice); return; }
     nextExercise();
   };
@@ -156,19 +160,39 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
               <>
                 <SetCamera mode={mode} clip={clip} onClip={setClip} onAnalysis={setAi} heightM={me.heightM} onCompare={(c, tr) => void openCompare(c, tr)} />
                 <div className="rounded-2xl bg-[#0D1728] border border-[#1C2A42] p-5 flex flex-col items-center gap-4">
-                  <div className="text-[15px] text-[#C9D4E5]">Set {set} of {E.sets}{E.perSide ? ' · each side' : ''}</div>
-                  <div className="flex items-center gap-5">
-                    <button type="button" onClick={() => setCount((c) => Math.max(0, c - (E.unit === 's' ? 5 : 1)))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">−</button>
-                    <div className="text-center"><div className="text-[56px] font-black tabular-nums leading-none">{count}</div><div className="text-[13px] text-[#8A9AB5]">{unitWord(E)} done</div></div>
-                    <button type="button" onClick={() => setCount((c) => c + (E.unit === 's' ? 5 : 1))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">+</button>
-                  </div>
+                  {E.unit === 'm' ? (
+                    // A sprint: each set is one run. Record the run and its time, not metres.
+                    <>
+                      <div className="text-[15px] text-[#C9D4E5]">Run {set} of {E.sets}{E.target ? ` · ${E.target} m` : ''}</div>
+                      <label className="flex flex-col items-center gap-1">
+                        <span className="text-[13px] text-[#8A9AB5]">Time (s) · from the gates, a sensor or a stopwatch</span>
+                        <input value={runTime} onChange={(e) => setRunTime(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="–.––" aria-label="Run time in seconds"
+                          className="w-40 h-14 rounded-xl bg-[#111E33] border border-[#2A3A56] text-center text-[32px] font-black tabular-nums" />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-[15px] text-[#C9D4E5]">Set {set} of {E.sets}{E.perSide ? ' · each side' : ''}</div>
+                      <div className="flex items-center gap-5">
+                        <button type="button" aria-label="One less" onClick={() => setCount((c) => Math.max(0, c - (E.unit === 's' ? 5 : 1)))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">−</button>
+                        <div className="text-center"><div className="text-[56px] font-black tabular-nums leading-none">{count}</div><div className="text-[13px] text-[#8A9AB5]">{E.unit === 's' ? 'seconds held' : E.unit === 'contacts' ? 'contacts' : 'reps'}{ai && aiTrusted(ai) ? ' · counted by video' : ''}</div></div>
+                        <button type="button" aria-label="One more" onClick={() => setCount((c) => c + (E.unit === 's' ? 5 : 1))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">+</button>
+                      </div>
+                      {E.unit === 'reps' && (
+                        <label className="flex items-center gap-2 text-[13px] text-[#8A9AB5]">Load
+                          <input value={load} onChange={(e) => setLoad(e.target.value)} placeholder="BW, 20 kg, red band" aria-label="Load"
+                            className="w-40 h-10 rounded-lg bg-[#111E33] border border-[#2A3A56] px-2 text-[15px] text-white" />
+                        </label>
+                      )}
+                    </>
+                  )}
                   {(ai || sensorForSet(sensors, setAt, Date.now())) && (
                     <div className="flex flex-wrap justify-center gap-2 text-[12px]">
                       {ai && (aiTrusted(ai) ? <span className="rounded-full border border-[#2BFF88]/40 px-2.5 py-1 text-[#2BFF88]">Video: {ai.vr.reps} {ai.vr.unit === 's' ? 's' : ai.vr.unit}</span> : <span className="rounded-full border border-[#FF9A4A]/40 px-2.5 py-1 text-[#FF9A4A]">Video: athlete not seen clearly, count yours</span>)}
                       <SensorChip s={sensorForSet(sensors, setAt, Date.now())} />
                     </div>
                   )}
-                  <button type="button" onClick={setDone} className="h-12 px-8 rounded-xl bg-[#FF7A1A] text-black text-[16px] font-black shadow-[0_0_18px_#FF7A1A55]">Set done</button>
+                  <button type="button" onClick={setDone} className="h-12 px-8 rounded-xl bg-[#FF7A1A] text-black text-[16px] font-black shadow-[0_0_18px_#FF7A1A55]">{E.unit === 'm' ? 'Run done' : 'Set done'}</button>
                 </div>
               </>
             )}

@@ -1,5 +1,5 @@
 // The tabs of the Performance Workspace, each for the athlete that is open.
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ClipboardList, PersonStanding, Camera, Upload, Video as VideoIcon, MessageCircle } from 'lucide-react';
 import type { AthleteRow, Me, Video } from './api';
 import { drillName } from './api';
@@ -19,7 +19,7 @@ import { PlanEditor } from './PlanEditor';
 import { SensorBar } from './SensorBar';
 import type { SensorSummary } from './sensors';
 import { saveSensorSession } from './training';
-import { SelfGuided } from './SelfGuided';
+const MyWeek = lazy(() => import('./train/MyWeek').then((m) => ({ default: m.MyWeek })));
 import { fmtDate } from './ui';
 import type { WTab } from './Workspace';
 
@@ -118,13 +118,14 @@ export function AssessmentTab({ me, athlete, onAssess }: { me: Me; athlete: Athl
 }
 
 // ── Training ────────────────────────────────────────────────────────────────
-type TSub = 'today' | 'self' | 'program' | 'ask';
+type TSub = 'week' | 'today' | 'program' | 'ask';
 export function TrainingTab({ me, view, athlete, onRecord }: { me: Me; view: Me | null; athlete: AthleteRow; onRecord: () => void }) {
   const isCoach = me.role !== 'athlete';
-  const [sub, setSub] = useState<TSub>('today');
+  const [sub, setSub] = useState<TSub>('week');
+  // My week is the training. A program the coach assigned by hand stays under its own tab for the coach.
   const subs: { id: TSub; label: string }[] = [
-    { id: 'today', label: 'Today' }, { id: 'self', label: 'Strength & Plyo' },
-    ...(isCoach ? [{ id: 'program' as TSub, label: 'Program' }] : []), { id: 'ask', label: isCoach ? 'Ask' : 'Ask Coach' },
+    { id: 'week', label: 'My week' },
+    ...(isCoach ? [{ id: 'today' as TSub, label: 'Assigned plan' }, { id: 'program' as TSub, label: 'Program' }] : []), { id: 'ask', label: isCoach ? 'Ask' : 'Ask Coach' },
   ];
   if (!view) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
   return (
@@ -132,8 +133,8 @@ export function TrainingTab({ me, view, athlete, onRecord }: { me: Me; view: Me 
       <div className="flex gap-2 overflow-x-auto no-scrollbars">
         {subs.map((s) => <button key={s.id} type="button" onClick={() => setSub(s.id)} className={pill(sub === s.id)}>{s.id === 'ask' && <MessageCircle className="inline w-4 h-4 mr-1.5 -mt-0.5" />}{s.label}</button>)}
       </div>
-      {sub === 'today' && <div className="max-w-3xl"><Today key={athlete.id} me={view} onRecord={onRecord} /></div>}
-      {sub === 'self' && <SelfGuided key={athlete.id} me={view} athlete={athlete} />}
+      {sub === 'week' && <Suspense fallback={<div className="text-[13px] text-[#8A9AB5]">Building your week…</div>}><MyWeek key={athlete.id} me={view} athlete={athlete} isCoach={isCoach} /></Suspense>}
+      {sub === 'today' && isCoach && <div className="max-w-3xl"><Today key={athlete.id} me={view} onRecord={onRecord} /></div>}
       {sub === 'program' && isCoach && (
         <div className="max-w-5xl flex flex-col gap-3">
           <Prescribe athleteId={athlete.id} onPlan={() => setSub('today')} />

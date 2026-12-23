@@ -20,6 +20,10 @@ export interface SetRecord {
   exercise: string; set: number; target: number; unit: Unit;
   /** the count the athlete confirmed */
   done: number | null;
+  /** a sprint run's time in seconds (timing gates, sensor or typed) */
+  time_s?: number | null;
+  /** load for a strength set as the athlete gave it: "20 kg", "BW", "red band" */
+  load?: string | null;
   video: SetVideo | null; sensor: SetSensor | null;
   started_at: string; ended_at: string;
 }
@@ -101,7 +105,7 @@ export async function saveTrainingSession(me: Me, athleteId: string, rec: Traini
 }
 
 // ── a drill's history (the drill card tracker) ──────────────────────────────
-export interface DrillDay { date: string; title: string; sets: SetRecord[]; total: number; best: number | null; unit: Unit }
+export interface DrillDay { date: string; title: string; sets: SetRecord[]; total: number; best: number | null; unit: Unit; bestTime?: number | null }
 export interface DrillHistory { days: DrillDay[]; clips: Video[] }
 
 /** Old self-guided rows kept { exercise, set, done }. */
@@ -127,7 +131,15 @@ export async function drillHistory(athleteId: string, name: string): Promise<Dri
     }
     if (!sets.length) continue;
     const vals = sets.map((s) => s.done ?? 0);
-    days.push({ date: r.created_at, title, sets, total: vals.reduce((a, b) => a + b, 0), best: vals.length ? Math.max(...vals) : null, unit: sets[0].unit });
+    const times = sets.map((s) => s.time_s).filter((x): x is number => typeof x === 'number' && x > 0);
+    days.push({ date: r.created_at, title, sets, total: vals.reduce((a, b) => a + b, 0), best: vals.length ? Math.max(...vals) : null, unit: sets[0].unit, bestTime: times.length ? Math.min(...times) : null });
   }
   return { days, clips: (vv.data ?? []) as Video[] };
+}
+
+/** Keys of the training sessions saved since a date (the week's done days). */
+export async function sessionsSince(athleteId: string, sinceIso: string): Promise<{ key: string; at: string }[]> {
+  if (!sb) return [];
+  const { data } = await sb.from('proven_sensor_sessions').select('session_key, created_at').eq('athlete_id', athleteId).gte('created_at', sinceIso).limit(200);
+  return ((data ?? []) as { session_key: string | null; created_at: string }[]).filter((r) => r.session_key).map((r) => ({ key: r.session_key!, at: r.created_at }));
 }

@@ -1,0 +1,1213 @@
+{
+"Backward Sled Drag": {
+"equipment": "sled, straps",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Barbell Clean and Press": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Deadlift": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Front Squat": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Glute Bridge": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Good Morning": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Lunge": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Romanian Deadlift (RDL)": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Single Leg Deadlift": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Standing Calf Raise": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Barbell Straight Leg Deadlift": {
+"equipment": "barbell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": true
+},
+"Bent-Knee Soleus Raise": {
+"equipment": "bench or box or seated calf machine, dumbbell",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Copenhagen Plank": {
+"equipment": "bench or box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Dead Bug (anti-extension)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Dumbbell Romanian Deadlift": {
+"equipment": "dumbbell",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Dumbbell Single Leg Deadlift": {
+"equipment": "dumbbell",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Glute Bridge March": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"High-Velocity Band Hamstring Curl": {
+"equipment": "long band, anchor",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Hip Thrust / Bridge": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Kettlebell Goblet Squat": {
+"equipment": "kettlebell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Kettlebell Swing": {
+"equipment": "kettlebell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Long-Lever Bridge Hold (hamstring)": {
+"equipment": "floor or bench",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Monster Walk (Lateral Band)": {
+"equipment": "mini band",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Nordic / Eccentric Hamstring": {
+"equipment": "partner or anchor",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Overcoming Isometric Squat Push (strap/pins)": {
+"equipment": "rack with pins or strap",
+"track": false,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Pallof Press (Band)": {
+"equipment": "resistance band",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Rear-Foot-Elevated Split Squat": {
+"equipment": "bench or box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Resistance Band Hip Thrusts": {
+"equipment": "resistance band",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Single Leg Calf Raise": {
+"equipment": "step, dumbbell (optional)",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Single-Leg Hip Thrust": {
+"equipment": "bench or box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Smith Machine Sprint Lunge": {
+"equipment": "smith machine",
+"track": false,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Split Squat": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Tibialis / Calf-Stiffness ISO": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Trap Bar Deadlift": {
+"equipment": "trap bar",
+"track": false,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Trap-Bar Jump / Jump-Pull": {
+"equipment": "trap bar",
+"track": false,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Walking Lunge": {
+"equipment": "dumbbell (optional)",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"1-Foot Layup Takeoff Jump": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"A-Bound / Alternate Bound": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Approach Jump (2-Foot)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Approach Jump for Height": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Bounding": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Box Jump": {
+"equipment": "box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Box Jump (Concentric)": {
+"equipment": "box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Broad Jump (Stick)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Calf Isometric → Pogo Contrast": {
+"equipment": "wall or rack",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Depth Jump": {
+"equipment": "box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Depth-to-Broad": {
+"equipment": "box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Drop-and-Stick Landing": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Hurdle Hop → 10 m Sprint": {
+"equipment": "hurdles",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"LJ Short-Approach Takeoff": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Landing-to-Reload (Block)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Lateral Pogo (side-to-side)": {
+"equipment": "line",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Line / Low Hurdle Hops": {
+"equipment": "hurdles",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Med-Ball Scoop Toss → 10 m Sprint": {
+"equipment": "medicine ball 2–4 kg",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Penultimate-Step Drill": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Pogo Hops": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Power Skip for Distance": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"RSI Drop Jump (12 in box, recorded)": {
+"equipment": "box",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeated Approach Jumps": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeated CMJ (Reload)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeated Hurdle Hops": {
+"equipment": "hurdles",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Single-Leg Bound (Distance)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Single-Leg Hop": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Single-Leg Pogo": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Skater Bound": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Snap-Down": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Spike Approach (3/4-Step)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Squat Jump / CMJ": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Standing Triple Jump": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Swing Block Jump": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"TJ Bounding Rhythm": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"TJ Hop-Step-Jump": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"3-Point / Stance Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"3-Point Stance 10-Yard Split": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"3-Point Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Acceleration Wickets": {
+"equipment": "hurdles, wickets",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Batter-Box Exit": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Block Start + Clearance": {
+"equipment": "starting blocks",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Block Start – 30 m Acceleration": {
+"equipment": "starting blocks",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Curved-Run Acceleration": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Falling Run into Accel": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Falling Starts": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"First-Step Attack": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Get-Off vs Stimulus": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Half-Kneeling Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Heavy Sled Sprint (≈50% speed loss)": {
+"equipment": "sled, harness, plates",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Home-to-First Acceleration": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Jab-Step Steal Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Partner-Resisted March → Release Sprint": {
+"equipment": "partner, band or towel",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Positional Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Push-Up / Prone Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Race Starts (head-to-head)": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Resisted March": {
+"equipment": "sled, resistance band",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Resisted Sled Sprint": {
+"equipment": "sled, plates",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Resisted Sprint": {
+"equipment": "sled, resistance band",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Separation First-Step": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Short Hill Sprint (10–20 m)": {
+"equipment": "hill 3–8° incline",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Standing 3-Point Drive": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Three-Quarter Court Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"A-Skip": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Assisted Sprint (slight downhill 1–3°)": {
+"equipment": "gentle slope or band tow",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"B-Skip": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Build-Ups / Ins-and-Outs": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Butt Kicks": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Curve Sprint (both sides)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Fly 10 Record-Rank": {
+"equipment": "timing gates or laser, cones",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Flying 10": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Flying 20-30": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"High Knees": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"LJ Approach to Target Zone": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"LJ Approach with Check-Mark": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"LJ Full-Approach Run-Through": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Light Sled Sprint (≤10% speed loss)": {
+"equipment": "sled, harness",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Max-Velocity Wickets": {
+"equipment": "hurdles, wickets",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Pursuit Angle Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Recovery Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Rounding-Base Curved Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Transition Full-Court Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"A-March": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Ankling / Low Dribble": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Arm-Action Drill": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Banded Hip-Flexor March": {
+"equipment": "mini band",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"High Knee March": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Hurdle Rhythm Walkovers": {
+"equipment": "hurdles",
+"track": true,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Knee-Drive Isometric Hold (wall)": {
+"equipment": "wall",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Wall Drill (Front Side Knee Drive)": {
+"equipment": "wall",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Wall March": {
+"equipment": "wall",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Wall Switches": {
+"equipment": "wall",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Butt-Kick Cycling": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Cycling Drill (Paw-Back)": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Dribble to Switch-Up": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Fast-Leg Drill": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Straight-Leg Bound": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"2-Step Deceleration": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"3-Cone / L-Drill": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"3-Cone Drill": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"45-Degree Plant & Cut": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"5-10-5 Pro Agility": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"505 Turn (180° change of direction)": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"90-Degree Cut": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Backpedal to Drive": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Block Footwork to Jump": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Box Drill": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Closeout Sprint to Break-Down": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Crossover Run": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Defensive First-Step": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Football 505 (10 + 5 yd)": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Infield First-Step Range": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Ladder In-Outs": {
+"equipment": "ladder",
+"track": false,
+"gym": false,
+"own": false,
+"light_at_track": false
+},
+"Lane Agility Drill": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Lateral Shuffle": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Lead to Steal Crossover Start": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Outfield Drop-Step Pursuit": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Pressing Sprint to Break-Down": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Pro-Agility (5-10-5)": {
+"equipment": "cones",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Reactive Shuffle to Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Reactive Stimulus Cut": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Route-Stem Accel-Decel": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Slide to Sprint Recovery": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Sprint–Decelerate–Turn": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Transition Off-Net Re-Approach": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Y-Agility Reactive Sprint": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Extensive Tempo Runs": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Farmers Walk": {
+"equipment": "dumbbell or kettlebell",
+"track": true,
+"gym": true,
+"own": false,
+"light_at_track": false
+},
+"Flying-Sprint Repeats": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeat Explosive Starts": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeat-Burst Shuttle": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeat-Play Sprints": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeat-Sprint Ability Set": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Repeat-Sprint Set": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Short Speed-Endurance Reps": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Special-Endurance Repeat-Effort": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+},
+"Speed-Endurance 150m": {
+"equipment": "Bodyweight",
+"track": true,
+"gym": true,
+"own": true,
+"light_at_track": false
+}
+}

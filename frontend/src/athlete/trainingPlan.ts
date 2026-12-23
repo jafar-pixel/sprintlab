@@ -26,8 +26,14 @@ export function parseDose(dose: string): { sets: number; target: number; unit: U
 export function exerciseFrom(name: string, dose?: string | null): PlannedExercise {
   const d = findDrill(name);
   const doseText = dose || defaultDose(name, d?.cat);
-  const p = parseDose(doseText);
+  let p = parseDose(doseText);
   const mode = modeOfDrill(name, d?.cat ?? null);
+  // Sprints are counted in runs: "4 runs", "4–6 reps, 10–15 m", "3 × 1" (Flying 10) → one set per run.
+  if ((mode === 'sprint' || mode === 'rhythm') && p.unit !== 'm') {
+    const runs = doseText.match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(?:runs?|reps?|sprints?)\b/i) ?? doseText.match(/^\s*(\d+)\s*[×x]\s*1\b/);
+    const dist = doseText.match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(m|yd)\b/i) ?? name.match(/(\d+)\s*(?:m|-?yard|yd)\b/i);
+    if (runs) p = { sets: Number(runs[1]), target: dist ? Number(dist[1]) : 0, unit: 'm', perSide: false };
+  }
   return { name, dose: doseText, ...p, restS: (mode && REST[mode]) ?? 60 };
 }
 

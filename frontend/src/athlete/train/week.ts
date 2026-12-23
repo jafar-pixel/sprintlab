@@ -154,7 +154,10 @@ export function buildWeek(inp: WeekInput): Week {
       { key: 'lower' as const, title: 'Strength · lower body', items: lower },
       { key: 'core' as const, title: 'Strength · core', items: core },
     ].filter((b) => b.items.length);
-    const title = (priv ? 'Private session · ' : '') + (hi ? 'Sprint + plyometrics + core' : 'Mechanics + strength');
+    // The day's name says what is in it.
+    const NAME: Record<BlockKey, string> = { sprint: hi ? 'Sprint' : 'Mechanics', cod: 'change of direction', plyo: 'plyometrics', lower: 'strength', core: 'core' };
+    const parts = [...new Set(blocks.map((b) => NAME[b.key]))];
+    const title = (priv ? 'Private session · ' : '') + (parts.length ? parts.join(' + ') : hi ? 'Sprint' : 'Mechanics');
     return { dow, label: DOW[dow], kind: priv ? 'private' : hi ? 'own_hi' : 'own_tech', venue, title, faults: fs, blocks };
   };
 

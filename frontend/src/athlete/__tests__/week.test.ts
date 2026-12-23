@@ -55,3 +55,14 @@ describe('training week', () => {
     expect(regionOf(scan, 'Dead Bug')).toBe('core'); expect(regionOf(scan, 'Nordic')).toBe('lower');
   });
 });
+
+import { exerciseFrom } from '../trainingPlan';
+describe('workout card units', () => {
+  it('counts sprints in runs, strength in reps, holds in seconds', () => {
+    expect(exerciseFrom('Flying 10', '3–4 reps')).toMatchObject({ sets: 3, unit: 'm' });
+    expect(exerciseFrom('Max-Velocity Wickets', '4 runs')).toMatchObject({ sets: 4, unit: 'm' });
+    expect(exerciseFrom('Block Start – 30 m Acceleration', 'Three-point / introductory blocks, 10–15 m, 4–6 reps, 90–120 s rest')).toMatchObject({ sets: 4, target: 10, unit: 'm' });
+    expect(exerciseFrom('Nordic / Eccentric Hamstring', '2×4, partial range')).toMatchObject({ sets: 2, target: 4, unit: 'reps' });
+    expect(exerciseFrom('Copenhagen Plank', '3×15 s each, knee')).toMatchObject({ sets: 3, target: 15, unit: 's', perSide: true });
+  });
+});
