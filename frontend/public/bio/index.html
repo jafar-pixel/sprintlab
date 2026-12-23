@@ -43,7 +43,7 @@ main{height:calc(100dvh - var(--hdr));display:grid;grid-template-columns:minmax(
 .seg button{border:0;background:none;padding:7px 14px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--dim);font-family:"Space Grotesk",Inter,sans-serif;min-height:34px}
 .seg button[aria-pressed=true]{background:rgba(45,123,255,.22);color:#fff;box-shadow:0 0 14px rgba(45,123,255,.55),inset 0 0 8px rgba(45,123,255,.25)}
 .mode{position:absolute;right:16px;top:18px}
-.bodies{flex:1;position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);align-items:center;justify-items:center;min-height:0;padding:8px 90px 0;touch-action:pan-y;perspective:1400px}
+.bodies{flex:1;position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);align-items:center;justify-items:center;min-height:0;padding:8px 190px 0;touch-action:pan-y;perspective:1400px}
 .view{position:relative;cursor:crosshair;display:none}
 .bodies[data-show=front] .v-front,.bodies[data-show=back] .v-back,.bodies[data-show=left] .v-left,.bodies[data-show=right] .v-right{display:block}
 .bodies[data-show=all]{grid-template-columns:292fr 282fr 444fr 442fr;grid-template-rows:auto;padding:8px 6px 0;gap:6px}
@@ -58,21 +58,21 @@ main{height:calc(100dvh - var(--hdr));display:grid;grid-template-columns:minmax(
 .view .hot{filter:saturate(1.35)}
 .view .sel{animation:pulse 1.6s ease-in-out infinite;filter:drop-shadow(0 0 8px var(--pu)) drop-shadow(0 0 20px rgba(122,0,255,.7))}
 @keyframes pulse{50%{opacity:.75}}
-.vlabel{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.vlabel{font-size:12px;position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);white-space:nowrap}
 .floor{position:absolute;left:12%;right:12%;bottom:12px;height:18px;border-radius:50%;background:radial-gradient(ellipse,rgba(45,123,255,.55),transparent 70%);filter:blur(4px);pointer-events:none}
 .scan{position:absolute;left:-6%;right:-6%;height:60px;top:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(45,123,255,.10) 70%,rgba(90,160,255,.5) 98%,transparent);animation:scan 4.5s linear infinite;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(ellipse 50% 100% at 50% 50%,#000 40%,transparent 75%);mask-image:radial-gradient(ellipse 50% 100% at 50% 50%,#000 40%,transparent 75%)}
 @keyframes scan{from{top:-60px}to{top:100%}}
 .turn{position:absolute;top:50%;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:rgba(8,19,48,.8);color:#fff;cursor:pointer;display:grid;place-items:center;font-size:20px;z-index:2;transform:translateY(-50%)}
 .turn:hover{box-shadow:0 0 14px rgba(45,123,255,.6)}
-.turn.l{left:16px}.turn.r{right:16px}
+.turn.l{left:16px}.turn.r{right:16px}.turn{z-index:1;opacity:.85}
 .focus{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;min-height:34px}
-.fchip{border:1px solid;border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;background:none;font-family:"Space Grotesk",Inter,sans-serif;min-height:32px}
+.fchip{border:1.5px solid;border-radius:999px;padding:6px 14px;font-size:15px;font-weight:600;cursor:pointer;background:none;font-family:"Space Grotesk",Inter,sans-serif;min-height:32px}
 .fchip.w{color:var(--or2);border-color:var(--or);box-shadow:0 0 10px rgba(255,77,0,.35)}
 .fchip.g{color:var(--gr2);border-color:var(--gr);box-shadow:0 0 10px rgba(0,212,90,.3)}
 .fchip.n{color:var(--ink);border-color:var(--line2)}
 .fchip[aria-pressed=true].w{background:rgba(255,77,0,.18)}.fchip[aria-pressed=true].g{background:rgba(0,212,90,.14)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend{font-size:12px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .tip{position:fixed;pointer-events:none;background:#08142f;border:1px solid var(--line2);padding:6px 10px;font-size:13px;display:none;z-index:9;white-space:nowrap;border-radius:6px}
 /* panel */
 .panel{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;border-left:1px solid var(--line);background:var(--pfill);backdrop-filter:blur(10px)}
@@ -152,8 +152,8 @@ input[type=range]{width:100%;accent-color:var(--pu);height:32px}
  .title,.status{display:none}
  main{display:block;position:relative}
  .stage{height:calc(100dvh - var(--hdr) - var(--sheet));transition:height .3s ease;padding:8px 8px 4px}
- .bodies{padding:4px 46px 0}
- .turn{width:38px;height:38px}.turn.l{left:4px}.turn.r{right:4px}
+ .bodies{padding:4px 92px 0}
+ .turn{width:36px;height:36px;top:30px;font-size:18px}.turn.l{left:6px}.turn.r{right:6px}
  .mode{display:none}
  .seg button{padding:6px 10px;font-size:12.5px}
  .legend{gap:10px;margin-top:2px}.legend .opt{display:none}
@@ -476,12 +476,23 @@ function cen(side,i){const k=side+i;if(centroid[k])return centroid[k];const v=V[
   for(let p=0;p<v.hit.length;p++)if(v.hit[p]===i){const x=p%v.w;if(x<v.w/2){sx+=x;sy+=(p/v.w|0);n++}}
   if(!n){for(let p=0;p<v.hit.length;p++)if(v.hit[p]===i){sx+=p%v.w;sy+=p/v.w|0;n++}}
   return centroid[k]=n?[sx/n,sy/n]:null}
-function callouts(L){const sel=[...L].filter(([m,r])=>r===0||r===1||(S.focus&&(r==='G'||r==='W'))).map(([m])=>m).slice(0,8);
-  for(const side in V){const v=V[side],svg=v.el.querySelector('svg');let out='',ys=[];const left=side==='front'||side==='left';
-    sel.filter(i=>v.imgs[i]).map(i=>[i,cen(side,i)]).filter(x=>x[1]).sort((a,b)=>a[1][1]-b[1][1]).forEach(([i,c])=>{const k0=v.h/Math.max(1,v.el.clientHeight),gapY=20*k0;let ly=c[1];while(ys.some(y=>Math.abs(y-ly)<gapY))ly+=gapY;ys.push(ly);
-      const k=v.h/Math.max(1,v.el.clientHeight),lx=left?-10*k:v.w+10*k,col=L.get(i)===0?'#A24BFF':L.get(i)==='G'?'#2BEA7A':L.get(i)==='W'?'#FF7A1F':'#00E5FF',nm=D.muscles[i].n;
-      out+=`<polyline points="${c[0]},${c[1]} ${left?-4:v.w+4},${ly} ${lx},${ly}" fill="none" stroke="${col}" stroke-width="1.2" opacity=".8"/><circle cx="${c[0]}" cy="${c[1]}" r="${3*k}" fill="${col}"/>`+
-      `<text x="${lx}" y="${ly-4*k}" fill="${col}" font-size="${12*k}" font-family="Space Grotesk,Inter,sans-serif" font-weight="600" text-anchor="${left?'end':'start'}">${esc(nm)}</text>`});
+// centroid of a muscle on one half of the figure (h: 'L' or 'R'); null if it has no pixels there
+const cenH={};
+function cenHalf(side,i,h){const k=side+i+h;if(k in cenH)return cenH[k];const v=V[side];let sx=0,sy=0,n=0;
+  for(let p=0;p<v.hit.length;p++)if(v.hit[p]===i){const x=p%v.w;if(h==='L'?x<v.w/2:x>=v.w/2){sx+=x;sy+=(p/v.w|0);n++}}
+  return cenH[k]=n>40?[sx/n,sy/n]:null}
+// Labels on both sides of the body, large and readable; each label goes to the side its muscle is on,
+// and a muscle seen on both sides goes to the side with fewer labels.
+function callouts(L){const sel=[...L].filter(([m,r])=>r===0||r===1||(S.focus&&(r==='G'||r==='W'))).map(([m])=>m).slice(0,10);
+  const fs=phone()?13:16;
+  for(const side in V){const v=V[side],svg=v.el.querySelector('svg');let out='';const ys={L:[],R:[]},cnt={L:0,R:0};
+    const k=v.h/Math.max(1,v.el.clientHeight),gapY=(fs+8)*k;
+    const items=sel.filter(i=>v.imgs[i]).map(i=>{const l=cenHalf(side,i,'L'),r=cenHalf(side,i,'R');return {i,l,r,y:(l||r||[0,0])[1]}}).filter(x=>x.l||x.r).sort((a,b)=>a.y-b.y);
+    for(const it of items){const h=it.l&&it.r?(cnt.L<=cnt.R?'L':'R'):(it.l?'L':'R');cnt[h]++;const c=h==='L'?it.l:it.r;
+      let ly=c[1];while(ys[h].some(y=>Math.abs(y-ly)<gapY))ly+=gapY;ys[h].push(ly);
+      const left=h==='L',lx=left?-14*k:v.w+14*k,r=L.get(it.i),col=r===0?'#B46BFF':r==='G'?'#2BEA7A':r==='W'?'#FF7A1F':'#00E5FF',nm=D.muscles[it.i].n;
+      out+=`<polyline points="${c[0]},${c[1]} ${left?-6*k:v.w+6*k},${ly} ${lx},${ly}" fill="none" stroke="${col}" stroke-width="${1.6*k}" opacity=".9" style="filter:drop-shadow(0 0 3px ${col})"/><circle cx="${c[0]}" cy="${c[1]}" r="${4*k}" fill="${col}" style="filter:drop-shadow(0 0 4px ${col})"/>`+
+      `<text x="${lx}" y="${ly-5*k}" fill="${col}" font-size="${fs*k}" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" text-anchor="${left?'end':'start'}" stroke="#050b1a" stroke-width="${3*k}" paint-order="stroke" style="filter:drop-shadow(0 0 6px ${col})">${esc(nm)}</text>`}
     svg.innerHTML=out}}
 // ---------- UI ----------
 function buildChips(){
