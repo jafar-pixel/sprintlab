@@ -1,0 +1,867 @@
+[
+ {
+  "id": "b8cbec0c-a496-4232-ac99-59bd0373defc",
+  "name": "3-Point / Stance Start",
+  "instructions": null
+ },
+ {
+  "id": "e61b7023-802b-4607-b836-4113ddd8749e",
+  "name": "3-Point Stance 10-Yard Split",
+  "instructions": null
+ },
+ {
+  "id": "a247e183-ad8a-4f97-9b0e-0e217a3ac907",
+  "name": "3-Point Start",
+  "instructions": null
+ },
+ {
+  "id": "ab9a4fa6-c692-42a0-83d3-8ef6f1db9108",
+  "name": "Acceleration Wickets",
+  "instructions": null
+ },
+ {
+  "id": "89efebcd-8eaa-4ac7-8d2c-2fe9309987b8",
+  "name": "Batter-Box Exit",
+  "instructions": null
+ },
+ {
+  "id": "5ed78e8f-672f-42d0-8cae-4f748c28341e",
+  "name": "Block Start – 30 m Acceleration",
+  "instructions": null
+ },
+ {
+  "id": "7dff38d9-5dda-4049-ae71-6304eabfccb7",
+  "name": "Block Start + Clearance",
+  "instructions": null
+ },
+ {
+  "id": "c2006510-fa99-4cc9-a27b-e6a5c673a644",
+  "name": "Curved-Run Acceleration",
+  "instructions": null
+ },
+ {
+  "id": "ee126932-6314-42ab-b226-a54ef965fddd",
+  "name": "Falling Run into Accel",
+  "instructions": null
+ },
+ {
+  "id": "a2f0addd-91af-4025-b414-3b1b2bf9fb69",
+  "name": "Falling Starts",
+  "instructions": null
+ },
+ {
+  "id": "e911e7e1-3f44-425e-9e7d-0ab8473bef46",
+  "name": "First-Step Attack",
+  "instructions": null
+ },
+ {
+  "id": "bd9bace7-0821-4306-97f8-d085ae776e76",
+  "name": "Get-Off vs Stimulus",
+  "instructions": null
+ },
+ {
+  "id": "bbcce5c3-872c-48c6-8cf2-f92e6d59af14",
+  "name": "Half-Kneeling Start",
+  "instructions": null
+ },
+ {
+  "id": "598003f7-c3cc-4936-b6a0-77ca60e04b1b",
+  "name": "Heavy Sled Sprint (≈50% speed loss)",
+  "instructions": null
+ },
+ {
+  "id": "75f1a339-d0d1-4556-b588-7c3f59c9d9d9",
+  "name": "Home-to-First Acceleration",
+  "instructions": null
+ },
+ {
+  "id": "b5d65cd0-90da-42d1-bd43-a3229e682967",
+  "name": "Jab-Step Steal Start",
+  "instructions": null
+ },
+ {
+  "id": "32a37c96-94df-4411-b51a-953712e98233",
+  "name": "Partner-Resisted March → Release Sprint",
+  "instructions": null
+ },
+ {
+  "id": "c47543d3-347b-4fe8-90f8-906a73e593db",
+  "name": "Positional Start",
+  "instructions": null
+ },
+ {
+  "id": "795c90d4-7ae7-43bd-a95f-91ad1832e4f1",
+  "name": "Push-Up / Prone Start",
+  "instructions": null
+ },
+ {
+  "id": "0bdf6bc9-2bc9-4ded-9e99-2cc489633901",
+  "name": "Race Starts (head-to-head)",
+  "instructions": null
+ },
+ {
+  "id": "b8fc9fe8-b396-4826-b94f-c88fa2368f0d",
+  "name": "Resisted March",
+  "instructions": null
+ },
+ {
+  "id": "24fc9d73-cde4-4f99-975a-dd79fb2e4a1e",
+  "name": "Resisted Sled Sprint",
+  "instructions": null
+ },
+ {
+  "id": "35285b9c-8c5e-4766-873b-4064413bc292",
+  "name": "Resisted Sprint",
+  "instructions": null
+ },
+ {
+  "id": "576e8613-9051-46f5-b665-6acc49da0e7e",
+  "name": "Separation First-Step",
+  "instructions": null
+ },
+ {
+  "id": "1a6ee94c-1578-4eba-90c8-2237c3452fb3",
+  "name": "Short Hill Sprint (10–20 m)",
+  "instructions": null
+ },
+ {
+  "id": "fb1a849f-2220-4d1e-aaba-7d6a906f9327",
+  "name": "Standing 3-Point Drive",
+  "instructions": null
+ },
+ {
+  "id": "b0f5cbd4-486b-4b08-aeaa-a2fc95688c86",
+  "name": "Three-Quarter Court Sprint",
+  "instructions": null
+ },
+ {
+  "id": "bcb9d67c-2d0f-436c-8b06-fe096c347126",
+  "name": "2-Step Deceleration",
+  "instructions": null
+ },
+ {
+  "id": "6059bd40-647e-4f82-b5c0-b983d3de9d62",
+  "name": "3-Cone / L-Drill",
+  "instructions": null
+ },
+ {
+  "id": "2a64a9dd-e31e-4bac-ab71-f2b14c62cf48",
+  "name": "3-Cone Drill",
+  "instructions": null
+ },
+ {
+  "id": "26670fa9-6ec9-47be-a268-9cfcf82bdf40",
+  "name": "45-Degree Plant & Cut",
+  "instructions": null
+ },
+ {
+  "id": "c98b500e-0c04-4a74-9029-69ff4ce02691",
+  "name": "5-10-5 Pro Agility",
+  "instructions": null
+ },
+ {
+  "id": "15a2cc30-25a8-44d4-a373-c3109e1a97ea",
+  "name": "505 Turn (180° change of direction)",
+  "instructions": null
+ },
+ {
+  "id": "f381f0a1-3d14-46ff-9036-7c983517b5d1",
+  "name": "90-Degree Cut",
+  "instructions": null
+ },
+ {
+  "id": "b3012f2b-8ad0-48de-91ff-8ba707f31a9b",
+  "name": "Backpedal to Drive",
+  "instructions": null
+ },
+ {
+  "id": "6ab72a63-05d9-4455-894f-c375a12f9321",
+  "name": "Block Footwork to Jump",
+  "instructions": null
+ },
+ {
+  "id": "017b886a-5ea9-4a25-a96c-8a62fc074857",
+  "name": "Box Drill",
+  "instructions": null
+ },
+ {
+  "id": "8f788601-ecb0-4548-9523-8b2ddd073cd0",
+  "name": "Closeout Sprint to Break-Down",
+  "instructions": null
+ },
+ {
+  "id": "601d04c4-c626-4eac-aa66-251f2f5616e6",
+  "name": "Crossover Run",
+  "instructions": null
+ },
+ {
+  "id": "7f6b7402-e616-4faf-a7e0-de57337ddd3b",
+  "name": "Defensive First-Step",
+  "instructions": null
+ },
+ {
+  "id": "87e29825-f0cd-4f74-830f-67b32df886e0",
+  "name": "Football 505 (10 + 5 yd)",
+  "instructions": null
+ },
+ {
+  "id": "f496d1b9-99da-4f36-9510-8a1a29d42ee1",
+  "name": "Infield First-Step Range",
+  "instructions": null
+ },
+ {
+  "id": "013c926d-485e-4496-888a-95d0c8b337e9",
+  "name": "Ladder In-Outs",
+  "instructions": null
+ },
+ {
+  "id": "01593c45-c98e-49fd-a804-f4fc6e4078c8",
+  "name": "Lane Agility Drill",
+  "instructions": null
+ },
+ {
+  "id": "5715710b-68f7-4a19-9d7e-0df689fb3139",
+  "name": "Lateral Shuffle",
+  "instructions": null
+ },
+ {
+  "id": "46ff6825-a1d3-4cd6-b546-f3a8a1750879",
+  "name": "Lead to Steal Crossover Start",
+  "instructions": null
+ },
+ {
+  "id": "e5cc84dc-bf5f-47ee-8932-87792c64b369",
+  "name": "Outfield Drop-Step Pursuit",
+  "instructions": null
+ },
+ {
+  "id": "80f5baed-664f-46e6-9d34-24d3c69852e0",
+  "name": "Pressing Sprint to Break-Down",
+  "instructions": null
+ },
+ {
+  "id": "0f59d215-cb2d-4957-bf28-d356abcb986d",
+  "name": "Pro-Agility (5-10-5)",
+  "instructions": null
+ },
+ {
+  "id": "09ac22ef-9e8e-434f-9ee0-bfd25db0f2d2",
+  "name": "Reactive Shuffle to Sprint",
+  "instructions": null
+ },
+ {
+  "id": "d9dc3d1e-d5ec-4309-b5c5-ddc5429afb5c",
+  "name": "Reactive Stimulus Cut",
+  "instructions": null
+ },
+ {
+  "id": "ad9acff8-11ac-4ca4-a113-f8762089204e",
+  "name": "Route-Stem Accel-Decel",
+  "instructions": null
+ },
+ {
+  "id": "a16ed48f-8cde-46d3-a2d1-c6f677440fac",
+  "name": "Slide to Sprint Recovery",
+  "instructions": null
+ },
+ {
+  "id": "ab5fd005-bbbf-4648-90a3-bb6d66ca9552",
+  "name": "Sprint–Decelerate–Turn",
+  "instructions": null
+ },
+ {
+  "id": "a5c334ea-96e2-4b49-a0a7-8caae511ea43",
+  "name": "Transition Off-Net Re-Approach",
+  "instructions": null
+ },
+ {
+  "id": "588107d9-4177-4c8b-898e-3b49e75ca182",
+  "name": "Y-Agility Reactive Sprint",
+  "instructions": null
+ },
+ {
+  "id": "7261fcaf-7b30-4e92-95cb-17d5bef3165e",
+  "name": "Extensive Tempo Runs",
+  "instructions": null
+ },
+ {
+  "id": "ba3b89d9-176a-43ef-b420-66ac98de84f0",
+  "name": "Farmers Walk",
+  "instructions": null
+ },
+ {
+  "id": "13e78d7b-12ca-4f66-88ad-f599694f9b94",
+  "name": "Flying-Sprint Repeats",
+  "instructions": null
+ },
+ {
+  "id": "32e293bc-6eac-4009-a5a3-b00dfaa388aa",
+  "name": "Repeat Explosive Starts",
+  "instructions": null
+ },
+ {
+  "id": "64c23e76-8e94-4697-9885-e8c918d5c404",
+  "name": "Repeat-Burst Shuttle",
+  "instructions": null
+ },
+ {
+  "id": "223e3b83-9548-4599-8af8-28f4f0188fde",
+  "name": "Repeat-Play Sprints",
+  "instructions": null
+ },
+ {
+  "id": "e9e79258-fa5a-4f44-b31b-3d53419a3846",
+  "name": "Repeat-Sprint Ability Set",
+  "instructions": null
+ },
+ {
+  "id": "7e2ac624-88b4-4774-9dff-dc1dbf954139",
+  "name": "Repeat-Sprint Set",
+  "instructions": null
+ },
+ {
+  "id": "4e8c1fa0-4450-44d6-ada2-78653cee346a",
+  "name": "Short Speed-Endurance Reps",
+  "instructions": null
+ },
+ {
+  "id": "4b42086d-4970-44c6-8ffd-241b327cb9c1",
+  "name": "Special-Endurance Repeat-Effort",
+  "instructions": null
+ },
+ {
+  "id": "8c248411-004e-41a0-b230-14fb7194aebe",
+  "name": "Speed-Endurance 150m",
+  "instructions": null
+ },
+ {
+  "id": "4881d2fa-174d-44c1-8460-b6a3f3db6912",
+  "name": "Butt-Kick Cycling",
+  "instructions": null
+ },
+ {
+  "id": "9a1ab269-0847-48f3-a17c-e453cd153e20",
+  "name": "Cycling Drill (Paw-Back)",
+  "instructions": null
+ },
+ {
+  "id": "314de2f5-f7d1-4683-a7c2-845b26e4d5d1",
+  "name": "Dribble to Switch-Up",
+  "instructions": null
+ },
+ {
+  "id": "7d57389b-85b9-41bc-9497-922650d83e2e",
+  "name": "Fast-Leg Drill",
+  "instructions": null
+ },
+ {
+  "id": "eafbc65e-6d2c-4e6b-b597-93b672cfea51",
+  "name": "Straight-Leg Bound",
+  "instructions": null
+ },
+ {
+  "id": "047aa92f-5ba0-4d4f-b956-91543446eee2",
+  "name": "A-March",
+  "instructions": null
+ },
+ {
+  "id": "8103bc0a-b78e-4b51-a251-9feca684734c",
+  "name": "Ankling / Low Dribble",
+  "instructions": null
+ },
+ {
+  "id": "3d0e3ac3-b8b0-488a-86bb-ab001dc51617",
+  "name": "Arm-Action Drill",
+  "instructions": null
+ },
+ {
+  "id": "80616d02-1e0b-4bf0-9321-a7cf0142572d",
+  "name": "Banded Hip-Flexor March",
+  "instructions": null
+ },
+ {
+  "id": "781352b6-bd97-40b3-9a41-dae7b0ea26a3",
+  "name": "High Knee March",
+  "instructions": null
+ },
+ {
+  "id": "47735bff-d554-4192-ac7b-447dfc651f38",
+  "name": "Hurdle Rhythm Walkovers",
+  "instructions": null
+ },
+ {
+  "id": "3449873e-1e2d-4cee-bd83-fc55f75b9df4",
+  "name": "Knee-Drive Isometric Hold (wall)",
+  "instructions": null
+ },
+ {
+  "id": "4a86733a-aed5-4f60-b691-73212bbfc8aa",
+  "name": "Wall Drill (Front Side Knee Drive)",
+  "instructions": null
+ },
+ {
+  "id": "5198e35e-5db4-465a-89b4-96123fecf801",
+  "name": "Wall March",
+  "instructions": null
+ },
+ {
+  "id": "8918bcc7-2a83-42e1-895d-6c155f417be1",
+  "name": "Wall Switches",
+  "instructions": null
+ },
+ {
+  "id": "96dd262c-5368-4874-845b-8151e4978e63",
+  "name": "1-Foot Layup Takeoff Jump",
+  "instructions": null
+ },
+ {
+  "id": "253c617a-1710-4c16-ab75-ba378da52a13",
+  "name": "A-Bound / Alternate Bound",
+  "instructions": null
+ },
+ {
+  "id": "2e3c77a7-75bb-4c2c-a9bf-d81beb5315e5",
+  "name": "Approach Jump (2-Foot)",
+  "instructions": null
+ },
+ {
+  "id": "21970d12-0738-4633-8e42-62dd06143da5",
+  "name": "Approach Jump for Height",
+  "instructions": null
+ },
+ {
+  "id": "b2a53cb5-6fa4-4d67-b11a-e170f656c05c",
+  "name": "Bounding",
+  "instructions": null
+ },
+ {
+  "id": "5060d545-c69c-4044-936f-e8e08f8e296e",
+  "name": "Box Jump",
+  "instructions": null
+ },
+ {
+  "id": "43a569ed-5c4d-4087-ac54-6bf4537d033c",
+  "name": "Box Jump (Concentric)",
+  "instructions": null
+ },
+ {
+  "id": "1916001e-7038-4e6b-a0df-e3ac4b94f78d",
+  "name": "Broad Jump (Stick)",
+  "instructions": null
+ },
+ {
+  "id": "11796e6d-44db-4439-b840-9a82991be6a5",
+  "name": "Calf Isometric → Pogo Contrast",
+  "instructions": null
+ },
+ {
+  "id": "23a25981-f9f3-4078-b71e-3e7cfb5979da",
+  "name": "Depth Jump",
+  "instructions": null
+ },
+ {
+  "id": "8ade0663-5614-4eb6-81c5-768c27e49c0e",
+  "name": "Depth-to-Broad",
+  "instructions": null
+ },
+ {
+  "id": "93e46387-a79c-4aa3-a000-7d0c63fde9b8",
+  "name": "Drop-and-Stick Landing",
+  "instructions": null
+ },
+ {
+  "id": "c253aadb-977d-4b56-8841-efcf951eb35e",
+  "name": "Hurdle Hop → 10 m Sprint",
+  "instructions": null
+ },
+ {
+  "id": "64dce173-c843-4318-b5bc-df12c9606523",
+  "name": "Landing-to-Reload (Block)",
+  "instructions": null
+ },
+ {
+  "id": "3e873ea5-d001-401b-ac9b-d41505281b79",
+  "name": "Lateral Pogo (side-to-side)",
+  "instructions": null
+ },
+ {
+  "id": "e64bd1b9-e612-4a4d-8bdd-4de2d5ceefca",
+  "name": "Line / Low Hurdle Hops",
+  "instructions": null
+ },
+ {
+  "id": "786b5b9c-f7d0-4d48-8089-d3515234be0c",
+  "name": "LJ Short-Approach Takeoff",
+  "instructions": null
+ },
+ {
+  "id": "fa7cd62f-f795-4276-b191-c6b4e6f44f81",
+  "name": "Med-Ball Scoop Toss → 10 m Sprint",
+  "instructions": null
+ },
+ {
+  "id": "4c99d386-79cf-4729-a049-58c4bb7971d9",
+  "name": "Penultimate-Step Drill",
+  "instructions": null
+ },
+ {
+  "id": "9c29c7f0-ff1a-4440-b7b8-29b0a3b4bac2",
+  "name": "Pogo Hops",
+  "instructions": null
+ },
+ {
+  "id": "3d513dd1-7af7-48e3-b4a0-dd73fdb5f77a",
+  "name": "Power Skip for Distance",
+  "instructions": null
+ },
+ {
+  "id": "392f8d27-c6c2-459b-92ff-9b44906587bd",
+  "name": "Repeated Approach Jumps",
+  "instructions": null
+ },
+ {
+  "id": "47922cae-d765-4509-a313-25a0652079c0",
+  "name": "Repeated CMJ (Reload)",
+  "instructions": null
+ },
+ {
+  "id": "9fabbe69-a86e-428c-a056-77ced385d164",
+  "name": "Repeated Hurdle Hops",
+  "instructions": null
+ },
+ {
+  "id": "2d8233a5-a2db-44bd-bc4d-9005cb4554ac",
+  "name": "RSI Drop Jump (12 in box, recorded)",
+  "instructions": null
+ },
+ {
+  "id": "2fc0da87-f77d-46c0-91eb-e1d8f2d2f3f1",
+  "name": "Single-Leg Bound (Distance)",
+  "instructions": null
+ },
+ {
+  "id": "ab043ff3-b4e0-496b-abc4-3dfb9dc94488",
+  "name": "Single-Leg Hop",
+  "instructions": null
+ },
+ {
+  "id": "d14f27c6-516a-4467-ab9d-5b9ee3eb30a0",
+  "name": "Single-Leg Pogo",
+  "instructions": null
+ },
+ {
+  "id": "87d3a1d2-014c-4dc9-9288-9781ea5c3fa9",
+  "name": "Skater Bound",
+  "instructions": null
+ },
+ {
+  "id": "298befbc-b44a-45ec-a0ee-3b320f782b12",
+  "name": "Snap-Down",
+  "instructions": null
+ },
+ {
+  "id": "a2d33972-37e4-4d72-aea5-5602017815f6",
+  "name": "Spike Approach (3/4-Step)",
+  "instructions": null
+ },
+ {
+  "id": "e22cd2f7-69b0-42b4-95b8-caa916c56d31",
+  "name": "Squat Jump / CMJ",
+  "instructions": null
+ },
+ {
+  "id": "708c4570-1c36-4146-8037-7d32f9717a71",
+  "name": "Standing Triple Jump",
+  "instructions": null
+ },
+ {
+  "id": "81a4c380-c368-4f9a-9978-94e79eccafa4",
+  "name": "Swing Block Jump",
+  "instructions": null
+ },
+ {
+  "id": "9e8b5bc0-c8d3-45bc-a161-008c7358a800",
+  "name": "TJ Bounding Rhythm",
+  "instructions": null
+ },
+ {
+  "id": "16fc1e32-f637-4c8e-b073-45913e91817f",
+  "name": "TJ Hop-Step-Jump",
+  "instructions": null
+ },
+ {
+  "id": "44cd575b-9819-43e7-a109-370ab2b368e3",
+  "name": "A-Skip",
+  "instructions": null
+ },
+ {
+  "id": "86c69085-6a2f-478c-8a8a-f4c190771c33",
+  "name": "Assisted Sprint (slight downhill 1–3°)",
+  "instructions": null
+ },
+ {
+  "id": "6aefcf96-b9a3-4ab3-b959-ea0adaba4da5",
+  "name": "B-Skip",
+  "instructions": null
+ },
+ {
+  "id": "270571e5-6035-4fda-b993-2987892dd38e",
+  "name": "Build-Ups / Ins-and-Outs",
+  "instructions": null
+ },
+ {
+  "id": "92c1369a-0332-44ac-bd83-4cd07d0e0d59",
+  "name": "Butt Kicks",
+  "instructions": null
+ },
+ {
+  "id": "9f31cca0-f718-414d-92ef-e813d4de12c4",
+  "name": "Curve Sprint (both sides)",
+  "instructions": null
+ },
+ {
+  "id": "296cd761-0514-4f94-8a30-a6b35af5dac5",
+  "name": "Fly 10 Record-Rank",
+  "instructions": null
+ },
+ {
+  "id": "ced79401-4f67-4c0b-9964-5013d76fc641",
+  "name": "Flying 10",
+  "instructions": null
+ },
+ {
+  "id": "a1984624-4211-4918-a31a-b726d7977006",
+  "name": "Flying 20-30",
+  "instructions": null
+ },
+ {
+  "id": "e03a5802-a426-42a5-9110-0aa5581396d8",
+  "name": "High Knees",
+  "instructions": null
+ },
+ {
+  "id": "8acf81a2-aeef-48bf-97e7-bddd018f9664",
+  "name": "Light Sled Sprint (≤10% speed loss)",
+  "instructions": null
+ },
+ {
+  "id": "31688caa-2af0-48a8-a390-1b7b12fa37a0",
+  "name": "LJ Approach to Target Zone",
+  "instructions": null
+ },
+ {
+  "id": "89234f23-904b-46ab-afcf-f7280ae8b8eb",
+  "name": "LJ Approach with Check-Mark",
+  "instructions": null
+ },
+ {
+  "id": "f19dbc40-ce70-4351-aa65-ea31d5934bd0",
+  "name": "LJ Full-Approach Run-Through",
+  "instructions": null
+ },
+ {
+  "id": "c027d439-a179-425c-9d2b-9ccdb47edc76",
+  "name": "Max-Velocity Wickets",
+  "instructions": null
+ },
+ {
+  "id": "8c6fb9c9-509b-40ef-a241-236806aad184",
+  "name": "Pursuit Angle Sprint",
+  "instructions": null
+ },
+ {
+  "id": "81f0108a-cc3a-4189-9300-e7680834a4f5",
+  "name": "Recovery Sprint",
+  "instructions": null
+ },
+ {
+  "id": "0471fe1d-3510-4eef-963e-fcd7b3d205fb",
+  "name": "Rounding-Base Curved Sprint",
+  "instructions": null
+ },
+ {
+  "id": "5baa15be-e66b-4503-bb26-729169c88b76",
+  "name": "Transition Full-Court Sprint",
+  "instructions": null
+ },
+ {
+  "id": "2cb9d240-f110-4bf0-8fe2-4f76a14eec37",
+  "name": "Backward Sled Drag",
+  "instructions": null
+ },
+ {
+  "id": "7206c005-61eb-4f04-966d-d7fae1780611",
+  "name": "Barbell Clean and Press",
+  "instructions": null
+ },
+ {
+  "id": "2ebc2075-03ed-454b-a5c5-98d96d1eae29",
+  "name": "Barbell Deadlift",
+  "instructions": null
+ },
+ {
+  "id": "c1858b3d-f0ff-4d08-ba08-adde073e4e8b",
+  "name": "Barbell Front Squat",
+  "instructions": null
+ },
+ {
+  "id": "d895c1c8-89e6-43f1-bdfd-c8647596bd35",
+  "name": "Barbell Glute Bridge",
+  "instructions": null
+ },
+ {
+  "id": "4362cc1a-915d-46da-adc0-e2805035df7b",
+  "name": "Barbell Good Morning",
+  "instructions": null
+ },
+ {
+  "id": "75a1103f-1620-4a0f-acb8-b1857cee3d10",
+  "name": "Barbell Lunge",
+  "instructions": null
+ },
+ {
+  "id": "e4ff4664-9988-4e41-aceb-cc286bed2541",
+  "name": "Barbell Romanian Deadlift (RDL)",
+  "instructions": null
+ },
+ {
+  "id": "2365623b-1608-4aa5-9cea-c6a6d37c89f1",
+  "name": "Barbell Single Leg Deadlift",
+  "instructions": null
+ },
+ {
+  "id": "9abfe86e-94e2-4770-85e2-fbfa2609e957",
+  "name": "Barbell Standing Calf Raise",
+  "instructions": null
+ },
+ {
+  "id": "487bd51a-a5a1-44c1-8732-825d3f8be1e1",
+  "name": "Barbell Straight Leg Deadlift",
+  "instructions": null
+ },
+ {
+  "id": "61d0c9c6-c5dd-4630-943a-f84c35b6bbbc",
+  "name": "Bent-Knee Soleus Raise",
+  "instructions": null
+ },
+ {
+  "id": "707e62b1-a3d6-4d45-8f14-05274339f2d9",
+  "name": "Copenhagen Plank",
+  "instructions": null
+ },
+ {
+  "id": "edea8081-6792-48bd-9b7a-af5b957c6c5c",
+  "name": "Dead Bug (anti-extension)",
+  "instructions": null
+ },
+ {
+  "id": "8d41bae1-5684-4b77-ad49-eddf80dd41c4",
+  "name": "Dumbbell Romanian Deadlift",
+  "instructions": null
+ },
+ {
+  "id": "0a430ff6-2dd4-46bd-bcb4-8f5ec6e954a0",
+  "name": "Dumbbell Single Leg Deadlift",
+  "instructions": null
+ },
+ {
+  "id": "c2084e77-afe6-4764-96c8-3c202fcec5f3",
+  "name": "Glute Bridge March",
+  "instructions": null
+ },
+ {
+  "id": "b7ebd230-08ac-44a1-bb1d-ca74a0f7ef43",
+  "name": "High-Velocity Band Hamstring Curl",
+  "instructions": null
+ },
+ {
+  "id": "53906e60-e8b6-4ff5-9e9a-d668db485748",
+  "name": "Hip Thrust / Bridge",
+  "instructions": null
+ },
+ {
+  "id": "eb3b397c-046d-4522-9ed8-726fabb6d94f",
+  "name": "Kettlebell Goblet Squat",
+  "instructions": null
+ },
+ {
+  "id": "64a00251-ea04-41e8-99c6-79bf95118e44",
+  "name": "Kettlebell Swing",
+  "instructions": null
+ },
+ {
+  "id": "8c4ff1a2-a32b-4b91-bed7-eb0043eaae07",
+  "name": "Long-Lever Bridge Hold (hamstring)",
+  "instructions": null
+ },
+ {
+  "id": "f25c051a-77b2-427b-8cbb-80f4c7d5ed66",
+  "name": "Monster Walk (Lateral Band)",
+  "instructions": null
+ },
+ {
+  "id": "567f0cbe-cff0-4875-95a6-35581506b301",
+  "name": "Nordic / Eccentric Hamstring",
+  "instructions": null
+ },
+ {
+  "id": "fd0471bd-a890-44c6-a27d-e9bf36f7bb81",
+  "name": "Overcoming Isometric Squat Push (strap/pins)",
+  "instructions": null
+ },
+ {
+  "id": "bf2d27c7-4abe-4bad-aa9f-e57696b87d6b",
+  "name": "Pallof Press (Band)",
+  "instructions": null
+ },
+ {
+  "id": "5eead11f-388f-41f9-988c-58f45c0fe476",
+  "name": "Rear-Foot-Elevated Split Squat",
+  "instructions": null
+ },
+ {
+  "id": "4d1532dc-2842-422b-b963-38ce4b6df1e2",
+  "name": "Resistance Band Hip Thrusts",
+  "instructions": null
+ },
+ {
+  "id": "aee5065f-4b74-4d8d-b047-7c8456543bac",
+  "name": "Single Leg Calf Raise",
+  "instructions": null
+ },
+ {
+  "id": "d8bbd70e-b2d8-4696-9b1e-136251f97fe3",
+  "name": "Single-Leg Hip Thrust",
+  "instructions": null
+ },
+ {
+  "id": "6d42674f-7445-472a-80d3-6bdabe21cad8",
+  "name": "Smith Machine Sprint Lunge",
+  "instructions": null
+ },
+ {
+  "id": "541ec7f7-1f53-4744-9a86-1233af1c6fc1",
+  "name": "Split Squat",
+  "instructions": null
+ },
+ {
+  "id": "931f59d3-9bbb-4546-9abb-8bb6b64c15b6",
+  "name": "Tibialis / Calf-Stiffness ISO",
+  "instructions": null
+ },
+ {
+  "id": "35b3dc19-5a39-4106-acb2-44ac89649b3a",
+  "name": "Trap Bar Deadlift",
+  "instructions": null
+ },
+ {
+  "id": "e9029cee-4108-4688-8d74-f353be8ac93d",
+  "name": "Trap-Bar Jump / Jump-Pull",
+  "instructions": null
+ },
+ {
+  "id": "b4be1dec-382e-4cfa-8df2-690e9833f34f",
+  "name": "Walking Lunge",
+  "instructions": null
+ }
+]
