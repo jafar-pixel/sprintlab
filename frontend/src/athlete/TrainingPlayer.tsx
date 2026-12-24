@@ -7,6 +7,7 @@ import LIB from './drillLibrary.json';
 import type { AthleteRow, Me, Video } from './api';
 import { CompareStudio } from './CompareStudio';
 import { DrillLink, findDrill } from './DrillCard';
+import { ExerciseDemo } from './lab/ExerciseDemo';
 import type { PoseTrack } from './pose';
 import { SensorBar } from './SensorBar';
 import type { SensorSummary } from './sensors';
@@ -145,6 +146,7 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
               <DrillLink name={E.name} className="text-[28px] font-black text-white text-left leading-tight" />
               <span className="text-[18px] font-bold text-[#FF9A4A]">{E.dose}</span>
             </div>
+            {phase !== 'rest' && <ExerciseDemo name={E.name} dose={E.dose} />}
             <div className="flex gap-1.5">
               {Array.from({ length: E.sets }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i + 1 < set || (i + 1 === set && phase === 'rest') ? 'bg-[#2BFF88]' : i + 1 === set ? 'bg-[#FF7A1A]' : 'bg-[#1C2A42]'}`} />)}
             </div>

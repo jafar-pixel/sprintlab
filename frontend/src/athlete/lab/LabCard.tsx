@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, Play, X } from 'lucide-react';
 import { DrillTracker } from '../DrillTracker';
+import { SetupStrip } from './Setup';
 import { bestSide, loadSide, paintSide, ROLE_WORD } from './scan';
 import type { Lit, ScanData, SideAssets } from './scan';
 import { CATEGORY, demosFor, doseFor, faultName, framesOf, musclesOfExercise, videoUrl } from './labData';
@@ -125,6 +126,7 @@ export function LabCard({ g, data, stage, limiters, athleteId, guides, onOpen, o
                 )}
               </div>
             </div>
+            <SetupStrip id={g.id} dose={dose?.dose ?? null} />
             {summary && <p className="text-[13.5px] leading-relaxed text-[#c9d6e8]">{summary}</p>}
             {frames.length > 0 && (
               <div className="flex flex-col gap-1.5">

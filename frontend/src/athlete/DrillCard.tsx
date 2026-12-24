@@ -14,6 +14,12 @@ import { MapAthlete } from '../proven/testMaps';
 import { DrillMeasure, DrillTracker } from './DrillTracker';
 import { useMuscleStatus, STATUS_STYLE, type GroupKey, type Status } from '../proven/muscleStatus';
 import { FIGS, regionBoxes } from './figureRegions';
+import { LabCard } from './lab/LabCard';
+import { guideByName } from './lab/labData';
+import type { Guide } from './lab/labData';
+import { loadScanData } from './lab/scan';
+import type { ScanData } from './lab/scan';
+import { useGuides } from './lab/useGuides';
 
 export interface LibDrill { name: string; pri: string; cat: string; slug: string; frames: string[]; prim: string[]; sec: string[]; stab: string[]; faults: string[]; reg: string | null; prog: string | null; guide: string | null }
 const DRILLS = LIB as LibDrill[];
@@ -99,11 +105,18 @@ const STEP_ICON: Record<string, typeof Play> = { start: Play, action: Footprints
 /** A drill name that opens its card (plain text when the drill is not in the library). */
 export function DrillLink({ name, alias, dob, className = '' }: { name: string; /** the drill to open, when the label is not its name */ alias?: string; dob?: string | null; className?: string }) {
   const d = findDrill(alias ?? name);
+  const guides = useGuides();
+  const athleteId = useContext(MapAthlete);
+  const guide = guideByName(guides, alias ?? name);
   const [open, setOpen] = useState<LibDrill | null>(null);
-  if (!d) return <span className={className}>{name}</span>;
+  const [card, setCard] = useState<Guide | null>(null);
+  const [scan, setScan] = useState<ScanData | null>(null);
+  useEffect(() => { if (card && !scan) void loadScanData().then(setScan).catch(() => undefined); }, [card, scan]);
+  if (!d && !guide) return <span className={className}>{name}</span>;
   return (
     <>
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(d); }} className={`${className} text-left underline decoration-dotted decoration-[#FF7A1A]/70 underline-offset-4 hover:text-white cursor-pointer`}>{name}</button>
+      <button type="button" onClick={(e) => { e.stopPropagation(); if (guide) setCard(guide); else setOpen(d); }} className={`${className} text-left underline decoration-dotted decoration-[#FF7A1A]/70 underline-offset-4 hover:text-white cursor-pointer`}>{name}</button>
+      {card && scan && createPortal(<LabCard g={card} data={scan} stage={null} limiters={[]} athleteId={athleteId ?? ''} guides={guides} onOpen={setCard} onClose={() => setCard(null)} />, document.body)}
       {open && <DrillCard drill={open} dob={dob} onClose={() => setOpen(null)} onOpen={setOpen} />}
     </>
   );

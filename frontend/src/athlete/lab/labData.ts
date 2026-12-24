@@ -195,3 +195,11 @@ export function doseFor(g: Guide, stage: string | null | undefined): { stage: st
   for (const s of order) if (g.doses[s]) return { stage: s, dose: g.doses[s] };
   return null;
 }
+
+const normName = (s: string) => s.toLowerCase().replace(/^proven\s*\|\s*/, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+/** The approved drill guide a name refers to (case, punctuation and the "PROVEN |" prefix ignored). */
+export function guideByName(guides: Guide[], name: string | null | undefined): Guide | null {
+  if (!name) return null;
+  const n = normName(name);
+  return guides.find((g) => normName(g.name) === n) ?? null;
+}

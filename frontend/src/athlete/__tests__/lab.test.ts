@@ -67,3 +67,15 @@ describe('demosFor', () => {
     expect(demosFor({ id: 'x', gif: null }).list).toEqual([]);
   });
 });
+
+import { doseDistance, SETUPS } from '../lab/Setup';
+describe('setup strip', () => {
+  it('reads the distance from a dose', () => {
+    expect(doseDistance('5 reps from 15 m')).toBe('15 m');
+    expect(doseDistance('6 reps, 20–30 m entry + re-sprint')).toBe('20–30 m');
+    expect(doseDistance('3 reps')).toBeNull();
+  });
+  it('has setups for the fly, wicket and deceleration cards', () => {
+    expect(Object.keys(SETUPS)).toHaveLength(10);
+  });
+});
