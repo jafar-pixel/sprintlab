@@ -229,7 +229,7 @@ function VideoRow({ v, report, posed, sharedToMe, onOpen, athletes = [], onChang
             <option value="__none">Unlink (coach library)</option>
             {athletes.filter((a) => a.id !== v.athlete_id).map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
           </select>
-          <Btn kind="ghost" className="h-8 text-xs" onClick={() => void act(() => moveVideos([v.id], { library: v.library === 'public' ? 'private' : 'public' }))}>{v.library === 'public' ? 'Make private' : 'To PROVEN Public'}</Btn>
+          <Btn kind="ghost" className="h-8 text-xs" onClick={() => void act(() => moveVideos([v.id], { library: v.library === 'public' ? 'private' : 'public' }))}>{v.library === 'public' ? 'Make private' : 'To Development Cloud'}</Btn>
           <Btn kind="danger" className="h-8 text-xs ml-auto" onClick={() => { if (prompt('Delete this video and its analysis for good? Type DELETE') === 'DELETE') void act(() => deleteVideos([v])); }}>Delete</Btn>
           {err && <div className="w-full text-xs text-orange-400">{err}</div>}
         </div>

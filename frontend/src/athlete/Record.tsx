@@ -27,7 +27,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
   const [drill, setDrill] = useState(preset?.key ?? prescribed[0]?.key ?? BASE_DRILLS[0].key);
   const [title, setTitle] = useState('');
   const [view, setView] = useState<'side' | 'front' | 'behind'>('side');
-  const [library, setLibrary] = useState<Library>('private');
+  const [library, setLibrary] = useState<Library>(isAthlete ? 'public' : 'private');
   const [shareWith, setShareWith] = useState<string | null>(me.coaches[0]?.id ?? null);
   const [share, setShare] = useState(isAthlete && me.coaches.length > 0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -102,7 +102,15 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
     if (!clip) return;
     setErr(null);
     try {
-      const v = await uploadVideo(me, { blob: clip.blob, drill, title, library, shareWith: share ? shareWith : null, view, recorded: clip.recorded, athleteId }, setBusy);
+      const args = { blob: clip.blob, drill, title, library, shareWith: share ? shareWith : null, view, recorded: clip.recorded, athleteId };
+      let v: Video;
+      try { v = await uploadVideo(me, args, setBusy); }
+      catch (e) {
+        // a minor needs a parent's video consent before a clip can go to the Development Cloud
+        if (library !== 'public' || !/consent/i.test((e as Error).message)) throw e;
+        v = await uploadVideo(me, { ...args, library: 'private' }, setBusy);
+        setNote('Saved as private: a parent needs to OK video sharing before clips go to the Development Cloud.');
+      }
       if (track && nums) {
         setBusy('Saving pose data…');
         try { await savePhoneAnalysis(me, v, track, nums); } catch (e) { setNote((e as Error).message); }
@@ -122,6 +130,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
     ...(preset ? [{ name: "Today's training", items: [preset] }] : []),
     ...(prescribed.length ? [{ name: 'My drills (from my assessment)', items: prescribed.map((d) => ({ key: d.key, name: d.name })) }] : []),
     ...['PROVEN tests', 'Speed drills'].map((g) => ({ name: g, items: BASE_DRILLS.filter((d) => d.group === g) })),
+    { name: 'Practice', items: [{ key: 'practice', name: 'Team practice' }] },
   ];
 
   return (
@@ -133,7 +142,11 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
             {!camOn && (
               <div className="absolute inset-0 grid place-items-center p-6 text-center">
                 <div className="flex flex-col gap-3 items-center">
-                  <div className="text-sm text-zinc-400">Film from the side, phone steady, whole body in frame.</div>
+                  <ul className="text-left text-[13px] text-[#dbe7ff] flex flex-col gap-1.5 max-w-[280px]">
+                    {['Phone side-on to the run', 'Phone still: on a tripod or flat on the ground', 'The whole run fits in the picture', 'Whole body in frame, head to feet'].map((t) => (
+                      <li key={t} className="flex gap-2 items-start"><span className="mt-0.5 w-4 h-4 rounded-full border-2 border-[#00E5FF] shrink-0" />{t}</li>
+                    ))}
+                  </ul>
                   <Btn onClick={() => void startCam()}>Open camera</Btn>
                   <label className="h-11 px-4 rounded-lg text-sm font-semibold border border-[#2A3A56] text-zinc-200 grid place-items-center">
                     Pick a video from my phone
@@ -222,11 +235,11 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
             </div>
             <div className="flex flex-col gap-1">
               <Label>Save to</Label>
-              <Segmented value={library} onChange={setLibrary} options={[{ id: 'private', label: isAthlete ? 'My private library' : 'My private library' }, { id: 'public', label: 'PROVEN Public' }]} />
+              <Segmented value={library} onChange={setLibrary} options={[{ id: 'public', label: 'Development Cloud' }, { id: 'private', label: 'Private' }]} />
               <div className="text-[11px] text-[#8A9AB5]">
                 {library === 'private'
                   ? isAthlete ? 'You, your parents and your coaches can see it.' : 'Only you can see it.'
-                  : 'Everyone signed in to PROVEN can watch it.'}
+                  : 'Coaches and athletes in PROVEN can watch it.'}
               </div>
             </div>
             {isAthlete && (

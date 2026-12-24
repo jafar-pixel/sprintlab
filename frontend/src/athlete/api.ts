@@ -3,7 +3,7 @@ import { bestOnly } from '../proven/cloud';
 // Same database and sign-in as the Assessment. What each person can see is decided
 // by the database's own rules (row-level security), not by this code:
 //   Private library — the athlete, their coach and linked coaches (coaches: only themselves)
-//   PROVEN Public   — anyone signed in to PROVEN
+//   Development Cloud   — anyone signed in to PROVEN
 //   Shared          — the coach the athlete sent it to
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -25,7 +25,7 @@ export interface Video {
   id: string; athlete_id: string | null; coach_id: string | null; uploaded_by: string | null; storage_path: string;
   drill: string | null; title: string | null; library: Library; shared_with_coach_id: string | null; shared_at: string | null;
   analysis_status: string; created_at: string; recorded_on: string | null; duration_seconds: number | null; camera_view: string | null;
-  self_recorded: boolean;
+  self_recorded: boolean; coach_feedback?: string | null;
 }
 export interface Analysis { video_id: string; status: string; measurements: Record<string, number> | null; created_at: string }
 
@@ -132,7 +132,7 @@ export function usePrescribed(athleteId: string | null | undefined) {
 }
 
 // ── videos ─────────────────────────────────────────────────────────────────
-const COLS = 'id, athlete_id, coach_id, uploaded_by, storage_path, drill, title, library, shared_with_coach_id, shared_at, analysis_status, created_at, recorded_on, duration_seconds, camera_view, self_recorded';
+const COLS = 'id, athlete_id, coach_id, uploaded_by, storage_path, drill, title, library, shared_with_coach_id, shared_at, analysis_status, created_at, recorded_on, duration_seconds, camera_view, self_recorded, coach_feedback';
 export type Scope = 'all' | 'mine' | 'public' | 'shared';
 
 export async function listVideos(me: Me, scope: Scope): Promise<Video[]> {

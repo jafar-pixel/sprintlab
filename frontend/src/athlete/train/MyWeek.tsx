@@ -35,13 +35,13 @@ const mondayOf = (d = new Date()) => { const x = new Date(d); const k = (x.getDa
 const dateOfDow = (mon: Date, dow: number) => { const x = new Date(mon); x.setDate(mon.getDate() + ((dow + 6) % 7)); return x; };
 const keyOf = (mon: Date, dow: number) => `week-${dateOfDow(mon, dow).toISOString().slice(0, 10)}`;
 
-export function MyWeek({ me, athlete, isCoach }: { me: Me; athlete: AthleteRow; isCoach: boolean }) {
+export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; athlete: AthleteRow; isCoach: boolean; startToday?: boolean }) {
   const { ctx, err: ctxErr } = useAthleteContext(athlete.id);
   const [scan, setScan] = useState<ScanData | null>(null);
   const [guides, setGuides] = useState<Guide[] | null>(null);
   const [fm, setFm] = useState<FaultMuscles>({});
   const [err, setErr] = useState<string | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(startToday ? new Date().getDay() : null);
   const [card, setCard] = useState<Guide | null>(null);
   const [play, setPlay] = useState<Day | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());

@@ -1,4 +1,4 @@
-// Video libraries: my private library, PROVEN Public, and (coaches) clips athletes shared.
+// Video libraries: my private library, Development Cloud, and (coaches) clips athletes shared.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { analysesFor, deleteVideo, drillName, listVideos, loadPose, savePhoneAnalysis, seedGrids, updateVideo, usePrescribed, videoUrl } from './api';
@@ -14,7 +14,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
   useEffect(() => { if (me.role !== 'athlete') void seedGrids(); }, [me.role]);
   const isAthlete = me.role === 'athlete';
   const scopes: { id: Scope; label: string }[] = isAthlete
-    ? [{ id: 'mine', label: 'My library' }, { id: 'public', label: 'PROVEN Public' }]
+    ? [{ id: 'mine', label: 'My library' }, { id: 'public', label: 'Development Cloud' }]
     : [{ id: 'all', label: 'All' }, { id: 'mine', label: 'My private' }, { id: 'public', label: 'Public' }, { id: 'shared', label: 'Sent to me' }];
   const [scope, setScope] = useState<Scope>(isAthlete ? 'mine' : 'all');
   const [who, setWho] = useState<string>('any');
@@ -95,7 +95,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
           )}
           <div className="flex flex-wrap gap-1.5">
             <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Made private', () => moveVideos(picked.map((v) => v.id), { library: 'private' }))}>{isAthlete ? 'To my private library' : 'Make private'}</Btn>
-            <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Shared to PROVEN Public', () => moveVideos(picked.map((v) => v.id), { library: 'public' }))}>To PROVEN Public</Btn>
+            <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Shared to Development Cloud', () => moveVideos(picked.map((v) => v.id), { library: 'public' }))}>To Development Cloud</Btn>
             {!isAthlete && <Btn kind="ghost" className="h-8 text-xs" disabled={!picked.length} onClick={() => void bulk('Moved to your library', () => moveVideos(picked.map((v) => v.id), { coach_id: me.profileId }))}>Into my library</Btn>}
             {isAthlete && me.coaches.length > 0 && (
               <>
@@ -124,7 +124,7 @@ export function Library({ me, onCompare, onAnalyze, onAdd, refreshKey, athletes 
       {videos === null && <div className="text-sm text-[#8A9AB5]">Loading…</div>}
       {videos && !shown.length && (
         <Card className="text-sm text-zinc-400">
-          {scope === 'public' ? 'Nothing in PROVEN Public yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos here yet. Tap + Add video to record or upload one.'}
+          {scope === 'public' ? 'Nothing in Development Cloud yet.' : scope === 'shared' ? 'No athlete has sent you a clip yet.' : 'No videos here yet. Tap + Add video to record or upload one.'}
         </Card>
       )}
       {view === 'grid' ? (
@@ -227,7 +227,7 @@ function VideoCard({ v, a, me, prescribed, athletes = [], athleteName, onChanged
           {mine && (
             <Btn kind="ghost" disabled={busy} className="h-9 text-xs"
               onClick={() => void run(() => updateVideo(v.id, { library: v.library === 'public' ? 'private' : 'public' }))}>
-              {v.library === 'public' ? 'Make private' : 'Share to PROVEN Public'}
+              {v.library === 'public' ? 'Make private' : 'Share to Development Cloud'}
             </Btn>
           )}
           {mine && me.role === 'athlete' && me.coaches.length > 0 && (

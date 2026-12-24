@@ -7,7 +7,7 @@ import type { AthleteRow, Me, Video } from './api';
 const NEEDS_SQL = 'Coach full access is not switched on yet. Run supabase/2026-12-03f_proven_staff_access.sql once.';
 const friendly = (m: string) =>
   /row-level|permission|proven_merge_athletes|Only coaches/i.test(m) ? NEEDS_SQL
-    : /consent/i.test(m) ? 'This athlete is a minor without video consent on file, so the clip can’t go to PROVEN Public.' : m;
+    : /consent/i.test(m) ? 'This athlete is a minor without video consent on file, so the clip can’t go to Development Cloud.' : m;
 
 export interface AthleteInput {
   first_name: string; last_name: string; sport?: string | null; position?: string | null; school?: string | null;

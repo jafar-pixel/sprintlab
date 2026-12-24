@@ -70,7 +70,7 @@ export function StatusChip({ v, a }: { v: Video; a?: Analysis }) {
 export function LibraryChip({ v }: { v: Video }) {
   return (
     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${v.library === 'public' ? 'text-cyan-300 bg-cyan-500/10' : 'text-zinc-400 bg-zinc-800'}`}>
-      {v.library === 'public' ? 'PROVEN Public' : 'Private'}
+      {v.library === 'public' ? 'Development Cloud' : 'Private'}
     </span>
   );
 }

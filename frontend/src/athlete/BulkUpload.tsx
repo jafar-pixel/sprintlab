@@ -95,7 +95,7 @@ export function BulkUpload({ me, athletes, onDone, onClose }: { me: Me; athletes
         <label className="flex flex-col gap-1">Library
           <select value={library} onChange={(e) => setLibrary(e.target.value as Library)} disabled={running} className="h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2">
             <option value="private">My private library</option>
-            <option value="public">PROVEN Public</option>
+            <option value="public">Development Cloud</option>
           </select>
         </label>
         <label className="flex flex-col gap-1">Camera view
