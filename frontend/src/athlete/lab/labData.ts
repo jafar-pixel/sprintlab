@@ -49,6 +49,15 @@ export const DEMO_VARIANTS: Record<string, { label: string; src: string }[]> = {
   'a1984624-4211-4918-a31a-b726d7977006': [
     { label: '20 m', src: '/demos/flying-20.gif' },
     { label: '30 m', src: '/demos/flying-30.gif' },
+    { label: 'Sprint stride', src: '/demos/max-sprint-gait-cycle.gif' },
+  ],
+  'ced79401-4f67-4c0b-9964-5013d76fc641': [
+    { label: 'Setup', src: '/demos/flying-10.gif' },
+    { label: 'Sprint stride', src: '/demos/max-sprint-gait-cycle.gif' },
+  ],
+  '296cd761-0514-4f94-8a30-a6b35af5dac5': [
+    { label: 'Setup', src: '/demos/flying-10.gif' },
+    { label: 'Sprint stride', src: '/demos/max-sprint-gait-cycle.gif' },
   ],
 };
 /** The demo GIFs for a drill, and which one fits the athlete's dose (e.g. "4 reps from 10 m" → 10 m). */
