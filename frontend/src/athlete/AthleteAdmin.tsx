@@ -6,6 +6,9 @@ import type { AthleteRow, Me } from './api';
 import { athleteCounts, createAthlete, deleteAthlete, getHeightIn, mergeAthletes, setAthleteStatus, updateAthlete } from './admin';
 import type { AthleteInput } from './admin';
 import { Btn, Card, Label } from './ui';
+import { createPortal } from 'react-dom';
+import { sb } from '../proven/cloud';
+import { AthleteShell } from './AthleteShell';
 
 const FIELDS: { k: keyof AthleteInput; label: string; type?: string; ph?: string }[] = [
   { k: 'first_name', label: 'First name' }, { k: 'last_name', label: 'Last name' },
@@ -114,13 +117,18 @@ export function MergePanel({ group, others, onDone, onCancel }: { group: Athlete
 
 /** Profile actions for the coach: edit, merge into another, archive, delete. */
 export function ProfileActions({ me, athlete, athletes, onChanged, onDeleted }: { me: Me; athlete: AthleteRow; athletes: AthleteRow[]; onChanged: () => void; onDeleted: () => void }) {
-  const [mode, setMode] = useState<'none' | 'edit' | 'merge'>('none');
+  const [mode, setMode] = useState<'none' | 'edit' | 'merge' | 'login'>('none');
+  const [asAthlete, setAsAthlete] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const archived = athlete.status === 'archived';
   if (mode === 'edit') return <AthleteForm me={me} athlete={athlete} onCancel={() => setMode('none')} onDone={() => { setMode('none'); onChanged(); }} />;
+  if (mode === 'login') return <LoginPanel athlete={athlete} onCancel={() => setMode('none')} onDone={() => { setMode('none'); onChanged(); }} />;
   if (mode === 'merge') return <MergePanel group={[athlete]} others={athletes} onCancel={() => setMode('none')} onDone={() => { setMode('none'); onChanged(); }} />;
   return (
     <div className="flex flex-wrap gap-1.5">
+      <Btn kind="ghost" className="h-8 text-xs" onClick={() => setAsAthlete(true)}>Open athlete app</Btn>
+      {!athlete.profile_id && <Btn kind="ghost" className="h-8 text-xs" onClick={() => setMode('login')}>Create login</Btn>}
+      {athlete.profile_id && <span className="h-8 px-2 inline-flex items-center text-xs text-[#8ff0b8]">Has a login</span>}
       <Btn kind="ghost" className="h-8 text-xs" onClick={() => setMode('edit')}>Edit profile</Btn>
       <Btn kind="ghost" className="h-8 text-xs" onClick={() => setMode('merge')}>Merge duplicate in</Btn>
       <Btn kind="ghost" className="h-8 text-xs" onClick={async () => { try { await setAthleteStatus(athlete.id, archived ? 'active' : 'archived'); onChanged(); } catch (e) { setErr((e as Error).message); } }}>
@@ -135,7 +143,55 @@ export function ProfileActions({ me, athlete, athletes, onChanged, onDeleted }: 
       }}>Delete</Btn>
       {me.role !== 'athlete' && <FaceIdConsent athleteId={athlete.id} />}
       {err && <div className="w-full text-xs text-orange-400">{err}</div>}
+      {asAthlete && createPortal(
+        <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#040a18]">
+          <div className="sticky top-0 z-30 flex items-center gap-3 px-4 h-11 bg-[#FFC233] text-[#1a1200] text-[13px] font-bold">
+            <span className="flex-1 truncate">Coach view · {athlete.first_name} {athlete.last_name}'s Athlete App</span>
+            <button type="button" onClick={() => setAsAthlete(false)} className="h-8 px-3 rounded-lg bg-[#1a1200] text-white text-[12px]">Back to Coaches App</button>
+          </div>
+          <AthleteShell me={{ ...me, athlete, name: `${athlete.first_name} ${athlete.last_name}`, coaches: [{ id: me.profileId, name: me.name }] as Me['coaches'] }} />
+        </div>, document.body)}
     </div>
+  );
+}
+
+/** The coach makes the athlete's login: email + a temporary password the coach gives them in person. */
+function LoginPanel({ athlete, onDone, onCancel }: { athlete: AthleteRow; onDone: () => void; onCancel: () => void }) {
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [made, setMade] = useState<string | null>(null);
+  const go = async () => {
+    if (!sb) return;
+    setBusy(true); setMsg(null);
+    const { data, error } = await sb.functions.invoke('proven-accounts', { body: { action: 'create_login', athleteId: athlete.id, email, password: pw } });
+    setBusy(false);
+    const e = (data as { error?: string } | null)?.error ?? (error ? (await (error as { context?: Response }).context?.json?.().catch(() => null))?.error ?? error.message : null);
+    if (e) { setMsg(e); return; }
+    setMade(email); setPw('');
+  };
+  if (made) return (
+    <Card className="flex flex-col gap-2">
+      <Label>Login created</Label>
+      <div className="text-sm">{athlete.first_name} signs in at <b>app.proven.jl-stream.com</b> with <b>{made}</b> and the temporary password you set. Give it to them in person.</div>
+      <Btn onClick={onDone}>Done</Btn>
+    </Card>
+  );
+  return (
+    <Card className="flex flex-col gap-2">
+      <Label>Create {athlete.first_name}'s login</Label>
+      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Athlete's email" aria-label="Athlete's email" autoComplete="off"
+        className="h-10 rounded-lg bg-[#02060f] border border-[#2D7BFF]/45 px-3 text-sm text-white" />
+      <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Temporary password (8+ characters)" aria-label="Temporary password" autoComplete="new-password"
+        className="h-10 rounded-lg bg-[#02060f] border border-[#2D7BFF]/45 px-3 text-sm text-white" />
+      <div className="text-xs text-zinc-400">Give the password to {athlete.first_name} in person. For an athlete under 18, use a parent's email or have a parent with them.</div>
+      {msg && <div className="text-xs text-orange-400">{msg}</div>}
+      <div className="flex gap-2">
+        <Btn kind="ghost" onClick={onCancel} disabled={busy}>Cancel</Btn>
+        <Btn className="flex-1" onClick={() => void go()} disabled={busy || !/@/.test(email) || pw.length < 8}>{busy ? 'Creating…' : 'Create login'}</Btn>
+      </div>
+    </Card>
   );
 }
 
