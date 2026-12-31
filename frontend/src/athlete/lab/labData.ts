@@ -4,6 +4,7 @@
 import { sb } from '../../proven/cloud';
 import type { ContextFinding } from '../../proven/context';
 import type { ScanData } from './scan';
+import { STUDIO_GIFS } from './studioGifs';
 
 export interface Measure { metric: string; label: string; unit: string; source: string; better: 'up' | 'down' | 'even' }
 export interface Guide {
@@ -77,6 +78,8 @@ export function demoImage(url: string | null): string | null {
   if (url.startsWith('storage:')) return url;
   const m = url.match(/^https:\/\/static\.exercisedb\.dev\/media\/([A-Za-z0-9]+\.gif)$/);
   if (m) return `/demos/${m[1]}`;
+  const n = url.match(/^\/demos\/neon\/([^/]+\.gif)$/);
+  if (n && STUDIO_GIFS.has(n[1])) return `/demos/studio/${n[1]}`;
   return url.startsWith('/') ? url : null;
 }
 
