@@ -3,6 +3,7 @@
 // Sunday strength & conditioning sessions, each own day filled from the athlete's confirmed
 // limiters with drills from approved guides, dosed for their stage, where the equipment is.
 import { useEffect, useMemo, useState } from 'react';
+import { DemoImg } from '../lab/DemoImg';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import type { AthleteRow, Me } from '../api';
 import { useAthleteContext } from '../../proven/context';
@@ -126,7 +127,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
                 const g = byName(b.name);
                 return (
                   <button key={k} type="button" onClick={() => g && setCard(g)} className="flex items-center gap-3 rounded-[12px] border border-[#2D7BFF]/30 bg-[#0a1534] px-3 py-2.5 text-left">
-                    {g?.gif ? <img src={g.gif} alt="" className="w-10 h-10 rounded-lg bg-[#02060f] object-cover shrink-0" /> : null}
+                    {g?.gif ? <DemoImg src={g.gif} alt="" className="w-10 h-10 rounded-lg bg-[#02060f] object-cover shrink-0" /> : null}
                     <span className="flex-1 min-w-0">
                       <span className="flex justify-between gap-2"><span className="font-semibold text-white text-[15px]">{b.name}</span><span className="text-[12.5px] text-[#b9c8ea] shrink-0">{b.dose}</span></span>
                       {b.note && <span className="block text-[12px] text-[#9db0d8] mt-0.5">{b.note}</span>}
@@ -163,7 +164,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
                   const g = byName(i.name);
                   return (
                     <button key={i.name} type="button" onClick={() => g && setCard(g)} className="flex items-center gap-3 rounded-[12px] border border-[#2D7BFF]/30 bg-[#0a1534] px-3 py-2.5 text-left">
-                      {g?.gif ? <img src={g.gif} alt="" className="w-10 h-10 rounded-lg bg-[#02060f] object-cover shrink-0" /> : null}
+                      {g?.gif ? <DemoImg src={g.gif} alt="" className="w-10 h-10 rounded-lg bg-[#02060f] object-cover shrink-0" /> : null}
                       <span className="flex-1 min-w-0">
                         <span className="flex justify-between gap-2"><span className="font-semibold text-white text-[15px] truncate">{i.name}</span><span className="text-[12.5px] text-[#b9c8ea] shrink-0">{i.dose}</span></span>
                         <span className="flex gap-1.5 mt-0.5">

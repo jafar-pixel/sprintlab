@@ -6,6 +6,7 @@ import { DrillTracker } from '../DrillTracker';
 import { SetupStrip } from './Setup';
 import { bestSide, loadSide, paintSide, ROLE_WORD } from './scan';
 import type { Lit, ScanData, SideAssets } from './scan';
+import { DemoImg } from './DemoImg';
 import { CATEGORY, demosFor, doseFor, faultName, framesOf, musclesOfExercise, videoUrl } from './labData';
 import type { Guide, Limiter } from './labData';
 
@@ -46,7 +47,7 @@ function Demo({ g, dose }: { g: Guide; dose: string | null }) {
   const d = list[Math.min(i, list.length - 1)];
   if (d) return (
     <div className="relative h-full rounded-xl overflow-hidden bg-[#02060f] border border-[#2D7BFF]/30 grid place-items-center">
-      <img src={d.src} alt={`${g.name} demo${d.label ? ` · ${d.label}` : ''}`} className="max-h-full max-w-full object-contain" />
+      <DemoImg src={d.src} alt={`${g.name} demo${d.label ? ` · ${d.label}` : ''}`} className="max-h-full max-w-full object-contain" />
       <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">Demo · how to</span>
       {list.length > 1 && (
         <div className="absolute right-2 top-2 flex gap-1" role="tablist" aria-label="Distance">

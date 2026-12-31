@@ -74,12 +74,17 @@ export function demosFor(g: Pick<Guide, 'id' | 'gif'>, dose?: string | null): { 
 
 export function demoImage(url: string | null): string | null {
   if (!url || !/\.(gif|webp|png|jpe?g)$/i.test(url)) return null;
+  if (url.startsWith('storage:')) return url;
   const m = url.match(/^https:\/\/static\.exercisedb\.dev\/media\/([A-Za-z0-9]+\.gif)$/);
   if (m) return `/demos/${m[1]}`;
   return url.startsWith('/') ? url : null;
 }
 
 let guidesP: Promise<Guide[]> | null = null;
+const listeners = new Set<() => void>();
+/** Reload the guides (after the coach changes an exercise or its media). */
+export function refreshGuides() { guidesP = null; listeners.forEach((f) => f()); }
+export function onGuidesChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 /** Every coach-approved drill guide with its demo media. */
 export function loadGuides(): Promise<Guide[]> {
   if (!guidesP) {
@@ -90,10 +95,10 @@ export function loadGuides(): Promise<Guide[]> {
         .eq('status', 'coach_approved');
       if (error) throw new Error(error.message);
       type Row = { fault_keys: string[] | null; doses: Record<string, string> | null; measures: Measure[] | null; working_when: string | null; progress_when: string | null; progression: string | null; regression: string | null; mistakes: string[] | null; safety: string | null; evidence: Guide['evidence'] | null;
-        exercise_library: { id: string; name: string; category: string | null; instructions: string | null; media_url: string | null; media_type: string | null; videos: { bucket?: string; path?: string }[] | null } };
+        exercise_library: { id: string; name: string; category: string | null; instructions: string | null; media_url: string | null; media_type: string | null; videos: { bucket?: string; path?: string; hidden?: boolean }[] | null } };
       return ((data ?? []) as unknown as Row[]).map((r) => {
         const e = r.exercise_library;
-        const v = (e.videos ?? []).find((x) => x.bucket && x.path && /\.(mp4|webm|mov)$/i.test(x.path));
+        const v = (e.videos ?? []).find((x) => x.bucket && x.path && !x.hidden && /\.(mp4|webm|mov|m4v)$/i.test(x.path));
         return {
           id: e.id, name: e.name, category: e.category, faults: r.fault_keys ?? [], doses: r.doses ?? {}, measures: r.measures ?? [],
           working_when: r.working_when, progress_when: r.progress_when, progression: r.progression, regression: r.regression,

@@ -2,17 +2,19 @@
 // muscles → the athlete's drills and exercises) · Calculators (filled from the athlete's data).
 // A drill or exercise opens its card as a pop-up; the card starts the set in the Training Lab.
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Plus, Search } from 'lucide-react';
 import type { AthleteRow, Me } from '../api';
 import { useAthleteContext } from '../../proven/context';
 import { TrainingPlayer } from '../TrainingPlayer';
 import { exerciseFrom } from '../trainingPlan';
 import { BodyScan } from './BodyScan';
 import { LabCard } from './LabCard';
+import { DemoImg } from './DemoImg';
+import { MediaUpload } from './MediaUpload';
 import { Calculators } from './Calculators';
 import { bestSide, loadScanData, ROLE_WORD } from './scan';
 import type { Lit, ScanData, Side } from './scan';
-import { CATEGORY, doseFor, drillsFor, exercisesByMuscle, isExercise, limitersOf, loadFaultMuscles, loadGuides } from './labData';
+import { CATEGORY, doseFor, drillsFor, exercisesByMuscle, isExercise, limitersOf, loadFaultMuscles, loadGuides, onGuidesChange } from './labData';
 import type { FaultMuscles, Guide, Limiter } from './labData';
 
 type Tab = 'body' | 'drills' | 'calc';
@@ -30,6 +32,7 @@ export function ExerciseLab({ me, athlete, isCoach }: { me: Me; athlete: Athlete
   const [focus, setFocus] = useState<string | null>(null); // a limiter's fault key, or '*' for all
   const [muscle, setMuscle] = useState<number | null>(null);
   const [card, setCard] = useState<Guide | null>(null);
+  const [adding, setAdding] = useState(false);
   const [playing, setPlaying] = useState<{ g: Guide; dose: string | null } | null>(null);
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
   useEffect(() => { const f = () => setNarrow(window.innerWidth < 640); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
@@ -39,7 +42,8 @@ export function ExerciseLab({ me, athlete, isCoach }: { me: Me; athlete: Athlete
     Promise.all([loadScanData(), loadGuides(), loadFaultMuscles()])
       .then(([d, g, f]) => { if (on) { setData(d); setGuides(g); setFm(f); } })
       .catch((e) => on && setErr((e as Error).message));
-    return () => { on = false; };
+    const off = onGuidesChange(() => { void loadGuides().then((g) => on && setGuides(g)).catch(() => undefined); });
+    return () => { on = false; off(); };
   }, []);
 
   const limiters: Limiter[] = useMemo(() => {
@@ -81,12 +85,21 @@ export function ExerciseLab({ me, athlete, isCoach }: { me: Me; athlete: Athlete
 
   return (
     <div className="mx-auto w-full max-w-[1100px] text-[#dbe7ff]">
-      <div className="mb-3 grid grid-cols-3 gap-1 rounded-full border border-[#2D7BFF]/35 bg-[#0a1534] p-1 max-w-[520px]" role="tablist" aria-label="Exercise Lab">
+      <div className="mb-3 flex items-center gap-2">
+      <div className="grid flex-1 grid-cols-3 gap-1 rounded-full border border-[#2D7BFF]/35 bg-[#0a1534] p-1 max-w-[520px]" role="tablist" aria-label="Exercise Lab">
         {([['body', 'Body'], ['drills', 'Drills & Ex.'], ['calc', 'Calculators']] as const).map(([k, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`h-10 rounded-full text-[14px] font-semibold ${tab === k ? 'bg-[#13214a] text-white shadow-[inset_0_0_0_1px_#2D7BFF,0_0_12px_rgba(45,123,255,.4)]' : 'text-[#8ea3cf]'}`}>{n}</button>
         ))}
       </div>
+      {isCoach && (
+        <button type="button" onClick={() => setAdding(true)}
+          className="ml-auto flex h-11 items-center gap-1.5 rounded-full border border-[#00E5FF]/60 bg-[#00E5FF]/10 px-4 text-[13.5px] font-bold text-white shadow-[0_0_12px_rgba(0,229,255,.25)]">
+          <Plus className="w-4 h-4" />Add exercise or demo
+        </button>
+      )}
+      </div>
+      {adding && <MediaUpload me={me} onClose={() => setAdding(false)} />}
 
       {tab === 'body' && (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-5">
@@ -153,7 +166,7 @@ function Row({ g, stage, sub, onClick }: { g: Guide; stage: string | null; sub?:
   const ex = isExercise(g.category);
   return (
     <button type="button" onClick={onClick} className="flex items-center gap-3 rounded-[14px] border border-[#2D7BFF]/30 bg-[#0a1534] px-3 py-2.5 text-left hover:border-[#2D7BFF]/70">
-      {g.gif ? <img src={g.gif} alt="" className="w-11 h-11 rounded-lg bg-[#02060f] object-cover shrink-0" />
+      {g.gif ? <DemoImg src={g.gif} alt="" className="w-11 h-11 rounded-lg bg-[#02060f] object-cover shrink-0" />
         : <span className={`w-11 h-11 shrink-0 rounded-lg grid place-items-center font-label text-[9px] ${ex ? 'bg-[#13214a] text-[#4D8DFF]' : 'bg-[#0d2a3a] text-[#00E5FF]'}`}>{ex ? 'EXER.' : 'DRILL'}</span>}
       <span className="flex-1 min-w-0">
         <span className="block font-semibold text-white text-[15px] truncate">{g.name}</span>

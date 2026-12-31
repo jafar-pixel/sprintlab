@@ -1,6 +1,7 @@
 // The drill's demo GIF and setup strip, for the session player and other compact places.
 import { useEffect, useState } from 'react';
 import { demosFor, guideByName } from './labData';
+import { DemoImg } from './DemoImg';
 import { SetupStrip } from './Setup';
 import { useGuides } from './useGuides';
 
@@ -15,7 +16,7 @@ export function ExerciseDemo({ name, dose }: { name: string; dose?: string | nul
     <div className="flex flex-col gap-2">
       {d && (
         <div className="relative rounded-xl overflow-hidden bg-[#02060f] border border-[#2D7BFF]/30 grid place-items-center" style={{ maxHeight: 260 }}>
-          <img src={d.src} alt={`${g.name} demo${d.label ? ` · ${d.label}` : ''}`} className="max-h-[260px] max-w-full object-contain" />
+          <DemoImg src={d.src} alt={`${g.name} demo${d.label ? ` · ${d.label}` : ''}`} className="max-h-[260px] max-w-full object-contain" />
           {list.length > 1 && (
             <div className="absolute right-2 top-2 flex gap-1" role="tablist" aria-label="Demo">
               {list.map((x, k) => (
