@@ -119,7 +119,7 @@ export type { AthleteRow };
 /** Coach sets the athlete's height (used to size them in every clip). */
 export async function saveHeight(athleteId: string, heightM: number) {
   if (!sb) return;
-  const { error } = await sb.from('proven_athlete_body').upsert({ athlete_id: athleteId, height_m: +heightM.toFixed(3), height_in: +(heightM / 0.0254).toFixed(1), updated_at: new Date().toISOString() }, { onConflict: 'athlete_id' });
+  const { error } = await sb.from('proven_athlete_body').upsert({ athlete_id: athleteId, height_in: +(heightM / 0.0254).toFixed(1), updated_at: new Date().toISOString() }, { onConflict: 'athlete_id' });
   if (error) throw new Error(friendly(error.message));
 }
 

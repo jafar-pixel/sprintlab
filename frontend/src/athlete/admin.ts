@@ -40,7 +40,7 @@ export async function getHeightIn(id: string): Promise<number | null> {
 
 async function setHeight(id: string, heightIn: number) {
   if (!sb) return;
-  const { error } = await sb.from('proven_athlete_body').upsert({ athlete_id: id, height_in: heightIn, height_m: +(heightIn * 0.0254).toFixed(3) }, { onConflict: 'athlete_id' });
+  const { error } = await sb.from('proven_athlete_body').upsert({ athlete_id: id, height_in: heightIn }, { onConflict: 'athlete_id' });
   if (error) throw new Error(`Saved the profile, but not the height: ${friendly(error.message)}`);
 }
 
