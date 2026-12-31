@@ -4,6 +4,7 @@
 // athlete can change it: every change is kept with who made it, and the load is counted across
 // sprint, jump and strength work together.
 import type { Guide } from '../lab/labData';
+import { guideByName } from '../lab/labData';
 import type { PlanSession, PlanWeek, Program } from '../training';
 import { contactsOf } from './week';
 import type { Week } from './week';
@@ -49,7 +50,7 @@ export function typeOf(s: ProgramSession, guides: Pick<Guide, 'name' | 'category
   if (s.type) return s.type;
   if (s.kind === 'assessment') return 'test';
   if (s.kind === 'coach') return 'coach';
-  const cats = s.blocks.map((b) => guides.find((g) => g.name === b.name)?.category ?? '');
+  const cats = s.blocks.map((b) => guideByName(guides, b.name)?.category ?? '');
   if (cats.some((c) => /sprint|acceleration|mechanics|agility/.test(c))) return 'speed';
   if (cats.some((c) => c === 'plyometric')) return 'plyo';
   return 'strength';
@@ -86,7 +87,7 @@ export interface Load { sprintM: number; contacts: number; strengthSets: number 
 export function loadOf(sessions: PlanSession[], guides: Pick<Guide, 'name' | 'category'>[]): Load {
   const L: Load = { sprintM: 0, contacts: 0, strengthSets: 0 };
   for (const s of sessions) for (const b of s.blocks) {
-    const c = guides.find((g) => g.name === b.name)?.category ?? '', dose = b.dose ?? '';
+    const c = guideByName(guides, b.name)?.category ?? '', dose = b.dose ?? '';
     if (/sprint|acceleration|mechanics|agility/.test(c)) L.sprintM += metresOf(dose);
     else if (c === 'plyometric') L.contacts += contactsOf(dose);
     else if (c === 'strength' || c === 'conditioning') L.strengthSets += setsIn(dose);

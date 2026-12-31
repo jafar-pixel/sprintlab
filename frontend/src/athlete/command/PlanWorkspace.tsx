@@ -17,7 +17,7 @@ import { engineInputOf, levelText, loadQuestionnaire, typeOf as levelOf } from '
 import type { SavedQuestionnaire } from '../questionnaire';
 import { useGuides } from '../lab/useGuides';
 import type { Guide } from '../lab/labData';
-import { CATEGORY } from '../lab/labData';
+import { CATEGORY, guideByName } from '../lab/labData';
 import { DemoImg } from '../lab/DemoImg';
 import { DockLayout, SMALLCAPS, Tabs } from './DockLayout';
 import type { DockSlot } from './DockLayout';
@@ -34,7 +34,7 @@ const ORDER = [1, 2, 3, 4, 5, 6, 0];
 const norm = (s: string) => s.trim().toLowerCase();
 
 function kindOf(name: string, guides: Guide[], db: Db | null): Kind {
-  const g = guides.find((x) => norm(x.name) === norm(name));
+  const g = guideByName(guides, name);
   const c = g?.category ?? '';
   if (c === 'mobility_recovery') return 'mobility';
   if (/sprint|acceleration|speed|mechanics|agility/.test(c)) return 'speed';
@@ -183,7 +183,7 @@ function Plan({ athlete, dock, set, narrow, focus, left }: { me: Me; athlete: At
       <div className="flex flex-col gap-3">
         <Tabs value={tab} onChange={setTab} tabs={[['rx', 'Exercise'], ['about', 'About this plan'], ['changes', 'Changes']]} />
         {tab === 'rx' && (selBlock && sel
-          ? <RxEditor key={`${wk}-${sel.day}-${sel.index}-${selBlock.name}`} block={selBlock} guide={guides.find((g) => norm(g.name) === norm(selBlock.name))} kind={kindOf(selBlock.name, guides, db)} busy={busy}
+          ? <RxEditor key={`${wk}-${sel.day}-${sel.index}-${selBlock.name}`} block={selBlock} guide={guideByName(guides, selBlock.name) ?? undefined} kind={kindOf(selBlock.name, guides, db)} busy={busy}
               onSave={(b) => editDay(sel.day, (s) => ({ ...s, blocks: s.blocks.map((x, i) => (i === sel.index ? b : x)) }), `Changed ${b.name} on ${sel.day}, week ${wk}`)}
               onRemove={() => { editDay(sel.day, (s) => ({ ...s, blocks: s.blocks.filter((_, i) => i !== sel.index) }), `Removed ${selBlock.name} from ${sel.day}, week ${wk}`); setSel(null); }}
               onMove={(dir) => { const j = sel.index + dir; editDay(sel.day, (s) => { const b = [...s.blocks]; if (j < 0 || j >= b.length) return s; [b[sel.index], b[j]] = [b[j], b[sel.index]]; return { ...s, blocks: b }; }, `Reordered ${sel.day}, week ${wk}`); setSel({ ...sel, index: Math.max(0, Math.min(j, (sessionOf(sel.day)?.blocks.length ?? 1) - 1)) }); }} />
@@ -271,7 +271,7 @@ function Plan({ athlete, dock, set, narrow, focus, left }: { me: Me; athlete: At
                     <div><b className="text-[13px] text-white">{label}</b><div className="text-[13px] font-semibold text-[#FFAB6B] truncate">{s.title}</div></div>
                     {s.kind !== 'training' && !s.blocks.length && <div className="text-[12.5px] text-[#9CB0CD]">{s.kind === 'assessment' ? 'Reassessment' : 'Session with the coach'}</div>}
                     {s.blocks.map((b, i) => {
-                      const k = kindOf(b.name, guides, db), g = guides.find((x) => norm(x.name) === norm(b.name));
+                      const k = kindOf(b.name, guides, db), g = guideByName(guides, b.name);
                       const picked = sel?.day === d && sel.index === i;
                       return (
                         <button key={i} type="button" onClick={(e) => { e.stopPropagation(); setDay(d); setSel({ day: d, index: i }); setTab('rx'); }}

@@ -11,7 +11,7 @@ import { TrainingPlayer } from '../TrainingPlayer';
 import { exerciseFrom } from '../trainingPlan';
 import { sessionsSince } from '../trainingData';
 import { LabCard } from '../lab/LabCard';
-import { faultName, limitersOf, loadFaultMuscles, loadGuides } from '../lab/labData';
+import { faultName, guideByName, limitersOf, loadFaultMuscles, loadGuides } from '../lab/labData';
 import type { FaultMuscles, Guide } from '../lab/labData';
 import { loadScanData } from '../lab/scan';
 import type { ScanData } from '../lab/scan';
@@ -90,7 +90,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
   if (!week || !guides || !scan) return <div className="text-[13px] text-[#8ea3cf]">Building your week…</div>;
 
   const today = new Date().getDay();
-  const byName = (n: string) => guides.find((g) => g.name === n) ?? null;
+  const byName = (n: string) => guideByName(guides, n);
 
   if (play) {
     const cs = coach[play.dow];

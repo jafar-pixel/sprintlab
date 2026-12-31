@@ -206,5 +206,33 @@ const normName = (s: string) => s.toLowerCase().replace(/^proven\s*\|\s*/, '').r
 export function guideByName(guides: Guide[], name: string | null | undefined): Guide | null {
   if (!name) return null;
   const n = normName(name);
-  return guides.find((g) => normName(g.name) === n) ?? null;
+  const a = GUIDE_ALIASES[n];
+  return guides.find((g) => normName(g.name) === n) ?? (a ? guides.find((g) => normName(g.name) === normName(a)) ?? null : null);
 }
+
+/** Training Intelligence exercise names → the coach's guide of the same exercise (matches approved by Coach Jafar, 2026-12-31). */
+const GUIDE_ALIASES: Record<string, string> = Object.fromEntries(Object.entries({
+  'Goblet squat': 'Kettlebell Goblet Squat',
+  'Romanian deadlift': 'Dumbbell Romanian Deadlift',
+  'Single-leg Romanian deadlift': 'Dumbbell Single Leg Deadlift',
+  'Hip thrust': 'Resistance Band Hip Thrusts',
+  'Glute bridge': 'Barbell Glute Bridge',
+  'Dumbbell row': 'One-Arm Dumbbell Row',
+  'Pallof press': 'Pallof Press (Band)',
+  'Dead bug': 'Dead Bug (anti-extension)',
+  'Farmer carry': 'Farmers Walk',
+  'Standing calf raise': 'Barbell Standing Calf Raise',
+  'Lateral skater bound and stick': 'Skater Bound',
+  'Alternating bounds': 'A-Bound / Alternate Bound',
+  'Flying 10 m': 'Flying 10',
+  'Flying 20 to 30 m': 'Flying 20-30',
+  'Progressive build-up stride': 'Build-Ups / Ins-and-Outs',
+  'Wicket run': 'Max-Velocity Wickets',
+  'Falling start 10 m': 'Falling Starts',
+  'Three-point starts': '3-Point Start',
+  'Resisted sled acceleration': 'Resisted Sled Sprint',
+  'Uphill acceleration': 'Short Hill Sprint (10–20 m)',
+  'Extensive tempo running': 'Extensive Tempo Runs',
+  'Block starts': 'Block Start + Clearance',
+  'Basketball one-foot layup takeoff': '1-Foot Layup Takeoff Jump',
+}).map(([k, v]) => [normName(k), v]));
