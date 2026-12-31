@@ -126,7 +126,7 @@ export interface SavedQuestionnaire { id: string; created_at: string; answers: A
 
 export async function loadQuestionnaire(athleteId: string): Promise<SavedQuestionnaire | null> {
   if (!sb) return null;
-  const { data } = await sb.from('proven_journey_events').select('id, created_at, data, author_profile_id').eq('athlete_id', athleteId).eq('kind', 'questionnaire').order('created_at', { ascending: false }).limit(1);
+  const { data } = await sb.from('proven_journey_events').select('id, created_at, data, author_profile_id').eq('athlete_id', athleteId).eq('kind', 'note').eq('data->>type', 'questionnaire').order('created_at', { ascending: false }).limit(1);
   const r = data?.[0];
   if (!r?.data) return null;
   const d = r.data as { answers: Answers; needs: Needs };
@@ -140,9 +140,9 @@ export async function saveQuestionnaire(athlete: AthleteRow, authorProfileId: st
   const needs = needsOf(a, level);
   if (!sb) return needs;
   const { error } = await sb.from('proven_journey_events').insert({
-    athlete_id: athlete.id, kind: 'questionnaire', author_profile_id: authorProfileId,
-    summary: [levelText(a.type, needs.level), ...needs.goals].join(' · '),
-    data: { answers: a, needs },
+    athlete_id: athlete.id, kind: 'note', author_profile_id: authorProfileId,
+    summary: ['Questionnaire', levelText(a.type, needs.level), ...needs.goals].join(' · '),
+    data: { type: 'questionnaire', answers: a, needs },
   });
   if (error) throw new Error(error.message);
   const patch: Record<string, unknown> = {
