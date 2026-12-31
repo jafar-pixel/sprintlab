@@ -23,7 +23,7 @@ import type { WorkspaceId } from './layout';
 import { VideoWorkspace, Chip } from './VideoWorkspace';
 import { AthleteIntel } from './AthleteIntel';
 import { ProfileEditor } from './ProfileEditor';
-const PlanBuilder = lazy(() => import('../coach/PlanBuilder').then((m) => ({ default: m.PlanBuilder })));
+import { PlanWorkspace } from './PlanWorkspace';
 const ExerciseLab = lazy(() => import('../lab/ExerciseLab').then((m) => ({ default: m.ExerciseLab })));
 const LabView = lazy(() => import('../LabView'));
 
@@ -85,8 +85,8 @@ export function CommandCenter({ me }: { me: Me }) {
 
   const roster = { title: ws === 'assessment' ? 'Athlete queue' : 'Athletes', body: <Roster athletes={athletes} status={status} selected={athlete?.id ?? null} onPick={pickAthlete} onNew={() => setNewAthlete(true)} onEdit={setEditing} /> };
   const context = [WS.find((w) => w.id === ws)?.label, ws === 'analysis' ? (clip ? clip.title || 'Clip' : 'No clip') : athlete ? nameOf(athlete) : 'No athlete'].filter(Boolean).join(' · ');
-  const hasBottom = ws === 'analysis' && !!clip;
-  const hasRight = ws === 'intelligence' ? !!athlete : ws === 'analysis' ? !!clip : false;
+  const hasBottom = (ws === 'analysis' && !!clip) || (ws === 'plan' && !!athlete);
+  const hasRight = ws === 'intelligence' || ws === 'plan' ? !!athlete : ws === 'analysis' ? !!clip : false;
 
   let work: React.ReactNode;
   if (ws === 'analysis') {
@@ -101,7 +101,7 @@ export function CommandCenter({ me }: { me: Me }) {
           <div className="flex flex-col min-h-0">
             <div role="tablist" className="flex gap-1 px-3 md:px-4 pt-3">
               {([['overview', 'Overview'], ['chat', 'Chat'], ['history', 'History'], ['rehab', 'Rehab'], ['plan', 'Plan']] as const).map(([k, l]) => (
-                <button key={k} type="button" role="tab" aria-selected={intelTab === k} onClick={() => setIntelTab(k)}
+                <button key={k} type="button" role="tab" aria-selected={intelTab === k} onClick={() => (k === 'plan' ? go('plan') : setIntelTab(k))}
                   className={`h-8 px-3 rounded-md border text-[12px] font-semibold ${intelTab === k ? 'bg-[#35281E] border-[#805029] text-[#FFAB6B]' : 'border-[#26354B] text-[#C8D6EA] hover:bg-[#182A43]'}`}>{l}</button>
               ))}
             </div>
@@ -114,12 +114,7 @@ export function CommandCenter({ me }: { me: Me }) {
       </DockLayout>
     );
   } else if (ws === 'plan') {
-    work = (
-      <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={roster}>
-        {athlete ? <div className="p-3 md:p-4"><Suspense fallback={LOAD}><PlanBuilder key={athlete.id} me={me} athlete={athlete} /></Suspense></div>
-          : <Empty title="Pick an athlete" text="Choose an athlete to see or draft their plan." />}
-      </DockLayout>
-    );
+    work = <PlanWorkspace me={me} athlete={athlete} dock={dock} set={set} narrow={narrow} focus={focus} left={roster} />;
   } else if (ws === 'lab') {
     work = (
       <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={roster}>

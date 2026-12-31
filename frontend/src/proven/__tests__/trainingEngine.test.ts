@@ -44,6 +44,17 @@ describe('PROVEN Training Intelligence engine', () => {
     expect(p.weeks[0].days).toHaveLength(2);
     expect(p.weeks[0].days.every((d) => d.intensity !== 'low')).toBe(true);
   });
+  it('never puts added easy days back to back or repeats them', () => {
+    const p = buildPlan(db, { ...base, level: 3, days: 4 });
+    const days = p.weeks[0].days;
+    expect(days).toHaveLength(4);
+    const dows = days.map((d) => d.dow);
+    const adj = (a: number, b: number) => Math.abs(a - b) === 1 || (a === 7 && b === 1) || (a === 1 && b === 7);
+    const easy = days.filter((d) => !d.sessionId);
+    for (let x = 0; x < easy.length; x++) for (let y = x + 1; y < easy.length; y++) expect(adj(easy[x].dow, easy[y].dow)).toBe(false);
+    expect(new Set(easy.map((d) => d.items.map((i) => i.name).join())).size).toBe(easy.length);
+    expect(dows).toEqual([...dows].sort((a, b) => a - b));
+  });
   it('swaps gym equipment at home for the database regression', () => {
     const p = buildPlan(db, { ...base, goals: ['glutes'], places: ['home'] });
     const items = p.weeks[0].days.flatMap((d) => d.items);

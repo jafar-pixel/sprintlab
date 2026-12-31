@@ -272,19 +272,23 @@ export function buildPlan(db: Db, i: EngineInput): EnginePlan {
       if (strong().length <= 2) break;
       days = days.filter((d) => d !== strong()[strong().length - 1]);
     }
-    const aerobicId = i.places.length && !i.places.includes('gym') ? 'E59' : 'E60';
+    // easy days go on free weekdays away from other training days (Sunday and Monday count as neighbours) and never repeat the same work
+    const aerobic = i.places.length && !i.places.includes('gym') ? ['E59', 'E77'] : ['E60', 'E59'];
+    let added = 0;
     while (days.length < want) {
       const taken = new Set(days.map((d) => d.dow));
       const free = [1, 2, 3, 4, 5, 6, 7].filter((d) => !taken.has(d));
       if (!free.length) break;
-      const apart = free.find((d) => !taken.has(d - 1) && !taken.has(d + 1)) ?? free[free.length - 1];
+      const nb = (d: number) => [d === 1 ? 7 : d - 1, d === 7 ? 1 : d + 1].filter((x) => taken.has(x)).length;
+      const apart = [...free].sort((x, y) => nb(x) - nb(y) || x - y)[0];
       const extra: EngineItem[] = [];
-      for (const id of [aerobicId, 'E63']) {
+      for (const id of [aerobic[added % aerobic.length], added % 2 ? 'E65' : 'E63']) {
         const u = usable(c, exById(db, id)); const rp = u && rxFor(db, u.ex.id, ph.stage);
         if (u && rp) extra.push(item(db, u.ex, rp, { added: 'Days per week' }));
       }
       if (!extra.length) break;
       days.push({ dow: apart, name: 'Easy aerobic and mobility', intensity: 'low', sessionId: null, items: extra });
+      added++;
     }
     days.sort((a, b) => a.dow - b.dow);
     weeks.push({ week: w, phaseId: ph.id, phase: ph.name, stage: ph.stage, days });
