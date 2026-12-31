@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Maximize2, Trash2, Upload } from 'lucide-react';
 import { deleteLabel, deleteQuestion, removeClip } from './clips';
-import { drillName, listVideos } from '../api';
+import { clipName, drillName, listVideos, uploadVideo } from '../api';
 import type { AthleteRow, Me, Video } from '../api';
 import { Studio } from '../Studio';
 import type { StudioParts } from '../Studio';
@@ -31,7 +31,21 @@ export function VideoWorkspace({ me, athletes, athlete, dock, set, narrow, focus
     if (!confirm(deleteQuestion(v))) return;
     try { const r = await removeClip(v); if (r === 'deleted' && clip?.id === v.id) onClip(null); setTick((x) => x + 1); onChanged(); } catch (e) { setErr((e as Error).message); }
   };
-  const left = { title: 'Clips', body: <ClipList clips={clips} athletes={athletes} athlete={athlete} selected={clip?.id ?? null} onPick={onClip} onRecord={onRecord} onDelete={(v) => void remove(v)} err={err} /> };
+  // Upload straight from the device: no athlete, test or form first. Whose clip it is gets chosen in the player.
+  const fileIn = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setErr(null);
+    try {
+      const day = f.lastModified ? new Date(f.lastModified).toISOString().slice(0, 10) : null;
+      const v = await uploadVideo(me, { blob: f, drill: '', title: '', library: 'private', shareWith: null, view: '', recorded: false, athleteId: null, recordedOn: day }, setUploading);
+      setTick((x) => x + 1); onChanged(); onClip(v);
+    } catch (e) { setErr((e as Error).message); } finally { setUploading(null); }
+  };
+  const onUpload = () => fileIn.current?.click();
+  const left = { title: 'Clips', body: <><input ref={fileIn} type="file" accept="video/*" className="hidden" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+    <ClipList clips={clips} athletes={athletes} athlete={athlete} selected={clip?.id ?? null} onPick={onClip} onRecord={onRecord} onUpload={onUpload} uploading={uploading} onDelete={(v) => void remove(v)} err={err} /></> };
 
   if (!clip) {
     return (
@@ -47,9 +61,10 @@ export function VideoWorkspace({ me, athletes, athlete, dock, set, narrow, focus
         <div className="h-full grid place-items-center p-6">
           <div className="max-w-sm text-center flex flex-col items-center gap-3">
             <div className="text-[18px] font-bold text-white">{athlete ? `Pick a clip of ${nameOf(athlete)}` : 'Pick a clip'}</div>
-            <div className="text-[13px] text-[#9CB0CD]">Choose a clip in the Clips panel, or record one. A new athlete can be made from any clip.</div>
+            <div className="text-[13px] text-[#9CB0CD]">Upload or record a clip, then add it to any athlete or make a new one.</div>
             <div className="flex gap-2">
               <button type="button" onClick={onRecord} className="h-10 px-4 rounded-md bg-[#FF842B] text-[#10131A] text-[13px] font-bold flex items-center gap-2"><Circle className="w-3 h-3 fill-current" />Record</button>
+              <button type="button" onClick={onUpload} disabled={!!uploading} className="h-10 px-4 rounded-md border border-[#26354B] text-[13px] font-semibold text-[#E3EAF6] flex items-center gap-2 disabled:opacity-50"><Upload className="w-4 h-4" />{uploading ?? 'Upload'}</button>
               {!dock.left && <button type="button" onClick={() => set({ left: true })} className="h-10 px-4 rounded-md border border-[#26354B] text-[13px] font-semibold text-[#E3EAF6]">Show clips</button>}
             </div>
           </div>
@@ -219,7 +234,7 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
   );
 }
 
-function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, onDelete, err }: { clips: Video[] | null; athletes: AthleteRow[]; athlete: AthleteRow | null; selected: string | null; onPick: (v: Video) => void; onRecord: () => void; onDelete: (v: Video) => void; err: string | null }) {
+function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, onUpload, uploading, onDelete, err }: { clips: Video[] | null; athletes: AthleteRow[]; athlete: AthleteRow | null; selected: string | null; onPick: (v: Video) => void; onRecord: () => void; onUpload: () => void; uploading: string | null; onDelete: (v: Video) => void; err: string | null }) {
   const [q, setQ] = useState('');
   const [scope, setScope] = useState<'all' | 'athlete' | 'none'>(athlete ? 'athlete' : 'all');
   useEffect(() => { if (athlete) setScope('athlete'); }, [athlete]);
@@ -234,8 +249,9 @@ function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, onDele
     <div className="flex flex-col gap-2">
       <div className="flex gap-1.5">
         <button type="button" onClick={onRecord} className="flex-1 h-9 rounded-md bg-[#FF842B] text-[#10131A] text-[12px] font-bold flex items-center justify-center gap-1.5"><Circle className="w-2.5 h-2.5 fill-current" />Record</button>
-        <button type="button" onClick={onRecord} title="Upload a clip" aria-label="Upload a clip" className="w-9 h-9 rounded-md border border-[#26354B] grid place-items-center text-[#C8D6EA] hover:bg-[#182A43]"><Upload className="w-4 h-4" /></button>
+        <button type="button" onClick={onUpload} disabled={!!uploading} title="Upload a clip" aria-label="Upload a clip" className="w-9 h-9 rounded-md border border-[#26354B] grid place-items-center text-[#C8D6EA] hover:bg-[#182A43] disabled:opacity-50"><Upload className="w-4 h-4" /></button>
       </div>
+      {uploading && <div className="text-[12px] text-[#37C9FF]">{uploading}</div>}
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clips…" aria-label="Search clips" className="h-9 rounded-md bg-[#0A1322] border border-[#26354B] px-2.5 text-[13px] text-white placeholder:text-[#6F84AD]" />
       <div className="flex flex-wrap gap-1">
         {athlete && <Chip on={scope === 'athlete'} onClick={() => setScope('athlete')}>{athlete.first_name}</Chip>}
@@ -250,11 +266,11 @@ function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, onDele
         <button type="button" onClick={() => onPick(v)} aria-current={v.id === selected} className="flex-1 min-w-0 flex items-center gap-2 p-1.5 text-left">
           <ClipThumb path={v.storage_path} className="w-16 h-10 rounded shrink-0" />
           <span className="min-w-0 flex-1">
-            <b className="block text-[12.5px] text-white truncate">{v.title || drillName(v.drill)}</b>
+            <b className="block text-[12.5px] text-white truncate">{clipName(v.title, v.drill)}</b>
             <span className="block text-[11px] text-[#9CB0CD] truncate">{nameOf(byId.get(v.athlete_id ?? '')) || 'No athlete'} · {fmtDate(v.recorded_on ?? v.created_at)}{v.library === 'public' ? ' · Public' : ''}</span>
           </span>
         </button>
-        <button type="button" onClick={() => onDelete(v)} title={deleteLabel(v)} aria-label={`${deleteLabel(v)}: ${v.title || drillName(v.drill)}`}
+        <button type="button" onClick={() => onDelete(v)} title={deleteLabel(v)} aria-label={`${deleteLabel(v)}: ${clipName(v.title, v.drill)}`}
           className="shrink-0 w-8 h-8 mr-1 rounded grid place-items-center text-[#9CB0CD] opacity-60 group-hover:opacity-100 focus:opacity-100 hover:text-[#FF9AA5] hover:bg-[#3A1F24]"><Trash2 className="w-4 h-4" /></button>
         </div>
       ))}

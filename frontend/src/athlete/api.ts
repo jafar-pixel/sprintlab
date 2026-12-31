@@ -120,7 +120,7 @@ const NOT_RUNNING = new Set(['body', 'Body Check', 'split_squat', 'rdl']);
 export const isRunningClip = (drill: string | null | undefined) => !drill || !(NOT_RUNNING.has(drill) || /^(assess_|mob_|str_)/.test(drill));
 /** A clip's display name: its own title unless that is just a phone file name. */
 export const clipName = (title: string | null | undefined, drill: string | null | undefined) =>
-  title && !/^(downloaded ?video|img_?\d+|vid_?\d+|movie|video|training-clip|\d+)(\.\w+)?$/i.test(title.trim()) ? title : drillName(drill);
+  title && !/^(downloaded ?video|img_?\d+|vid_?\d+|movie|video|training-clip|\d+)(\.\w+)?$/i.test(title.trim()) ? title : drill && drill !== 'training_clip' ? drillName(drill) : 'Clip';
 const niceKey = (k: string) => { const s = k.replace(/^(plan|ex)_/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 export function usePrescribed(athleteId: string | null | undefined) {
@@ -192,10 +192,10 @@ export async function uploadVideo(me: Me, v: NewVideo, onProgress?: (msg: string
   const athlete = me.role === 'athlete';
   if (athlete && !me.athlete) throw new Error('Your account is not linked to an athlete profile yet. Ask your coach.');
   const row = {
-    storage_path: path, drill: v.drill, title: v.title || null, library: v.library,
+    storage_path: path, drill: v.drill || null, title: v.title || null, library: v.library,
     shared_with_coach_id: athlete ? v.shareWith : null,
     category: 'training', source_type: v.recorded ? 'record' : 'upload',
-    capture_method: athlete ? 'independent' : 'upload', camera_view: v.view,
+    capture_method: athlete ? 'independent' : 'upload', camera_view: v.view || null,
     recorded_on: v.recordedOn ?? new Date().toISOString().slice(0, 10), uploaded_by: me.profileId,
     self_recorded: athlete, athlete_id: athlete ? me.athlete!.id : v.athleteId ?? null, coach_id: athlete ? null : me.profileId,
     analysis_status: 'queued', analysis_requested_at: new Date().toISOString(),

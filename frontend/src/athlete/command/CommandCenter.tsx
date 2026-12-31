@@ -198,7 +198,7 @@ export function CommandCenter({ me }: { me: Me }) {
         onCommand={(c) => { setPalette(false); if (c === 'record') setRec(true); if (c === 'athlete') setNewAthlete(true); if (c === 'exercise') setAdding(true); if (c === 'assess') setAssess({}); }} />}
       {rec && (
         <Overlay title="Record" onClose={() => setRec(false)}>
-          <Record me={me} athletes={athletes} athleteId={athlete?.id ?? null} preset={typeof rec === 'object' ? rec : null} onSaved={(v) => { setRec(false); changed(); setClip(v); go('analysis'); }} />
+          <Record me={me} athletes={athletes} athleteId={null} preset={typeof rec === 'object' ? rec : null} onSaved={(v) => { setRec(false); changed(); setClip(v); go('analysis'); }} />
           <div className="mt-2 text-[12px] text-[#9CB0CD]">No athlete yet? Save the clip, then pick “New athlete from this clip” in Video Analysis.</div>
         </Overlay>
       )}

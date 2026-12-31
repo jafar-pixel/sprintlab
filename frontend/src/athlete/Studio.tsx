@@ -248,7 +248,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [coneDist, setConeDist] = useState('');
   const [laneDist, setLaneDist] = useState(() => { const d = laneDefault(video.title || drillName(video.drill)); return { value: String(d.value), unit: d.unit }; });
   // Coaches on a computer/tablet open clips in the SprintLab workspace; athletes keep the Studio.
-  const [lab, setLabState] = useState(() => { if (embedded || me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
+  const [lab, setLabState] = useState(() => { if (embedded || me.role === 'athlete' || window.innerWidth < 900) return false; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
   const marks = useMemo(() => visibleNotes.filter(isMark), [visibleNotes]);
@@ -1043,6 +1043,17 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
   </>);
   const newAthEl = (<>
+      {canAssign && !athleteId && !newAth && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#805029] bg-[#35281E] px-3 py-2">
+          <span className="text-[14px] font-semibold text-white">Whose clip is this?</span>
+          <select value="" aria-label="Add this clip to an athlete" className="h-9 min-w-[160px] flex-1 max-w-[260px] rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-[13px]"
+            onChange={async (e) => { const id = e.target.value; if (!id) return; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
+            <option value="">Pick an athlete…</option>
+            {athletes.map((a) => <option key={a.id} value={a.id}>{a.first_name} {a.last_name}</option>)}
+          </select>
+          <button type="button" onClick={() => setNewAth({ first: '', last: '' })} className="h-9 px-3 rounded-md bg-[#FF842B] text-[#10131A] text-[13px] font-bold">New athlete</button>
+        </div>
+      )}
       {newAth && (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#0D1728] border-b border-[#1C2A42]">
           <span className="text-[13px] font-semibold text-white">New athlete from this clip</span>

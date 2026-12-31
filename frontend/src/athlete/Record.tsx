@@ -24,9 +24,9 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
   const [secs, setSecs] = useState(0);
   const [clip, setClip] = useState<{ blob: Blob; url: string; recorded: boolean } | null>(null);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
-  const [drill, setDrill] = useState(preset?.key ?? prescribed[0]?.key ?? BASE_DRILLS[0].key);
+  const [drill, setDrill] = useState(preset?.key ?? (isAthlete ? prescribed[0]?.key ?? BASE_DRILLS[0].key : ''));
   const [title, setTitle] = useState('');
-  const [view, setView] = useState<'side' | 'front' | 'behind'>('side');
+  const [view, setView] = useState<'side' | 'front' | 'behind' | ''>(isAthlete ? 'side' : '');
   const [library, setLibrary] = useState<Library>(isAthlete ? 'public' : 'private');
   const [shareWith, setShareWith] = useState<string | null>(me.coaches[0]?.id ?? null);
   const [share, setShare] = useState(isAthlete && me.coaches.length > 0);
@@ -215,7 +215,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
                 </select>
               </label>
             )}
-            <label className="flex flex-col gap-1">
+            {isAthlete && <label className="flex flex-col gap-1">
               <Label>Drill</Label>
               <select value={drill} onChange={(e) => setDrill(e.target.value)} className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-sm">
                 {groups.map((g) => (
@@ -224,16 +224,16 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
                   </optgroup>
                 ))}
               </select>
-            </label>
+            </label>}
             <label className="flex flex-col gap-1">
               <Label>Note (optional)</Label>
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Set 2, felt fast" className="h-11 rounded-lg bg-[#111E33] border border-[#1C2A42] px-3 text-sm" />
             </label>
-            <div className="flex flex-col gap-1">
+            {isAthlete && <div className="flex flex-col gap-1">
               <Label>Camera</Label>
               <Segmented value={view} onChange={setView} options={[{ id: 'side', label: 'Side' }, { id: 'front', label: 'Front' }, { id: 'behind', label: 'Behind' }]} />
-            </div>
-            <div className="flex flex-col gap-1">
+            </div>}
+            {isAthlete && <div className="flex flex-col gap-1">
               <Label>Save to</Label>
               <Segmented value={library} onChange={setLibrary} options={[{ id: 'public', label: 'Development Cloud' }, { id: 'private', label: 'Private' }]} />
               <div className="text-[11px] text-[#8A9AB5]">
@@ -241,7 +241,7 @@ export function Record({ me, onSaved, preset, athletes = [], athleteId: forAthle
                   ? isAthlete ? 'You, your parents and your coaches can see it.' : 'Only you can see it.'
                   : 'Coaches and athletes in PROVEN can watch it.'}
               </div>
-            </div>
+            </div>}
             {isAthlete && (
               <div className="flex flex-col gap-1">
                 <label className="flex items-center gap-2 text-sm">
