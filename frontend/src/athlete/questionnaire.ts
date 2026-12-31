@@ -51,7 +51,7 @@ export const BODY_AREAS = ['Neck / shoulder', 'Back', 'Hip', 'Hamstring', 'Knee'
 export interface Answers {
   type: AthleteType;
   sport: string;
-  goal: GoalId | '';
+  goals: GoalId[];
   focus: Focus[];
   places: Place[]; days_per_week: '1' | '2' | '3' | '4' | '5+' | ''; how: 'app' | 'private' | 'mix' | '';
   height_in: string; weight_lb: string; date_of_birth: string; sex: 'male' | 'female' | '';
@@ -59,7 +59,7 @@ export interface Answers {
   parq: 'all_no' | 'yes' | 'not_yet' | '';
 }
 export const EMPTY: Answers = {
-  type: 'student', sport: '', goal: '', focus: [], places: [], days_per_week: '', how: '',
+  type: 'student', sport: '', goals: [], focus: [], places: [], days_per_week: '', how: '',
   height_in: '', weight_lb: '', date_of_birth: '', sex: '', pain: '', pain_areas: [], parq: '',
 };
 
@@ -76,7 +76,7 @@ export const heightInches = (a: Pick<Answers, 'height_in'>) => { const h = Numbe
 /** What the answers expose. */
 export interface Needs {
   type: AthleteType; level: AdultLevel | null;
-  goal: string | null; focus: string[];
+  goals: string[]; focus: string[];
   qualities: string[];   // what the training is aimed at
   flags: string[];       // things the coach must see first
   check: string[];       // PROVEN test ids to film (battery ids)
@@ -98,8 +98,8 @@ const LOOKS = new Set<GoalId>(['look_good', 'glutes', 'fat_loss']);
 const MAX_EFFORT = new Set(['start10', 'fly20', 'agility5105', 'accelDecel', 'drop12', 'hops']);
 
 export function suggestLevel(a: Answers): AdultLevel {
-  if (a.goal === 'comeback' || a.pain === 'yes') return 3;
-  if (a.goal === 'athletic' || ['3', '4', '5+'].includes(a.days_per_week)) return 2;
+  if (a.goals.includes('comeback') || a.pain === 'yes') return 3;
+  if (a.goals.includes('athletic') || ['3', '4', '5+'].includes(a.days_per_week)) return 2;
   return 1;
 }
 
@@ -111,14 +111,13 @@ export function needsOf(a: Answers, level?: AdultLevel | null): Needs {
   if (a.pain === 'yes') flags.push(`Pain or injury now${a.pain_areas.length ? `: ${a.pain_areas.join(', ')}` : ''}.`);
   const age = ageOn(a.date_of_birth);
   if (age != null && age < 18) flags.push('Under 18: a parent / guardian answers the PAR-Q+.');
-  const g = a.goal || null;
-  const check = ['body', ...new Set(g ? TESTS[g] : [])];
+  const check = ['body', ...new Set(a.goals.flatMap((g) => TESTS[g]))];
   const careful = a.parq !== 'all_no' || a.pain === 'yes' || lvl === 3;
   return {
-    type: a.type, level: lvl, goal: g ? GOALS[g].label : null, focus: a.focus.map((f) => FOCUS[f]),
-    qualities: g ? QUALITY[g] : [], flags, check,
+    type: a.type, level: lvl, goals: a.goals.map((g) => GOALS[g].label), focus: a.focus.map((f) => FOCUS[f]),
+    qualities: [...new Set(a.goals.flatMap((g) => QUALITY[g]))], flags, check,
     selfFilm: check.filter((t) => !(careful && MAX_EFFORT.has(t))),
-    photos: a.type === 'adult' && (!!g && LOOKS.has(g) || a.focus.length > 0),
+    photos: a.type === 'adult' && (a.goals.some((g) => LOOKS.has(g)) || a.focus.length > 0),
   };
 }
 
@@ -131,7 +130,9 @@ export async function loadQuestionnaire(athleteId: string): Promise<SavedQuestio
   const r = data?.[0];
   if (!r?.data) return null;
   const d = r.data as { answers: Answers; needs: Needs };
-  return { id: r.id, created_at: r.created_at, answers: { ...EMPTY, ...d.answers }, needs: d.needs, by: r.author_profile_id };
+  const old = d.answers as Answers & { goal?: GoalId | '' };
+  const answers = { ...EMPTY, ...old, goals: old.goals ?? (old.goal ? [old.goal] : []) };
+  return { id: r.id, created_at: r.created_at, answers, needs: needsOf(answers, d.needs?.level ?? null), by: r.author_profile_id };
 }
 
 /** Saves the answers, fills the athlete record from them, and (for coaches) the height and weight. */
@@ -140,12 +141,12 @@ export async function saveQuestionnaire(athlete: AthleteRow, authorProfileId: st
   if (!sb) return needs;
   const { error } = await sb.from('proven_journey_events').insert({
     athlete_id: athlete.id, kind: 'questionnaire', author_profile_id: authorProfileId,
-    summary: [levelText(a.type, needs.level), needs.goal].filter(Boolean).join(' · '),
+    summary: [levelText(a.type, needs.level), ...needs.goals].join(' · '),
     data: { answers: a, needs },
   });
   if (error) throw new Error(error.message);
   const patch: Record<string, unknown> = {
-    level: levelText(a.type, needs.level), goals: [needs.goal, ...needs.focus.map((f) => `Focus: ${f}`)].filter(Boolean),
+    level: levelText(a.type, needs.level), goals: [...needs.goals, ...needs.focus.map((f) => `Focus: ${f}`)],
     equipment_access: a.places.map((p) => PLACES[p]), training_location: a.how || null,
     injury_history: a.pain === 'yes' ? `Pain now: ${a.pain_areas.join(', ') || 'yes'}` : null,
   };

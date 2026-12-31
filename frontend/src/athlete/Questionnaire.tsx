@@ -80,7 +80,7 @@ export function QuestionnaireForm({ me, athlete, onClose, onSaved }: { me: Me; a
   const lvl = a.type === 'adult' ? level ?? suggestLevel(a) : null;
   const steps = a.type === 'adult' ? STEPS : STEPS.filter((x) => x !== 'Focus');
   const name = steps[step];
-  const ready = name === 'Goal' ? !!a.goal : true;
+  const ready = name === 'Goal' ? a.goals.length > 0 : true;
 
   const save = async () => {
     setBusy(true); setErr(null);
@@ -97,15 +97,16 @@ export function QuestionnaireForm({ me, athlete, onClose, onSaved }: { me: Me; a
       {name === 'You' && (
         <div className="flex flex-col gap-2.5">
           <div className="text-[20px] font-bold text-white mb-1">Who are you?</div>
-          <Big on={a.type === 'student'} label="Student athlete" sub="I play a sport in school or a club" onClick={() => set({ type: 'student', goal: a.goal && GOALS[a.goal].for === 'student' ? a.goal : '', focus: [] })} />
-          <Big on={a.type === 'adult'} label="Adult" sub="I want sports-type training to look and feel my best" onClick={() => set({ type: 'adult', goal: a.goal && GOALS[a.goal].for === 'adult' ? a.goal : '' })} />
+          <Big on={a.type === 'student'} label="Student athlete" sub="I play a sport in school or a club" onClick={() => set({ type: 'student', goals: a.goals.filter((g) => GOALS[g].for === 'student'), focus: [] })} />
+          <Big on={a.type === 'adult'} label="Adult" sub="I want sports-type training to look and feel my best" onClick={() => set({ type: 'adult', goals: a.goals.filter((g) => GOALS[g].for === 'adult') })} />
           {a.type === 'student' && <Field label="Your sport"><input className={IN} value={a.sport} onChange={(e) => set({ sport: e.target.value })} placeholder="Soccer, volleyball, track…" /></Field>}
         </div>
       )}
       {name === 'Goal' && (
         <div className="flex flex-col gap-2.5">
-          <div className="text-[20px] font-bold text-white mb-1">What do you want most?</div>
-          {goalsFor(a.type).map((g) => <Big key={g} on={a.goal === g} label={GOALS[g].label} sub={GOALS[g].sub} onClick={() => set({ goal: g, focus: g === 'glutes' && !a.focus.includes('glutes') ? [...a.focus, 'glutes'] : a.focus })} />)}
+          <div className="text-[20px] font-bold text-white">What do you want?</div>
+          <div className="text-[13px] text-[#9CB0CD] -mt-1 mb-1">Pick all that fit.</div>
+          {goalsFor(a.type).map((g) => <Big key={g} on={a.goals.includes(g)} label={GOALS[g].label} sub={GOALS[g].sub} onClick={() => set({ goals: toggle(a.goals, g), focus: g === 'glutes' && !a.goals.includes('glutes') && !a.focus.includes('glutes') ? [...a.focus, 'glutes'] : a.focus })} />)}
         </div>
       )}
       {name === 'Focus' && (
@@ -216,11 +217,11 @@ export function QuestionnaireCard({ me, athlete, refreshKey = 0, onFilm, promptO
         </div>
         <button type="button" onClick={() => setOpen(true)} className="h-8 px-3 rounded-md border border-[#26354B] text-[12px] font-semibold text-[#E3EAF6] hover:bg-[#182A43]">Edit answers</button>
       </div>
-      {n.goal && (
+      {n.goals.length > 0 && (
         <div>
           <div className={H}>Wants</div>
           <div className="flex flex-wrap gap-1 mt-1">
-            <span className="rounded px-2 py-0.5 text-[12px] font-semibold bg-[#35281E] text-[#FFAB6B]">{n.goal}</span>
+            {n.goals.map((g) => <span key={g} className="rounded px-2 py-0.5 text-[12px] font-semibold bg-[#35281E] text-[#FFAB6B]">{g}</span>)}
             {n.focus.map((f) => <span key={f} className="rounded px-2 py-0.5 text-[12px] font-semibold bg-[#182A43] text-[#E3EAF6]">{f}</span>)}
           </div>
         </div>
