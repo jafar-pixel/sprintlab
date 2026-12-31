@@ -81,7 +81,9 @@ export function CommandCenter({ me }: { me: Me }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, []);
   const changed = () => { setRefresh((r) => r + 1); reload(); };
-  const pickAthlete = (a: AthleteRow) => { setAthlete(a); if (narrow) set({ left: false }); };
+  // Switching athlete leaves another athlete's clip behind: the Video workspace then shows this athlete's clips.
+  const chooseAthlete = (a: AthleteRow) => { setAthlete(a); setClip((c) => (c && c.athlete_id !== a.id ? null : c)); };
+  const pickAthlete = (a: AthleteRow) => { chooseAthlete(a); if (narrow) set({ left: false }); };
 
   const roster = { title: ws === 'assessment' ? 'Athlete queue' : 'Athletes', body: <Roster athletes={athletes} status={status} selected={athlete?.id ?? null} onPick={pickAthlete} onNew={() => setNewAthlete(true)} onEdit={setEditing} /> };
   const context = [WS.find((w) => w.id === ws)?.label, ws === 'analysis' ? (clip ? clip.title || 'Clip' : 'No clip') : athlete ? nameOf(athlete) : 'No athlete'].filter(Boolean).join(' · ');
@@ -92,7 +94,7 @@ export function CommandCenter({ me }: { me: Me }) {
   if (ws === 'analysis') {
     work = <VideoWorkspace me={me} athletes={athletes} athlete={athlete} dock={dock} set={set} narrow={narrow} focus={focus} onFocus={() => setFocus((f) => !f)}
       clip={clip} onClip={(v) => { setClip(v); if (v?.athlete_id) { const a = athletes.find((x) => x.id === v.athlete_id); if (a) setAthlete(a); } if (narrow) set({ left: false }); }}
-      refreshKey={refresh} onChanged={changed} onAthleteCreated={reload} onRecord={() => setRec(true)} onPlan={(id) => { const a = athletes.find((x) => x.id === id); if (a) setAthlete(a); go('plan'); }} />;
+      refreshKey={refresh} onChanged={changed} onAthleteCreated={reload} onRecord={() => setRec(true)} onPlan={(id) => { const a = athletes.find((x) => x.id === id); if (a) chooseAthlete(a); go('plan'); }} />;
   } else if (ws === 'intelligence') {
     work = (
       <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={roster}
@@ -191,7 +193,7 @@ export function CommandCenter({ me }: { me: Me }) {
       </footer>
 
       {palette && <Palette athletes={athletes} status={status} onClose={() => setPalette(false)}
-        onAthlete={(a) => { setAthlete(a); setPalette(false); if (ws === 'analysis' || ws === 'lab') return; }}
+        onAthlete={(a) => { chooseAthlete(a); setPalette(false); if (ws === 'analysis' || ws === 'lab') return; }}
         onWorkspace={(w) => { go(w); setPalette(false); }}
         onCommand={(c) => { setPalette(false); if (c === 'record') setRec(true); if (c === 'athlete') setNewAthlete(true); if (c === 'exercise') setAdding(true); if (c === 'assess') setAssess({}); }} />}
       {rec && (
@@ -203,7 +205,7 @@ export function CommandCenter({ me }: { me: Me }) {
       {newAthlete && (
         <div className="fixed inset-0 z-50 bg-black/70 grid place-items-center p-3">
           <div className="w-full max-w-xl max-h-[92vh] overflow-auto rounded-lg border border-[#4A6687] bg-[#111D30] p-4">
-            <AthleteForm me={me} onCancel={() => setNewAthlete(false)} onDone={(a) => { setNewAthlete(false); reload(); if (a) setAthlete(a); }} />
+            <AthleteForm me={me} onCancel={() => setNewAthlete(false)} onDone={(a) => { setNewAthlete(false); reload(); if (a) chooseAthlete(a); }} />
           </div>
         </div>
       )}

@@ -36,9 +36,17 @@ export function VideoWorkspace({ me, athletes, athlete, dock, set, narrow, focus
   if (!clip) {
     return (
       <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={left}>
+        {narrow ? (
+          <div className="h-full overflow-y-auto p-3 flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <h1 className="flex-1 text-[20px] font-bold text-white truncate">{athlete ? nameOf(athlete) : 'Clips'}</h1>
+            </div>
+            {left.body}
+          </div>
+        ) : (
         <div className="h-full grid place-items-center p-6">
           <div className="max-w-sm text-center flex flex-col items-center gap-3">
-            <div className="text-[18px] font-bold text-white">Pick a clip</div>
+            <div className="text-[18px] font-bold text-white">{athlete ? `Pick a clip of ${nameOf(athlete)}` : 'Pick a clip'}</div>
             <div className="text-[13px] text-[#9CB0CD]">Choose a clip in the Clips panel, or record one. A new athlete can be made from any clip.</div>
             <div className="flex gap-2">
               <button type="button" onClick={onRecord} className="h-10 px-4 rounded-md bg-[#FF842B] text-[#10131A] text-[13px] font-bold flex items-center gap-2"><Circle className="w-3 h-3 fill-current" />Record</button>
@@ -46,6 +54,7 @@ export function VideoWorkspace({ me, athletes, athlete, dock, set, narrow, focus
             </div>
           </div>
         </div>
+        )}
       </DockLayout>
     );
   }
