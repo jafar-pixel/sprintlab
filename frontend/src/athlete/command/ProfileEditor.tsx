@@ -85,7 +85,7 @@ export function ProfileEditor({ athlete, onClose, onSaved }: { athlete: AthleteR
             <div>
               <span className={L}>Level</span>
               <div className="flex flex-wrap gap-1.5">
-                {([1, 2, 3] as AdultLevel[]).map((n) => <button key={n} type="button" className={chip(level === n)} onClick={() => setLevel(n)}>{n} · {ADULT_LEVELS[n].name}</button>)}
+                {([1, 2, 3, 4, 5] as AdultLevel[]).map((n) => <button key={n} type="button" className={chip(level === n)} onClick={() => setLevel(n)}>{n} · {ADULT_LEVELS[n].name}</button>)}
               </div>
             </div>
           )}

@@ -1,0 +1,2209 @@
+{
+ "release_info": [
+  {
+   "id": "v1.1",
+   "created_on": "2026-12-31",
+   "title": "PROVEN Training Intelligence \u00b7 adult levels 1\u20135",
+   "scope": "Adds adult comeback population, trained and advanced doses, glute and machine sprint exercises, the adult athletic program; approved by Coach Jafar 2026-12-31",
+   "status": "approved"
+  }
+ ],
+ "sources": [
+  {
+   "id": "S28",
+   "citation": "ACSM Position Stand: Progression Models in Resistance Training for Healthy Adults (Med Sci Sports Exerc 41(3):687-708)",
+   "year": "2009",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/19204579/",
+   "publication_type": "Position stand",
+   "grade_id": "A",
+   "population": "Healthy adults: novice, intermediate (~6 months consistent training), advanced (years)",
+   "finding": "Frequency 2-3 d/wk novice, 3-4 intermediate, 4-5 advanced; hypertrophy 8-12 RM (70-85% 1RM), 1-3 sets novice/intermediate, 3-6 sets of 1-12 RM advanced; 1-2 min rest; multiple-set programs for hypertrophy",
+   "limitation": "General guidance; individual response varies; coach applies to the athlete"
+  },
+  {
+   "id": "S29",
+   "citation": "Schoenfeld, Ogborn, Krieger. Dose-response relationship between weekly resistance training volume and increases in muscle mass (J Sports Sci 35(11):1073-1082)",
+   "year": "2017",
+   "url": "https://doi.org/10.1080/02640414.2016.1210197",
+   "publication_type": "Systematic review and meta-analysis",
+   "grade_id": "A",
+   "population": "Adults in resistance training studies",
+   "finding": "Graded dose-response between weekly sets per muscle and hypertrophy; 10+ weekly sets per muscle produced the largest gains",
+   "limitation": "Few studies above 10 weekly sets; sets near failure"
+  },
+  {
+   "id": "S30",
+   "citation": "Vollaard, Metcalfe. Research into the Health Benefits of Sprint Interval Training Should Focus on Protocols with Fewer and Shorter Sprints (Sports Med 47(12):2443-2451)",
+   "year": "2017",
+   "url": "https://doi.org/10.1007/s40279-017-0727-x",
+   "publication_type": "Narrative review",
+   "grade_id": "B",
+   "population": "Adults, including sedentary",
+   "finding": "Classic SIT is 4-6 x 30 s all-out with about 4 min recovery; protocols with fewer and shorter sprints (2 x 20 s) still improve aerobic fitness and health markers",
+   "limitation": "Mostly cycle ergometer studies; transfer to treadmill, rower and stair climber is by the same work:rest structure"
+  }
+ ],
+ "populations": [
+  {
+   "id": "ACB",
+   "name": "Adult comeback",
+   "readiness": "Back from injury or time off; pain-free daily movement and appropriate screening",
+   "restrictions": "Upper and lower body with low-level plyometrics from week 1; landing quality before bounding; sprint work on machines until the coach clears running speed"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "E79",
+   "domain_id": "HYP",
+   "name": "Cable glute kickback",
+   "pattern": "hip extension",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Cable machine",
+   "tissue_demand": "Muscle",
+   "prerequisite": "Pain-free hip extension",
+   "regression": "Glute bridge",
+   "progression": "Banded kickback with pause",
+   "coaching_cue": "Squeeze the glute at the top; ribs down, no low-back arch",
+   "source_id": "S28",
+   "grade_id": "C"
+  },
+  {
+   "id": "E80",
+   "domain_id": "HYP",
+   "name": "Hip abduction",
+   "pattern": "hip abduction",
+   "plane": "frontal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Machine or band",
+   "tissue_demand": "Muscle",
+   "prerequisite": "Pain-free hip abduction",
+   "regression": "Glute bridge",
+   "progression": "Banded abduction with pause",
+   "coaching_cue": "Push the knees out with the glutes; stay tall",
+   "source_id": "S28",
+   "grade_id": "C"
+  },
+  {
+   "id": "E81",
+   "domain_id": "STR",
+   "name": "Single-leg Romanian deadlift",
+   "pattern": "hinge",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Dumbbell",
+   "tissue_demand": "Muscle",
+   "prerequisite": "Romanian deadlift competency",
+   "regression": "Romanian deadlift",
+   "progression": "Heavier single-leg RDL",
+   "coaching_cue": "Hips square; push the hip back; long spine",
+   "source_id": "S28",
+   "grade_id": "C"
+  },
+  {
+   "id": "E82",
+   "domain_id": "STR",
+   "name": "Bulgarian split squat",
+   "pattern": "unilateral",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Bench/dumbbells",
+   "tissue_demand": "Muscle",
+   "prerequisite": "Split squat competency",
+   "regression": "Split squat",
+   "progression": "Loaded Bulgarian split squat",
+   "coaching_cue": "Front foot far enough to sit down and back; drive through the front heel",
+   "source_id": "S28",
+   "grade_id": "C"
+  },
+  {
+   "id": "E84",
+   "domain_id": "CON",
+   "name": "Treadmill sprint intervals",
+   "pattern": "run intervals",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Treadmill",
+   "tissue_demand": "Cardiorespiratory",
+   "prerequisite": "Pain-free running and screening",
+   "regression": "Low impact aerobic intervals",
+   "progression": "More or longer sprints",
+   "coaching_cue": "Straddle the belt between sprints; step on at speed holding the rails, then run tall",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E85",
+   "domain_id": "CON",
+   "name": "Stair climber sprint intervals",
+   "pattern": "stair climb intervals",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Stair climber",
+   "tissue_demand": "Cardiorespiratory",
+   "prerequisite": "Pain-free stair climbing and screening",
+   "regression": "Low impact aerobic intervals",
+   "progression": "More or longer sprints",
+   "coaching_cue": "Drive the knee up; light hands on the rails",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E86",
+   "domain_id": "CON",
+   "name": "Rowing machine sprint intervals",
+   "pattern": "row intervals",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Rowing machine",
+   "tissue_demand": "Cardiorespiratory",
+   "prerequisite": "Rowing technique and screening",
+   "regression": "Low impact aerobic intervals",
+   "progression": "More or longer sprints",
+   "coaching_cue": "Legs, then hips, then arms; powerful drive",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E87",
+   "domain_id": "CON",
+   "name": "Bike sprint intervals",
+   "pattern": "cycle intervals",
+   "plane": "sagittal",
+   "contraction": "concentric/eccentric",
+   "equipment": "Stationary bike",
+   "tissue_demand": "Cardiorespiratory",
+   "prerequisite": "Safe bike setup and screening",
+   "regression": "Stationary cycling",
+   "progression": "More or longer sprints",
+   "coaching_cue": "Seated, high cadence against heavy resistance",
+   "source_id": "S30",
+   "grade_id": "B"
+  }
+ ],
+ "exercise_muscles": [
+  {
+   "exercise_id": "E79",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E79",
+   "muscle_id": "HAM",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E79",
+   "muscle_id": "DEEP",
+   "role": "stabilizing",
+   "function": "control and support",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E80",
+   "muscle_id": "GLMED",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E80",
+   "muscle_id": "GLMAX",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E81",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E81",
+   "muscle_id": "HAM",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E81",
+   "muscle_id": "GLMED",
+   "role": "stabilizing",
+   "function": "control and support",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E81",
+   "muscle_id": "FOOT",
+   "role": "supporting",
+   "function": "smaller supporting contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E82",
+   "muscle_id": "QUAD",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E82",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E82",
+   "muscle_id": "ADD",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E82",
+   "muscle_id": "GLMED",
+   "role": "stabilizing",
+   "function": "control and support",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E84",
+   "muscle_id": "QUAD",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E84",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E84",
+   "muscle_id": "HAM",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E84",
+   "muscle_id": "GAST",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E85",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E85",
+   "muscle_id": "QUAD",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E85",
+   "muscle_id": "GAST",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E86",
+   "muscle_id": "QUAD",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E86",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E86",
+   "muscle_id": "LAT",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E86",
+   "muscle_id": "HAM",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E86",
+   "muscle_id": "ER",
+   "role": "stabilizing",
+   "function": "control and support",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E87",
+   "muscle_id": "QUAD",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E87",
+   "muscle_id": "GLMAX",
+   "role": "primary",
+   "function": "principal contributor",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  },
+  {
+   "exercise_id": "E87",
+   "muscle_id": "HAM",
+   "role": "assisting",
+   "function": "synergist",
+   "classification_basis": "qualitative anatomy; not EMG ranking"
+  }
+ ],
+ "exercise_safety_gates": [
+  {
+   "exercise_id": "E79",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E80",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E81",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E82",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E84",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E84",
+   "safety_gate_id": "G07"
+  },
+  {
+   "exercise_id": "E85",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E85",
+   "safety_gate_id": "G07"
+  },
+  {
+   "exercise_id": "E86",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E86",
+   "safety_gate_id": "G07"
+  },
+  {
+   "exercise_id": "E87",
+   "safety_gate_id": "G02"
+  },
+  {
+   "exercise_id": "E87",
+   "safety_gate_id": "G07"
+  }
+ ],
+ "prescriptions": [
+  {
+   "id": "E79_foundation",
+   "exercise_id": "E79",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E79_build",
+   "exercise_id": "E79",
+   "stage": "build",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 10,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E79_consolidate",
+   "exercise_id": "E79",
+   "stage": "consolidate",
+   "sets": 1,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E80_foundation",
+   "exercise_id": "E80",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 10,
+   "work_unit": "reps",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E80_build",
+   "exercise_id": "E80",
+   "stage": "build",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 10,
+   "work_unit": "reps",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E80_consolidate",
+   "exercise_id": "E80",
+   "stage": "consolidate",
+   "sets": 1,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E81_foundation",
+   "exercise_id": "E81",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E81_build",
+   "exercise_id": "E81",
+   "stage": "build",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 10,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E81_consolidate",
+   "exercise_id": "E81",
+   "stage": "consolidate",
+   "sets": 1,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 90,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E82_foundation",
+   "exercise_id": "E82",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 120,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E82_build",
+   "exercise_id": "E82",
+   "stage": "build",
+   "sets": 2,
+   "work_min": 6,
+   "work_max": 10,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 120,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E82_consolidate",
+   "exercise_id": "E82",
+   "stage": "consolidate",
+   "sets": 1,
+   "work_min": 6,
+   "work_max": 6,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Working sets; no mandatory failure",
+   "rest_seconds": 120,
+   "intensity": "Leave 2 to 4 reps in reserve",
+   "intensity_basis": "RIR",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S11",
+   "grade_id": "D"
+  },
+  {
+   "id": "E39_trained",
+   "exercise_id": "E39",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E39_advanced",
+   "exercise_id": "E39",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E40_trained",
+   "exercise_id": "E40",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E40_advanced",
+   "exercise_id": "E40",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E41_trained",
+   "exercise_id": "E41",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E41_advanced",
+   "exercise_id": "E41",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E42_trained",
+   "exercise_id": "E42",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E42_advanced",
+   "exercise_id": "E42",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E43_trained",
+   "exercise_id": "E43",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E43_advanced",
+   "exercise_id": "E43",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E44_trained",
+   "exercise_id": "E44",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E44_advanced",
+   "exercise_id": "E44",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E47_trained",
+   "exercise_id": "E47",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E47_advanced",
+   "exercise_id": "E47",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E48_trained",
+   "exercise_id": "E48",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E48_advanced",
+   "exercise_id": "E48",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E49_trained",
+   "exercise_id": "E49",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E49_advanced",
+   "exercise_id": "E49",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E55_trained",
+   "exercise_id": "E55",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E55_advanced",
+   "exercise_id": "E55",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E56_trained",
+   "exercise_id": "E56",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E56_advanced",
+   "exercise_id": "E56",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E57_trained",
+   "exercise_id": "E57",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E57_advanced",
+   "exercise_id": "E57",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E58_trained",
+   "exercise_id": "E58",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E58_advanced",
+   "exercise_id": "E58",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E72_trained",
+   "exercise_id": "E72",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E72_advanced",
+   "exercise_id": "E72",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E75_trained",
+   "exercise_id": "E75",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E75_advanced",
+   "exercise_id": "E75",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E79_trained",
+   "exercise_id": "E79",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E79_advanced",
+   "exercise_id": "E79",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E80_trained",
+   "exercise_id": "E80",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E80_advanced",
+   "exercise_id": "E80",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E81_trained",
+   "exercise_id": "E81",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E81_advanced",
+   "exercise_id": "E81",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E82_trained",
+   "exercise_id": "E82",
+   "stage": "trained",
+   "sets": 3,
+   "work_min": 8,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 90,
+   "intensity": "About 70\u201385% of 1RM: an 8\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E82_advanced",
+   "exercise_id": "E82",
+   "stage": "advanced",
+   "sets": 4,
+   "work_min": 6,
+   "work_max": 12,
+   "work_unit": "reps_per_side",
+   "dose_definition": "Multiple working sets",
+   "rest_seconds": 120,
+   "intensity": "About 67\u201385% of 1RM: a 6\u201312 rep max load",
+   "intensity_basis": "%1RM",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S28",
+   "grade_id": "A"
+  },
+  {
+   "id": "E84_foundation",
+   "exercise_id": "E84",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E84_build",
+   "exercise_id": "E84",
+   "stage": "build",
+   "sets": 4,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E84_consolidate",
+   "exercise_id": "E84",
+   "stage": "consolidate",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E84_trained",
+   "exercise_id": "E84",
+   "stage": "trained",
+   "sets": 4,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E84_advanced",
+   "exercise_id": "E84",
+   "stage": "advanced",
+   "sets": 6,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E85_foundation",
+   "exercise_id": "E85",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E85_build",
+   "exercise_id": "E85",
+   "stage": "build",
+   "sets": 4,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E85_consolidate",
+   "exercise_id": "E85",
+   "stage": "consolidate",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E85_trained",
+   "exercise_id": "E85",
+   "stage": "trained",
+   "sets": 4,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E85_advanced",
+   "exercise_id": "E85",
+   "stage": "advanced",
+   "sets": 6,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E86_foundation",
+   "exercise_id": "E86",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E86_build",
+   "exercise_id": "E86",
+   "stage": "build",
+   "sets": 4,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E86_consolidate",
+   "exercise_id": "E86",
+   "stage": "consolidate",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E86_trained",
+   "exercise_id": "E86",
+   "stage": "trained",
+   "sets": 4,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E86_advanced",
+   "exercise_id": "E86",
+   "stage": "advanced",
+   "sets": 6,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E87_foundation",
+   "exercise_id": "E87",
+   "stage": "foundation",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E87_build",
+   "exercise_id": "E87",
+   "stage": "build",
+   "sets": 4,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E87_consolidate",
+   "exercise_id": "E87",
+   "stage": "consolidate",
+   "sets": 2,
+   "work_min": 20,
+   "work_max": 20,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 180,
+   "intensity": "Hard sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E87_trained",
+   "exercise_id": "E87",
+   "stage": "trained",
+   "sets": 4,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  },
+  {
+   "id": "E87_advanced",
+   "exercise_id": "E87",
+   "stage": "advanced",
+   "sets": 6,
+   "work_min": 30,
+   "work_max": 30,
+   "work_unit": "seconds",
+   "dose_definition": "Sprint interval: work then easy recovery",
+   "rest_seconds": 240,
+   "intensity": "All-out sprint; easy pace between",
+   "intensity_basis": "Effort",
+   "progression_gate": "Coach confirms competency, recovery, and unchanged symptoms; advance one variable only",
+   "stop_rule": "Stop or regress for pain, technique deterioration, unusual fatigue or concerning symptoms",
+   "source_id": "S30",
+   "grade_id": "B"
+  }
+ ],
+ "programs": [
+  {
+   "id": "P22",
+   "role_id": "R29",
+   "population_id": "ACB",
+   "name": "Adult athletic strength and shape",
+   "season": "Build",
+   "goal": "Upper and lower body strength, glute development, plyometrics and sprint work",
+   "duration_weeks": 8,
+   "frequency_note": "2-5 days by level (ACSM: 2-3 novice, 3-4 intermediate, 4-5 advanced); glute work on 3 days",
+   "review_note": "Coach approves readiness and all progression; coach can override any guidance.",
+   "source_id": "S28",
+   "grade_id": "A"
+  }
+ ],
+ "program_phases": [
+  {
+   "id": "P22_foundation",
+   "program_id": "P22",
+   "stage": "foundation",
+   "name": "Foundation",
+   "week_start": 1,
+   "week_end": 3,
+   "phase_goal": "Technique, landings and baseline loads",
+   "progression_criteria": "Repeat previous stage if quality or readiness not established; coach must approve",
+   "deload_criteria": "Reduce or skip when symptoms, fatigue or quality require",
+   "retest_schedule": "Baseline in foundation; review weekly; retest in consolidation after recovery"
+  },
+  {
+   "id": "P22_build",
+   "program_id": "P22",
+   "stage": "build",
+   "name": "Development",
+   "week_start": 4,
+   "week_end": 7,
+   "phase_goal": "Add load or one set at a time; keep recovery",
+   "progression_criteria": "Repeat previous stage if quality or readiness not established; coach must approve",
+   "deload_criteria": "Reduce or skip when symptoms, fatigue or quality require",
+   "retest_schedule": "Baseline in foundation; review weekly; retest in consolidation after recovery"
+  },
+  {
+   "id": "P22_consolidate",
+   "program_id": "P22",
+   "stage": "consolidate",
+   "name": "Consolidation/retest",
+   "week_start": 8,
+   "week_end": 8,
+   "phase_goal": "Lower volume; retest when recovered",
+   "progression_criteria": "Repeat previous stage if quality or readiness not established; coach must approve",
+   "deload_criteria": "Reduce or skip when symptoms, fatigue or quality require",
+   "retest_schedule": "Baseline in foundation; review weekly; retest in consolidation after recovery"
+  }
+ ],
+ "program_sessions": [
+  {
+   "id": "P22_foundation_d1",
+   "phase_id": "P22_foundation",
+   "day_of_week": 1,
+   "name": "Lower \u00b7 glutes",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_foundation_d2",
+   "phase_id": "P22_foundation",
+   "day_of_week": 2,
+   "name": "Upper",
+   "intensity_class": "moderate",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_foundation_d4",
+   "phase_id": "P22_foundation",
+   "day_of_week": 4,
+   "name": "Plyometrics \u00b7 lower \u00b7 glutes",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_foundation_d6",
+   "phase_id": "P22_foundation",
+   "day_of_week": 6,
+   "name": "Sprint and full body",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_build_d1",
+   "phase_id": "P22_build",
+   "day_of_week": 1,
+   "name": "Lower \u00b7 glutes",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_build_d2",
+   "phase_id": "P22_build",
+   "day_of_week": 2,
+   "name": "Upper",
+   "intensity_class": "moderate",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_build_d4",
+   "phase_id": "P22_build",
+   "day_of_week": 4,
+   "name": "Plyometrics \u00b7 lower \u00b7 glutes",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_build_d6",
+   "phase_id": "P22_build",
+   "day_of_week": 6,
+   "name": "Sprint and full body",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_consolidate_d1",
+   "phase_id": "P22_consolidate",
+   "day_of_week": 1,
+   "name": "Lower \u00b7 glutes",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_consolidate_d2",
+   "phase_id": "P22_consolidate",
+   "day_of_week": 2,
+   "name": "Upper",
+   "intensity_class": "moderate",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_consolidate_d4",
+   "phase_id": "P22_consolidate",
+   "day_of_week": 4,
+   "name": "Plyometrics \u00b7 lower \u00b7 glutes",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  },
+  {
+   "id": "P22_consolidate_d6",
+   "phase_id": "P22_consolidate",
+   "day_of_week": 6,
+   "name": "Sprint and full body",
+   "intensity_class": "high",
+   "integration_note": "Warm up; plyometrics and sprints first while fresh"
+  }
+ ],
+ "session_exercises": [
+  {
+   "session_id": "P22_foundation_d1",
+   "sequence": 1,
+   "prescription_id": "E25_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d1",
+   "sequence": 2,
+   "prescription_id": "E43_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d1",
+   "sequence": 3,
+   "prescription_id": "E42_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d1",
+   "sequence": 4,
+   "prescription_id": "E82_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d1",
+   "sequence": 5,
+   "prescription_id": "E80_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d1",
+   "sequence": 6,
+   "prescription_id": "E44_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d2",
+   "sequence": 1,
+   "prescription_id": "E55_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d2",
+   "sequence": 2,
+   "prescription_id": "E56_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d2",
+   "sequence": 3,
+   "prescription_id": "E49_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d2",
+   "sequence": 4,
+   "prescription_id": "E48_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d2",
+   "sequence": 5,
+   "prescription_id": "E58_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d2",
+   "sequence": 6,
+   "prescription_id": "E50_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d4",
+   "sequence": 1,
+   "prescription_id": "E26_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d4",
+   "sequence": 2,
+   "prescription_id": "E28_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d4",
+   "sequence": 3,
+   "prescription_id": "E40_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d4",
+   "sequence": 4,
+   "prescription_id": "E57_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d4",
+   "sequence": 5,
+   "prescription_id": "E81_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d4",
+   "sequence": 6,
+   "prescription_id": "E79_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d6",
+   "sequence": 1,
+   "prescription_id": "E13_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d6",
+   "sequence": 2,
+   "prescription_id": "E47_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d6",
+   "sequence": 3,
+   "prescription_id": "E39_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d6",
+   "sequence": 4,
+   "prescription_id": "E75_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d6",
+   "sequence": 5,
+   "prescription_id": "E72_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_foundation_d6",
+   "sequence": 6,
+   "prescription_id": "E70_foundation",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d1",
+   "sequence": 1,
+   "prescription_id": "E25_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d1",
+   "sequence": 2,
+   "prescription_id": "E43_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d1",
+   "sequence": 3,
+   "prescription_id": "E42_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d1",
+   "sequence": 4,
+   "prescription_id": "E82_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d1",
+   "sequence": 5,
+   "prescription_id": "E80_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d1",
+   "sequence": 6,
+   "prescription_id": "E44_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d2",
+   "sequence": 1,
+   "prescription_id": "E55_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d2",
+   "sequence": 2,
+   "prescription_id": "E56_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d2",
+   "sequence": 3,
+   "prescription_id": "E49_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d2",
+   "sequence": 4,
+   "prescription_id": "E48_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d2",
+   "sequence": 5,
+   "prescription_id": "E58_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d2",
+   "sequence": 6,
+   "prescription_id": "E50_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d4",
+   "sequence": 1,
+   "prescription_id": "E26_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d4",
+   "sequence": 2,
+   "prescription_id": "E28_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d4",
+   "sequence": 3,
+   "prescription_id": "E40_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d4",
+   "sequence": 4,
+   "prescription_id": "E57_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d4",
+   "sequence": 5,
+   "prescription_id": "E81_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d4",
+   "sequence": 6,
+   "prescription_id": "E79_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d6",
+   "sequence": 1,
+   "prescription_id": "E13_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d6",
+   "sequence": 2,
+   "prescription_id": "E47_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d6",
+   "sequence": 3,
+   "prescription_id": "E39_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d6",
+   "sequence": 4,
+   "prescription_id": "E75_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d6",
+   "sequence": 5,
+   "prescription_id": "E72_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_build_d6",
+   "sequence": 6,
+   "prescription_id": "E70_build",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d1",
+   "sequence": 1,
+   "prescription_id": "E25_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d1",
+   "sequence": 2,
+   "prescription_id": "E43_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d1",
+   "sequence": 3,
+   "prescription_id": "E42_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d1",
+   "sequence": 4,
+   "prescription_id": "E82_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d1",
+   "sequence": 5,
+   "prescription_id": "E80_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d1",
+   "sequence": 6,
+   "prescription_id": "E44_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d2",
+   "sequence": 1,
+   "prescription_id": "E55_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d2",
+   "sequence": 2,
+   "prescription_id": "E56_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d2",
+   "sequence": 3,
+   "prescription_id": "E49_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d2",
+   "sequence": 4,
+   "prescription_id": "E48_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d2",
+   "sequence": 5,
+   "prescription_id": "E58_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d2",
+   "sequence": 6,
+   "prescription_id": "E50_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d4",
+   "sequence": 1,
+   "prescription_id": "E26_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d4",
+   "sequence": 2,
+   "prescription_id": "E28_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d4",
+   "sequence": 3,
+   "prescription_id": "E40_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d4",
+   "sequence": 4,
+   "prescription_id": "E57_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d4",
+   "sequence": 5,
+   "prescription_id": "E81_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d4",
+   "sequence": 6,
+   "prescription_id": "E79_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d6",
+   "sequence": 1,
+   "prescription_id": "E13_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d6",
+   "sequence": 2,
+   "prescription_id": "E47_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d6",
+   "sequence": 3,
+   "prescription_id": "E39_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d6",
+   "sequence": 4,
+   "prescription_id": "E75_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d6",
+   "sequence": 5,
+   "prescription_id": "E72_consolidate",
+   "session_note": null
+  },
+  {
+   "session_id": "P22_consolidate_d6",
+   "sequence": 6,
+   "prescription_id": "E70_consolidate",
+   "session_note": null
+  }
+ ]
+}

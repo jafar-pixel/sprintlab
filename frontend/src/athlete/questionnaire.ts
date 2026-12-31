@@ -10,17 +10,26 @@ import type { AthleteRow } from './api';
 export const PARQ_URL = 'https://eparmedx.com/';
 
 export type AthleteType = 'student' | 'adult';
-export type AdultLevel = 1 | 2 | 3;
-export const ADULT_LEVELS: Record<AdultLevel, { name: string; who: string; now: 'new' | 'returning' | 'comeback' }> = {
+export type AdultLevel = 1 | 2 | 3 | 4 | 5;
+export type NowKey = 'new' | 'comeback' | 'returning' | 'trained' | 'advanced';
+/** Adult levels, easiest first. Every level trains upper and lower body with plyometrics; the dose grows with the level. */
+export const ADULT_LEVELS: Record<AdultLevel, { name: string; who: string; now: NowKey }> = {
   1: { name: 'Beginner', who: 'New to structured training', now: 'new' },
-  2: { name: 'Athlete (out of shape)', who: 'Played or trained before, out of shape now', now: 'returning' },
-  3: { name: 'Comeback', who: 'Back from injury or time off; moving well comes first', now: 'comeback' },
+  2: { name: 'Comeback', who: 'Back from injury or time off', now: 'comeback' },
+  3: { name: 'Returning athlete', who: 'Played or trained before, out of shape now', now: 'returning' },
+  4: { name: 'Training now', who: 'Lifting regularly for 6 months or more', now: 'trained' },
+  5: { name: 'Advanced', who: 'Years of training, athletic', now: 'advanced' },
 };
+export const LEVEL_OF_NOW: Record<NowKey, AdultLevel> = { new: 1, comeback: 2, returning: 3, trained: 4, advanced: 5 };
 export const levelText = (type: AthleteType, lvl: AdultLevel | null) => (type === 'adult' && lvl ? `Adult · Level ${lvl} · ${ADULT_LEVELS[lvl].name}` : type === 'adult' ? 'Adult' : 'Student athlete');
-/** The athlete type and adult level from the athlete's level field. */
+/** The athlete type and adult level from the athlete's level field (read by the level's name, so records saved under the old 3-level list keep their meaning). */
 export function typeOf(level: string | null | undefined): { type: AthleteType | null; level: AdultLevel | null } {
   const s = (level ?? '').toLowerCase();
-  if (s.startsWith('adult')) { const m = s.match(/level\s*([123])/); return { type: 'adult', level: m ? (Number(m[1]) as AdultLevel) : null }; }
+  if (s.startsWith('adult')) {
+    const byName: AdultLevel | null = /comeback/.test(s) ? 2 : /out of shape|returning/.test(s) ? 3 : /training now/.test(s) ? 4 : /advanced/.test(s) ? 5 : /beginner/.test(s) ? 1 : null;
+    const m = s.match(/level\s*([1-5])/);
+    return { type: 'adult', level: byName ?? (m ? (Number(m[1]) as AdultLevel) : null) };
+  }
   if (s.startsWith('student')) return { type: 'student', level: null };
   return { type: null, level: null };
 }
@@ -55,7 +64,7 @@ export interface Answers {
   focus: Focus[];
   places: Place[]; days_per_week: '1' | '2' | '3' | '4' | '5+' | ''; how: 'app' | 'private' | 'mix' | '';
   height_in: string; weight_lb: string; date_of_birth: string; sex: 'male' | 'female' | '';
-  now: 'new' | 'returning' | 'comeback' | '';
+  now: NowKey | '';
   pain: 'no' | 'yes' | ''; pain_areas: string[];
   parq: 'all_no' | 'yes' | 'not_yet' | '';
 }
@@ -100,11 +109,9 @@ const MAX_EFFORT = new Set(['start10', 'fly20', 'agility5105', 'accelDecel', 'dr
 
 /** Where they are now sets the adult level; without that answer, the goals decide. Pain alone never sets the level: it turns on a safety gate. */
 export function suggestLevel(a: Answers): AdultLevel {
-  if (a.now === 'new') return 1;
-  if (a.now === 'returning') return 2;
-  if (a.now === 'comeback') return 3;
-  if (a.goals.includes('comeback')) return 3;
-  if (a.goals.includes('athletic') || ['3', '4', '5+'].includes(a.days_per_week)) return 2;
+  if (a.now) return LEVEL_OF_NOW[a.now];
+  if (a.goals.includes('comeback')) return 2;
+  if (a.goals.includes('athletic') || ['3', '4', '5+'].includes(a.days_per_week)) return 3;
   return 1;
 }
 
@@ -117,7 +124,7 @@ export function needsOf(a: Answers, level?: AdultLevel | null): Needs {
   const age = ageOn(a.date_of_birth);
   if (age != null && age < 18) flags.push('Under 18: a parent / guardian answers the PAR-Q+.');
   const check = ['body', ...new Set(a.goals.flatMap((g) => TESTS[g]))];
-  const careful = a.parq !== 'all_no' || a.pain === 'yes' || lvl === 3;
+  const careful = a.parq !== 'all_no' || a.pain === 'yes' || lvl === 2;
   return {
     type: a.type, level: lvl, goals: a.goals.map((g) => GOALS[g].label), focus: a.focus.map((f) => FOCUS[f]),
     qualities: [...new Set(a.goals.flatMap((g) => QUALITY[g]))], flags, check,
@@ -137,7 +144,8 @@ export async function loadQuestionnaire(athleteId: string): Promise<SavedQuestio
   const d = r.data as { answers: Answers; needs: Needs };
   const old = d.answers as Answers & { goal?: GoalId | '' };
   const answers = { ...EMPTY, ...old, goals: old.goals ?? (old.goal ? [old.goal] : []) };
-  return { id: r.id, created_at: r.created_at, answers, needs: needsOf(answers, d.needs?.level ?? null), by: r.author_profile_id };
+  // the level is re-read from "where are you now" (the list grew from 3 to 5 levels)
+  return { id: r.id, created_at: r.created_at, answers, needs: needsOf(answers, answers.now ? LEVEL_OF_NOW[answers.now] : null), by: r.author_profile_id };
 }
 
 /** Saves the answers, fills the athlete record from them, and (for coaches) the height and weight. */

@@ -47,3 +47,14 @@ Use the database as a reference layer, separate from the existing athlete, asses
 - Research-Backed Training Methodology Database: https://chatgpt.com/library?file_id=libfile_10a66fec4bdc81918f6913c427491de9&account_id=personal
 - Training Intelligence Database: https://chatgpt.com/library?file_id=libfile_25e17c59927c8191a138185567a7a4cb&account_id=personal
 See the sources table for linked research and limitations. No full protected source texts are bundled.
+
+
+## Release v1.1 (approved by Coach Jafar, 2026-12-31) — `ext-v1.1.json`
+
+Merged on top of v1 at load (`mergeDb`); nothing in `db.json` is changed.
+
+- Adult levels 1–5: Beginner (ABG), Comeback (new population ACB), Returning athlete / Training now / Advanced (AINT).
+- Trained and advanced doses for the resistance exercises (ACSM 2009 progression models, S28): 3 × 8–12 at 70–85% 1RM and 4 × 6–12 at 67–85% 1RM.
+- New exercises: cable glute kickback, hip abduction, single-leg RDL, Bulgarian split squat; treadmill, stair climber, rowing machine and bike sprint intervals (Vollaard & Metcalfe 2017, S30: 2 × 20 s, then 4 × 20 s, then the classic 4–6 × 30 s).
+- P22 Adult athletic strength and shape: lower/glutes, upper, plyometrics/lower/glutes, sprint and full body; days by level (ACSM: 2–3 novice, 3–4 intermediate, 4–5 advanced).
+- Glute goal: 10+ weekly glute sets (Schoenfeld 2017, S29) on up to 3 days.

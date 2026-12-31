@@ -106,7 +106,7 @@ export function QuestionnaireForm({ me, athlete, onClose, onSaved }: { me: Me; a
       {name === 'Now' && (
         <div className="flex flex-col gap-2.5">
           <div className="text-[20px] font-bold text-white mb-1">Where are you now?</div>
-          {([1, 2, 3] as AdultLevel[]).map((n) => (
+          {([1, 2, 3, 4, 5] as AdultLevel[]).map((n) => (
             <Big key={n} on={a.now === ADULT_LEVELS[n].now} label={`${ADULT_LEVELS[n].who}`} sub={`Level ${n} · ${ADULT_LEVELS[n].name}`} onClick={() => { set({ now: ADULT_LEVELS[n].now }); setLevel(n); }} />
           ))}
         </div>

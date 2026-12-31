@@ -1,5 +1,5 @@
 // The Training Intelligence engine's plan as program weeks the app already shows, edits and plays.
-import type { EnginePlan } from '../../proven/trainingdb/engine';
+import type { Emphasis, EnginePlan } from '../../proven/trainingdb/engine';
 import type { PlanWeek } from '../training';
 import type { ProgramSession } from './program';
 
@@ -8,6 +8,8 @@ const ISO_DAY = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sa
 export interface EngineMeta {
   source: 'training-intelligence'; release: string; programId: string; program: string; goal: string; population: string; restrictions: string;
   gates: EnginePlan['gates']; held: EnginePlan['held']; assessments: EnginePlan['assessments']; phases: EnginePlan['phases']; notes: string[];
+  /** safety gates the coach overrode, and extra work the coach asked for */
+  cleared?: string[]; emphasis?: Emphasis[];
 }
 
 export function weeksFromEngine(p: EnginePlan, n = p.weeks.length): PlanWeek[] {
@@ -22,8 +24,9 @@ export function weeksFromEngine(p: EnginePlan, n = p.weeks.length): PlanWeek[] {
   }));
 }
 
-export function engineMetaOf(p: EnginePlan): EngineMeta {
+export function engineMetaOf(p: EnginePlan, coach: { cleared?: string[]; emphasis?: Emphasis[] } = {}): EngineMeta {
   return {
+    ...coach,
     source: 'training-intelligence', release: p.release, programId: p.programId, program: p.programName, goal: p.programGoal, population: p.population,
     restrictions: p.restrictions, gates: p.gates, held: p.held, assessments: p.assessments, phases: p.phases, notes: p.notes,
   };

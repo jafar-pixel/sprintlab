@@ -28,10 +28,11 @@ describe('questionnaire', () => {
   });
   it('sets the adult level from the answers', () => {
     expect(suggestLevel(adult({ goals: ['look_good'], days_per_week: '2' }))).toBe(1);
-    expect(suggestLevel(adult({ goals: ['athletic'] }))).toBe(2);
+    expect(suggestLevel(adult({ goals: ['athletic'] }))).toBe(3);
     expect(suggestLevel(adult({ goals: ['fat_loss'], pain: 'yes' }))).toBe(1);
-    expect(suggestLevel(adult({ now: 'comeback' }))).toBe(3);
-    expect(suggestLevel(adult({ now: 'returning', goals: ['glutes'] }))).toBe(2);
+    expect(suggestLevel(adult({ now: 'comeback' }))).toBe(2);
+    expect(suggestLevel(adult({ now: 'trained' }))).toBe(4);
+    expect(suggestLevel(adult({ now: 'returning', goals: ['glutes'] }))).toBe(3);
   });
   it('keeps max-effort tests for sessions with the coach when there is a flag', () => {
     const n = needsOf(student({ parq: 'yes', goals: ['speed'] }));
@@ -41,6 +42,9 @@ describe('questionnaire', () => {
   it('reads the type, level and height back', () => {
     expect(typeOf(levelText('adult', 3))).toEqual({ type: 'adult', level: 3 });
     expect(typeOf('Student athlete')).toEqual({ type: 'student', level: null });
+    // saved under the old three levels: read by name
+    expect(typeOf('Adult · Level 3 · Comeback').level).toBe(2);
+    expect(typeOf('Adult · Level 2 · Athlete (out of shape)').level).toBe(3);
     expect(heightInches({ height_in: '70' })).toBe(70);
     expect(heightInches({ height_in: '7' })).toBeNull();
   });

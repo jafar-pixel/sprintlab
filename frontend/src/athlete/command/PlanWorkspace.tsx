@@ -9,7 +9,7 @@ import { activeProgram, saveProgram } from '../profile';
 import { useEngineWeek } from '../train/useEngineWeek';
 import { DAYS, dateOf, iso, metaOf, mondayOf, planFromWeek, withChange } from '../train/program';
 import type { Meta, ProgramSession } from '../train/program';
-import { buildPlan, loadDb } from '../../proven/trainingdb/engine';
+import { buildPlan, loadDb, type Emphasis } from '../../proven/trainingdb/engine';
 import type { Db } from '../../proven/trainingdb/engine';
 import { engineMetaOf, weeksFromEngine } from '../train/fromEngine';
 import type { EngineMeta } from '../train/fromEngine';
@@ -44,6 +44,7 @@ function kindOf(name: string, guides: Guide[], db: Db | null): Kind {
   const d = db?.exercises.find((e) => norm(e.name) === norm(name))?.domain_id ?? '';
   if (d === 'MOB' || (d === 'FIT' && /balance|stretch/i.test(name))) return 'mobility';
   if (['ACC', 'MAX', 'END', 'COD', 'AGI'].includes(d)) return 'speed';
+  if (/sprint intervals/i.test(name)) return 'speed'; // machine sprint days
   if (d === 'PLY' || d === 'JMP') return 'plyo';
   if (d === 'CON' || d === 'BODY') return 'conditioning';
   return 'strength';
@@ -58,8 +59,8 @@ const BLOCKS = ['Warm-up', 'Main work', 'Finish'];
 const GATE_PLAIN: Record<string, string> = {
   G01: 'Stop for chest pain, fainting or unusual breathlessness.',
   G02: 'Pain reported: ask where, and keep load off it until it settles.',
-  G03: 'Landing practice comes before jumps.',
-  G04: 'No sprinting yet.',
+  G03: 'Landing practice before bounding.',
+  G04: 'No running sprints yet: sprint days on machines.',
   G05: 'Youth: adjust for growth and fatigue.',
   G06: 'Count sport practice in the load.',
   G07: 'PAR-Q+ follow-up before hard work.',
@@ -138,16 +139,17 @@ function Plan({ athlete, dock, set, narrow, focus, left }: { me: Me; athlete: At
     void persist(next, withChange(meta, 'coach', change));
   };
 
-  const draft = async (o: { start: string; weeks: number; title: string }) => {
+  const draft = async (o: { start: string; weeks: number; title: string; emphasis?: Emphasis[]; cleared?: string[]; why?: string }) => {
     setBusy(true); setMsg(null);
     try {
       let plan: PlanWeek[]; let m: Meta;
       if (adult) {
         if (!quest) throw new Error('Fill in the questionnaire first: the adult program is built from it.');
         const d = db ?? await loadDb();
-        const p = buildPlan(d, engineInputOf(quest.answers, quest.needs.level));
+        const coach = { cleared: o.cleared ?? [], emphasis: o.emphasis ?? [] };
+        const p = buildPlan(d, { ...engineInputOf(quest.answers, quest.needs.level), ...coach });
         plan = weeksFromEngine(p);
-        m = withChange({ title: o.title || p.programName, published: false, engine: engineMetaOf(p) } as Meta, 'ai', `Drafted ${p.programName}`);
+        m = withChange({ title: o.title || p.programName, published: false, engine: engineMetaOf(p, coach) } as Meta, o.why ? 'coach' : 'ai', o.why ?? `Drafted ${p.programName}${coach.emphasis.length ? ` · more ${coach.emphasis.join(', ')}` : ''}`);
       } else {
         if (!engine) throw new Error('The speed engine is still loading.');
         plan = planFromWeek(engine, o.weeks, { testWeek: true });
@@ -186,7 +188,7 @@ function Plan({ athlete, dock, set, narrow, focus, left }: { me: Me; athlete: At
               onRemove={() => { editDay(sel.day, (s) => ({ ...s, blocks: s.blocks.filter((_, i) => i !== sel.index) }), `Removed ${selBlock.name} from ${sel.day}, week ${wk}`); setSel(null); }}
               onMove={(dir) => { const j = sel.index + dir; editDay(sel.day, (s) => { const b = [...s.blocks]; if (j < 0 || j >= b.length) return s; [b[sel.index], b[j]] = [b[j], b[sel.index]]; return { ...s, blocks: b }; }, `Reordered ${sel.day}, week ${wk}`); setSel({ ...sel, index: Math.max(0, Math.min(j, (sessionOf(sel.day)?.blocks.length ?? 1) - 1)) }); }} />
           : <div className="text-[13px] text-[#9CB0CD]">Pick an exercise in the week to see and change its prescription.</div>)}
-        {tab === 'about' && <About meta={meta} load={load} />}
+        {tab === 'about' && <About meta={meta} load={load} busy={busy} onOverride={adult && prog ? (id, on) => { const e = meta.engine; const cleared = on ? [...(e?.cleared ?? []), id] : (e?.cleared ?? []).filter((x) => x !== id); void draft({ start: prog.start_date, weeks: weeks.length, title: meta.title ?? '', emphasis: e?.emphasis ?? [], cleared, why: `${on ? 'Overrode' : 'Restored'} safety guidance: ${GATE_PLAIN[id] ?? id}` }); } : undefined} />}
         {tab === 'changes' && (
           <div className="flex flex-col gap-1.5">
             {(meta.changes ?? []).slice(0, 30).map((c, i) => (
@@ -300,12 +302,12 @@ function Plan({ athlete, dock, set, narrow, focus, left }: { me: Me; athlete: At
         <Picker guides={guides} db={db} day={curDay && day ? day : curDay ?? 'Monday'} onClose={() => setPicker(false)}
           onAdd={(name, dose) => { const d = day ?? curDay ?? 'Monday'; editDay(d, (s) => ({ ...s, blocks: [...s.blocks, { name, dose }] }), `Added ${name} on ${d}, week ${wk}`); setDay(d); setPicker(false); }} />
       )}
-      {drafting && <DraftDialog adult={adult} hasQuestionnaire={!!quest} busy={busy} onClose={() => setDrafting(false)} onMake={(o) => void draft(o)} />}
+      {drafting && <DraftDialog adult={adult} hasQuestionnaire={!!quest} busy={busy} emphasis={meta.engine?.emphasis ?? []} onClose={() => setDrafting(false)} onMake={(o) => void draft({ ...o, cleared: meta.engine?.cleared ?? [] })} />}
     </DockLayout>
   );
 }
 
-function About({ meta, load }: { meta: Meta & { engine?: EngineMeta }; load: { strength: number; minutes: number; speedReps: number; jumps: number; days: number } }) {
+function About({ meta, load, busy, onOverride }: { meta: Meta & { engine?: EngineMeta }; load: { strength: number; minutes: number; speedReps: number; jumps: number; days: number }; busy: boolean; onOverride?: (gateId: string, override: boolean) => void }) {
   const e = meta.engine;
   return (
     <div className="flex flex-col gap-3 text-[13px] text-[#E3EAF6]">
@@ -320,9 +322,20 @@ function About({ meta, load }: { meta: Meta & { engine?: EngineMeta }; load: { s
           {load.jumps > 0 && <Stat label="Jump sets" v={load.jumps} />}
         </div>
       </div>
-      {e && e.gates.length > 0 && (
+      {e && (e.gates.length > 0 || (e.cleared ?? []).length > 0) && (
         <div><div className={SMALLCAPS}>Safety</div>
-          {e.gates.map((g) => <div key={g.id} className="mt-1 text-[12.5px] text-[#F3E2B5]">{GATE_PLAIN[g.id] ?? g.name}</div>)}
+          {e.gates.map((g) => (
+            <div key={g.id} className="mt-1 flex items-start gap-2 text-[12.5px] text-[#F3E2B5]">
+              <span className="flex-1">{GATE_PLAIN[g.id] ?? g.name}</span>
+              {onOverride && <button type="button" disabled={busy} onClick={() => onOverride(g.id, true)} className="shrink-0 h-7 px-2 rounded border border-[#805029] text-[11.5px] font-semibold text-[#FFAB6B] disabled:opacity-50">Override</button>}
+            </div>
+          ))}
+          {(e.cleared ?? []).map((id) => (
+            <div key={id} className="mt-1 flex items-start gap-2 text-[12.5px] text-[#9CB0CD]">
+              <span className="flex-1">Overridden by you: {GATE_PLAIN[id] ?? id}</span>
+              {onOverride && <button type="button" disabled={busy} onClick={() => onOverride(id, false)} className="shrink-0 h-7 px-2 rounded border border-[#26354B] text-[11.5px] font-semibold text-[#C8D6EA] disabled:opacity-50">Restore</button>}
+            </div>
+          ))}
           {e.notes.filter((n) => /pain location/i.test(n)).map((n) => <div key={n} className="mt-1 text-[12.5px] text-[#F3E2B5]">{n}</div>)}
           {e.held.length > 0 && <div className="mt-1 text-[12px] text-[#9CB0CD]">Not in the plan yet: {e.held.map((h) => h.exercise).join(', ')}.</div>}
         </div>
@@ -416,8 +429,10 @@ function Picker({ guides, db, day, onClose, onAdd }: { guides: Guide[]; db: Db |
   );
 }
 
-function DraftDialog({ adult, hasQuestionnaire, busy, onClose, onMake }: { adult: boolean; hasQuestionnaire: boolean; busy: boolean; onClose: () => void; onMake: (o: { start: string; weeks: number; title: string }) => void }) {
+const EMPH: { id: Emphasis; label: string }[] = [{ id: 'upper', label: 'More upper body' }, { id: 'lower', label: 'More lower body' }, { id: 'plyo', label: 'More plyometrics' }];
+function DraftDialog({ adult, hasQuestionnaire, busy, emphasis, onClose, onMake }: { adult: boolean; hasQuestionnaire: boolean; busy: boolean; emphasis: Emphasis[]; onClose: () => void; onMake: (o: { start: string; weeks: number; title: string; emphasis: Emphasis[] }) => void }) {
   const next = useMemo(() => { const m = mondayOf(); m.setDate(m.getDate() + 7); return iso(m); }, []);
+  const [emph, setEmph] = useState<Emphasis[]>(emphasis);
   const [start, setStart] = useState(next);
   const [weeks, setWeeks] = useState(6);
   const [title, setTitle] = useState('');
@@ -432,9 +447,16 @@ function DraftDialog({ adult, hasQuestionnaire, busy, onClose, onMake }: { adult
           <label className="text-[12px] text-[#C8D6EA]">Starts (Monday)<input type="date" className={`${IN} mt-1`} value={start} onChange={(e) => setStart(e.target.value)} /></label>
           {!adult && <label className="text-[12px] text-[#C8D6EA]">Weeks<input type="number" min={1} max={16} className={`${IN} mt-1`} value={weeks} onChange={(e) => setWeeks(Math.max(1, Math.min(16, Number(e.target.value) || 1)))} /></label>}
         </div>
+        {adult && (
+          <div className="flex flex-wrap gap-1.5" aria-label="Extra work">
+            {EMPH.map((x) => { const on = emph.includes(x.id); return (
+              <button key={x.id} type="button" aria-pressed={on} onClick={() => setEmph((a) => (on ? a.filter((y) => y !== x.id) : [...a, x.id]))}
+                className={`h-8 px-3 rounded-full border text-[12.5px] font-semibold ${on ? 'bg-[#35281E] border-[#805029] text-[#FFAB6B]' : 'border-[#26354B] text-[#C8D6EA]'}`}>{x.label}</button>); })}
+          </div>
+        )}
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="h-10 px-4 rounded-md border border-[#26354B] text-[13px]">Cancel</button>
-          <button type="button" disabled={busy || (adult && !hasQuestionnaire)} onClick={() => onMake({ start: iso(mondayOf(new Date(start + 'T00:00'))), weeks, title: title.trim() })} className="flex-1 h-10 rounded-md bg-[#FF842B] text-[#10131A] text-[13px] font-bold disabled:opacity-50">{busy ? 'Drafting…' : 'Draft'}</button>
+          <button type="button" disabled={busy || (adult && !hasQuestionnaire)} onClick={() => onMake({ start: iso(mondayOf(new Date(start + 'T00:00'))), weeks, title: title.trim(), emphasis: emph })} className="flex-1 h-10 rounded-md bg-[#FF842B] text-[#10131A] text-[13px] font-bold disabled:opacity-50">{busy ? 'Drafting…' : 'Draft'}</button>
         </div>
       </div>
     </div>
