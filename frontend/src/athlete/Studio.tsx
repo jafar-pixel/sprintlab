@@ -33,6 +33,8 @@ import { createAthlete } from './admin';
 import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
 import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { armsAt, recognize, type Movement } from './movement';
+import { MarkButton, MarkChips, MarkForm } from './marks';
+import { isMark, type MarkData } from './markData';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
 import type { Seed } from './pose';
 import { addLock, drawBones, drawTag, isLock, loadPeople, numberPeople, personAt, removeLock, savePeople, updatePerson } from './people';
@@ -249,6 +251,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [lab, setLabState] = useState(() => { if (embedded || me.role === 'athlete' || window.innerWidth < 900) return false; if (video.drill === 'body') return true; try { return localStorage.getItem('proven.studio.mode') === 'lab'; } catch { return false; } });
   const setLab = (on: boolean) => { setLabState(on); try { localStorage.setItem('proven.studio.mode', on ? 'lab' : 'studio'); } catch { /* ignore */ } };
   const visibleNotes = useMemo(() => notes.filter((n) => !n.title?.startsWith('__')), [notes]);
+  const marks = useMemo(() => visibleNotes.filter(isMark), [visibleNotes]);
+  const [marking, setMarking] = useState(false);
   // ── Speed Development zones: every sprint number belongs to a zone (0–10 m, 10–30 m, …) ──
   const [zoneCuts, setZoneCuts] = useState<ZoneCut[]>([]);
   useEffect(() => { const n = notes.find((x) => x.title === '__zones'); try { setZoneCuts(n?.body ? JSON.parse(n.body).cuts ?? [] : []); } catch { setZoneCuts([]); } }, [notes]);
@@ -1439,6 +1443,19 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const poseMsgEl = (<>
         {poseMsg && <div className="text-[11px] text-[#FF9A4A] text-center">{poseMsg}</div>}
   </>);
+  async function saveMark(title: string, body: string) {
+    const frame = Math.round(t * fps);
+    const a = track ? angles.reduce<typeof angles[number] | null>((best, x) => (!best || Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best), null) : null;
+    const arms = track ? armsAt(poseAt(track, t), track.w, track.h) : null;
+    const ang: Record<string, number> = {};
+    if (a && Math.abs(a.t - t) < 0.1) Object.assign(ang, { l_knee: Math.round(a.lKnee), r_knee: Math.round(a.rKnee), l_hip: Math.round(a.lHip), r_hip: Math.round(a.rHip), trunk: Math.round(a.trunk) });
+    if (arms) Object.assign(ang, { l_arm: Math.round(arms.left), r_arm: Math.round(arms.right) });
+    const data: MarkData = { mark: true, frame, ...(Object.keys(ang).length ? { angles: ang } : {}) };
+    try {
+      await saveNote({ video_id: video.id, kind: 'note', t_start: +t.toFixed(3), title, body: body || null, visible_to_athlete: true, timeline: [data as unknown as TimelineEvent] });
+      await loadSide();
+    } catch (e) { setErr((e as Error).message); throw e; }
+  }
   const playbackEl = (<>
         <div className="flex items-center gap-1 sm:gap-2 xl:gap-3 px-0 sm:px-1">
           <button type="button" onClick={() => (playing ? pause() : play())} disabled={!!replaying} aria-label={playing ? 'Pause' : 'Play'} className="w-10 h-10 grid place-items-center text-white hover:text-[#FF9A4A]">
@@ -1446,7 +1463,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           </button>
           <button type="button" onClick={() => step(-1)} disabled={!!replaying} aria-label="Back one frame" className="w-8 h-10 grid place-items-center text-[#C9D4E5] hover:text-white"><SkipBack className="w-4 h-4" fill="currentColor" /></button>
           <button type="button" onClick={() => step(1)} disabled={!!replaying} aria-label="Forward one frame" className="w-8 h-10 grid place-items-center text-[#C9D4E5] hover:text-white"><SkipForward className="w-4 h-4" fill="currentColor" /></button>
-          <span className="font-mono text-[12px] sm:text-[13px] text-[#D6DEEB] whitespace-nowrap tabular-nums">{fmtT(t)}<span className="hidden sm:inline"> / {fmtT(dur)}</span></span>
+          <span className="hidden min-[400px]:inline font-mono text-[12px] sm:text-[13px] text-[#D6DEEB] whitespace-nowrap tabular-nums">{fmtT(t)}<span className="hidden sm:inline"> / {fmtT(dur)}</span></span>
           <div className="relative flex-1 min-w-[60px]">
             <input type="range" min={0} max={dur || 1} step={0.001} value={t} disabled={!!replaying}
               onChange={(e) => { pause(); seek(+e.target.value); }} className="proven-scrub w-full" style={{ ['--p' as string]: `${dur ? (100 * t) / dur : 0}%` }} />
@@ -1454,12 +1471,18 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               {dur > 0 && markers.map((mk, i) => (
                 <span key={i} className="absolute top-0 w-1 h-1.5 rounded-sm" style={{ left: `calc(${(100 * mk.t) / dur}% - 2px)`, background: mk.c }} />
               ))}
+              {dur > 0 && marks.map((n) => (
+                <span key={n.id} className="absolute -top-5 w-0.5 h-4 bg-white" style={{ left: `${(100 * Number(n.t_start ?? 0)) / dur}%` }} />
+              ))}
             </div>
           </div>
           <button type="button" onClick={() => { const r = [0.1, 0.25, 0.5, 1]; setSpeed(r[(r.indexOf(rate) + 1) % r.length]); }} disabled={!!replaying}
             className="h-9 px-2 sm:px-3 rounded-lg bg-[#111E33] text-[13px] font-semibold tabular-nums shrink-0" title="Playback speed">{rate === 1 ? '1.0' : rate}x</button>
+          {isCoach && <MarkButton open={marking} onToggle={() => { pause(); setMarking((m) => !m); }} />}
           <button type="button" onClick={() => void fullScreen()} aria-label="Full screen" className="w-9 h-9 grid place-items-center text-[#C9D4E5] hover:text-white"><Maximize className="w-5 h-5" /></button>
         </div>
+        {marking && <MarkForm frame={Math.round(t * fps)} onSave={saveMark} onClose={() => setMarking(false)} />}
+        <MarkChips marks={marks} current={Math.round(t * fps)} onJump={jump} onDelete={isCoach ? (n) => void (async () => { try { await deleteNote(n); await loadSide(); } catch (e) { setErr((e as Error).message); } })() : undefined} />
         <div className="flex justify-between px-2 text-[10px] font-mono text-[#5F7396]">
           <span>Frame {Math.round(t * fps)} of {Math.max(0, Math.round(dur * fps) - 1)}</span><span>{Math.round(fps)} fps</span>
         </div>
