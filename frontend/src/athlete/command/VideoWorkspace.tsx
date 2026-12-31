@@ -124,7 +124,7 @@ function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, o
     </>
   );
   const bottom = bottomView === 'frames'
-    ? <FrameStrip url={p.url} dur={p.dur} t={p.t} fps={p.fps} steps={p.allSteps} onJump={p.jump} />
+    ? <FrameStrip url={p.url} dur={p.dur} t={p.t} fps={p.fps} steps={p.allSteps} onJump={p.jump} follow={p.follow} />
     : p.timelineEl;
 
   const sub = [who?.sport, who?.position, fmtDate(clip.recorded_on ?? clip.created_at)].filter(Boolean).join(' · ');
@@ -187,13 +187,13 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
     return [
       pose('Step rate', n.step_rate_hz, '/s', 2),
       pose('Ground contact', n.contact_ms, 'ms', 0, `Each frame is ${frameMs.toFixed(0)} ms at ${p.fps} fps: can be off by a frame at touchdown and at toe-off`),
-      { label: 'Steps', value: p.hasTrack && p.stride?.count ? String(p.stride.count) : null, unit: '', status: (!p.hasTrack || !p.stride?.count ? 'Unavailable' : p.manualSteps ? 'Verified' : 'Estimated') as Status, why: p.manualSteps ? 'Marked by the coach' : undefined },
+      { label: 'Steps', value: p.hasTrack && p.stride?.count ? String(p.stride.count) : null, unit: '', status: (!p.hasTrack || !p.stride?.count ? 'Unavailable' : p.manualSteps ? 'Verified' : 'Estimated') as Status, why: p.manualSteps ? 'Marked by the coach' : p.trackedFrom != null && p.trackedFrom > 0.5 ? `Athlete tracked from ${p.trackedFrom.toFixed(1)} s: steps before that are not counted` : undefined },
       pose('Trunk lean', n.trunk_lean_deg, '°', 1),
       pose('L-R knee difference', n.knee_asym_pct, '%', 1),
       dist('Step length', n.step_length_m, 'm'),
       dist('Speed (step × rate)', n.speed_from_steps_ms, 'm/s'),
     ];
-  }, [p.movement, p.running, n, p.hasTrack, p.stride, p.manualSteps, p.fps, frameMs, laneOk, p.lanes, p.follows, p.scaleSource]);
+  }, [p.movement, p.running, p.trackedFrom, n, p.hasTrack, p.stride, p.manualSteps, p.fps, frameMs, laneOk, p.lanes, p.follows, p.scaleSource]);
 
   const contacts = p.steps.filter((s) => s.contactMs != null);
   const maxC = Math.max(1, ...contacts.map((s) => s.contactMs!));

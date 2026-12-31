@@ -84,7 +84,7 @@ export const HelpModal = ({
         <div className="flex items-center gap-2.5 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800">
           <div className="w-1.5 h-1.5 rounded-full bg-sky-500" />
           <span className="text-xs uppercase tracking-[0.2em] text-zinc-700 dark:text-zinc-300 font-sans">
-            Getting started with SprintLab
+            Getting started with PROVEN
           </span>
           <button
             onClick={onClose}

@@ -26,6 +26,9 @@ const LABEL: Record<MovementKind, string> = {
   unknown: 'Not recognised',
 };
 
+/** Short clip names for each movement. */
+export const MOVE_NAME: Record<Exclude<MovementKind, 'unknown'>, string> = { run: 'Sprint', lower: 'Lower body', upper: 'Shoulder / arm', still: 'Posture hold' };
+
 const pct = (xs: number[], p: number) => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round((p / 100) * (s.length - 1))))]; };
 const range = (xs: number[]) => (xs.length ? pct(xs, 95) - pct(xs, 5) : 0);
 function corr(a: number[], b: number[]) {

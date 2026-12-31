@@ -32,7 +32,8 @@ import { saveHeight } from './studio';
 import { createAthlete } from './admin';
 import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
 import type { CalCandidate, Pt as CalPt } from './calibrate';
-import { armsAt, recognize, type Movement } from './movement';
+import { armsAt, MOVE_NAME, recognize, type Movement } from './movement';
+import { followPath, followZoom, type FollowPath } from './follow';
 import { MarkButton, MarkChips, MarkForm } from './marks';
 import { isMark, type MarkData } from './markData';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
@@ -54,7 +55,7 @@ const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 bord
 /** `embedded`: drawn inside the Performance Workspace (Analysis tab) instead of over the whole screen. `onPickClip`: the clip menu. */
 /** The analysis screen in named parts, for the Command Center to place in its docks. */
 export type StudioParts = Record<'titleEl' | 'actionsEl' | 'labEl' | 'newAthEl' | 'toolsRail' | 'clipHeader' | 'drawBar' | 'moreBar' | 'stageEl' | 'compareBar' | 'poseMsgEl' | 'playbackEl' | 'timelineEl' | 'choicesEl' | 'errEl' | 'summaryCards' | 'peopleEl' | 'noTrackMeasure' | 'zonesEl' | 'numbersEl' | 'testEl' | 'strideEl' | 'stepsTableEl' | 'findingsEl' | 'aiEl' | 'notesEl' | 'sprintTimingCard' | 'metricsCard' | 'aiCard' | 'nextSteps', React.ReactNode> & {
-  hasTrack: boolean; running: boolean; movement: Movement; runPose: () => void; findingsCount: number; notesCount: number; fps: number; poseModel: string | null; calibrated: boolean; laneGrade: string | null; scaleSource: string | null;
+  hasTrack: boolean; running: boolean; movement: Movement; follow: FollowPath | null; trackedFrom: number | null; runPose: () => void; findingsCount: number; notesCount: number; fps: number; poseModel: string | null; calibrated: boolean; laneGrade: string | null; scaleSource: string | null;
   url: string | null; t: number; dur: number; steps: Step[]; allSteps: Step[]; jump: (s: number) => void; numbers: Record<string, number>; stride: StrideSummary | null; playing: boolean; title: string; athleteId: string | null; lanes: number; follows: boolean; heightM: number | null; manualSteps: boolean;
 };
 export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip, workspace }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void; workspace?: (p: StudioParts) => React.ReactNode }) {
@@ -93,7 +94,21 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const m = useMemo(() => (track ? measure(track, heightM) : null), [track, heightM]);
   // Everything measured on the ground: the pose with the camera's pan taken out (a still camera changes nothing).
   const mv: Movement = useMemo(() => recognize(track), [track]);
+  // Follow zoom: keep a far-away athlete big in the picture.
+  const fpath = useMemo(() => followPath(track), [track]);
+  const [followOn, setFollowOn] = useState(true);
+  /** First moment the athlete is tracked: steps before it are not counted. */
+  const trackedFrom = useMemo(() => { const f = track?.frames.find((x) => x.k); return f ? f.t : null; }, [track]);
   const running = mv.kind === 'unknown' ? isRunningClip(video.drill) : mv.kind === 'run';
+  // Name an unnamed clip from what the athlete is doing (once the pose is read). The coach can still rename it.
+  const named = useRef(false);
+  useEffect(() => {
+    if (named.current || !isCoach || mv.kind === 'unknown') return;
+    if (clipName(video.title, video.drill) !== 'Clip') return;
+    named.current = true;
+    const title = MOVE_NAME[mv.kind];
+    void updateVideo(video.id, { title }).then(() => { setShownName(title); onChanged?.(); }).catch(() => { named.current = false; });
+  }, [mv.kind, isCoach, video.id, video.title, video.drill, onChanged]);
   const gtrack = useMemo(() => (track ? groundTrack(track) : null), [track]);
   const ca = useMemo(() => (running && gtrack && m ? analyzeClip(gtrack, m) : null), [running, gtrack, m]);
   // Follow the camera once per clip: how far the background slides each frame (people masked out).
@@ -363,8 +378,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const roster = useMemo(() => [...athletes, ...extraAthletes.filter((x) => !athletes.some((a) => a.id === x.id))], [athletes, extraAthletes]);
   const locks = people.filter(isLock);
   const lockPending = locks.some((p) => p.lockState === 'pending');
+  // One plain status line under the video while the clip is being read (nothing over the video).
+  const busyText = poseMsg
+    ?? (lockPending ? 'Locking on to the athlete… the skeleton appears when it’s done'
+      : peopleWait && !people.length ? 'Finding everyone in the clip…'
+      : camP != null ? `Following the camera… ${Math.round(camP * 100)}%` : null);
   const autoPeople = people.filter((p) => !isLock(p));
   const shownPeople = locks.length && !showAll ? locks.filter((p) => p.lockState === 'done') : people.filter((p) => !isLock(p) || p.lockState === 'done');
+  const [lockedAsk, setLockedAsk] = useState<string | null>(null);
   const confirmLock = async () => {
     if (!lockAsk) return;
     setLockBusy(true);
@@ -381,6 +402,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
       await addLock(video.id, id, lockAsk.seed, people);
       if (!video.athlete_id && !athleteId) { try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch { /* the lock still runs */ } }
       setLockAsk(null); setShowAll(false);
+      const who = roster.find((x) => x.id === id);
+      setLockedAsk(who ? `${who.first_name} ${who.last_name}`.trim() : 'the athlete');
       setPeople(await loadPeople(video.id));
     } catch (e) { setErr((e as Error).message); } finally { setLockBusy(false); }
   };
@@ -457,13 +480,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   };
   const runPose = async () => {
     if (!url) return;
-    setPoseMsg('Tracking pose…');
+    setPoseMsg('Reading the video…');
     try {
       // Same engine as the PROVEN Lab (SprintLab whole-body pose on AiQ); the phone pose only when AiQ can't be reached.
       const server = await serverReachable();
       const tr = server
-        ? await trackClipServer(url, (p) => setPoseMsg(`SprintLab pose on AiQ… ${Math.round(p * 100)}%`))
-        : await trackClip(url, (p) => setPoseMsg(`AiQ not reachable — phone pose (preview)… ${Math.round(p * 100)}%`));
+        ? await trackClipServer(url, (p) => setPoseMsg(`Reading the video… ${Math.round(p * 100)}%`))
+        : await trackClip(url, (p) => setPoseMsg(`Reading the video on this device… ${Math.round(p * 100)}%`));
       setTrack(tr); setPoseOn(true); setPoseMsg(null);
       if (!server) void keepPeople(tr);
       if (isCoach || video.uploaded_by === me.profileId) {
@@ -969,6 +992,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     } catch (e) { setErr((e as Error).message); } finally { setAiBusy(false); }
   };
 
+  const fz = followOn && fpath && zoom.s === 1 && !cmp && stageRef.current ? (() => { const z = followZoom(fpath, t, stageRef.current.clientWidth, stageRef.current.clientHeight); return z.s > 1 ? z : null; })() : null;
+  const view = fz ?? zoom;
   const markers = useMemo(() => {
     const s = (running ? ca?.steps ?? [] : []).map((x) => ({ t: x.t, c: x.side === 'L' ? '#FF7A00' : '#2D9BFF' }));
     const f = (report?.findings ?? []).flatMap((x) => x.times_s.map((tt) => ({ t: tt, c: '#FF3B30' })));
@@ -1177,8 +1202,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   </>);
   const stageEl = (<>
         <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
-        <div ref={stageRef} className="relative mx-auto bg-[#0D1728] rounded-xl overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
-          <div className="absolute inset-0" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center center' }}>
+        <div ref={stageRef} className="relative mx-auto bg-[#0D1728] rounded-xl overflow-hidden" onWheel={(e) => { if (fz) { setFollowOn(false); setZoom(fz); return; } if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+          <div className="absolute inset-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, transformOrigin: 'center center', transition: fz ? 'transform 90ms linear' : undefined }}>
           {cmp && cmpMode === 'overlay' && cmpUrl && (
             <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-contain z-[1] pointer-events-none"
               style={{ opacity: ghost, mixBlendMode: 'screen' }} onLoadedMetadata={(e) => { const b = e.currentTarget; if (b.videoWidth) setCmpAspect(b.videoWidth / b.videoHeight); }} />
@@ -1192,15 +1217,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting || placing || picking ? 'cursor-crosshair touch-none' : zoom.s > 1 ? 'cursor-grab' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
           </div>
-          {zoom.s > 1 && <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] px-2 py-0.5 rounded bg-black/75 text-[11px] font-bold">{zoom.s.toFixed(1)}× · reset</button>}
-          {track && poseOn && !picking && !poseAt(track, t) && (
+          {fz ? <button type="button" onClick={() => setFollowOn(false)} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 border border-[#37C9FF]/60 text-[12px] font-semibold text-[#BFEFFF]">Following · show all</button>
+            : zoom.s > 1 ? <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 text-[12px] font-semibold">{zoom.s.toFixed(1)}× · reset</button>
+            : fpath && !followOn && stageRef.current && followZoom(fpath, t, stageRef.current.clientWidth, stageRef.current.clientHeight).s > 1 ? <button type="button" onClick={() => setFollowOn(true)} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 text-[12px] font-semibold">Follow athlete</button> : null}
+          {track && poseOn && !picking && !playing && !busyText && !poseAt(track, t) && (
             <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-1 rounded-full bg-black/80 border border-orange-500/60 text-[11px] font-bold">
               Athlete not tracked here
               <button type="button" className="text-orange-300 underline" onClick={() => { if (playing) pause(); setPicking(true); }}>Pick athlete</button>
             </div>
-          )}
-          {peopleWait && !people.length && (
-            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-zinc-600 text-[11px] font-bold text-zinc-200">PROVEN server is numbering everyone in this clip…</div>
           )}
           {picking && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
@@ -1247,9 +1271,17 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             </div>, document.body)}
             </>
           )}
-          {lockPending && !lockAsk && (
-            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-emerald-400/70 text-[11px] font-bold text-emerald-200">PROVEN server is locking on… the skeleton appears when it’s done</div>
-          )}
+          {lockedAsk && !lockAsk && createPortal(
+            <div className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-24 z-50 flex justify-center p-3 pointer-events-none">
+              <div className="pointer-events-auto w-[min(100%,380px)] rounded-xl bg-[#0D1728] border border-emerald-400/70 p-3 flex flex-col gap-2 shadow-2xl">
+                <div className="text-[14px] font-bold text-white">Locked on {lockedAsk}</div>
+                <div className="text-[13px] text-[#C8D6EA]">Pick another athlete in this clip?</div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => { setLockedAsk(null); setPicking(true); }} className="h-10 px-4 rounded-md border border-emerald-400/70 text-emerald-200 text-sm font-bold">Yes, pick another</button>
+                  <button type="button" onClick={() => setLockedAsk(null)} className="h-10 px-5 rounded-md bg-emerald-400 text-black text-sm font-bold">No, done</button>
+                </div>
+              </div>
+            </div>, document.body)}
           {laneStep && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] w-[min(520px,96%)] flex flex-col gap-2 px-4 py-3 rounded-xl bg-black/90 border border-[#00E5FF] text-[13px]">
               <div className="flex items-center gap-2 font-bold text-[14px]">
@@ -1389,7 +1421,6 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               </div>
             );
           })()}
-          {camP != null && <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-amber-400 text-[11px] font-bold text-amber-200">Following the camera… {Math.round(camP * 100)}%</div>}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
@@ -1400,10 +1431,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           )}
           {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">REC voice-over</div>}
           {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">Playing voice-over</div>}
-          {showSteps && running && steps.length > 0 && (
+          {showSteps && running && !busyText && steps.length > 0 && (
             <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-2.5 py-1 text-center leading-tight">
               <div className="text-[9px] uppercase tracking-wider text-zinc-400">Steps</div>
               <div className="text-xl font-extrabold">{testSteps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-[#8A9AB5]">/{testSteps.length}</span></div>
+              {trackedFrom != null && trackedFrom > 0.5 && <div className="text-[10px] text-[#E3B85F]">seen from {trackedFrom.toFixed(1)} s</div>}
             </div>
           )}
           {poseOn && track && mv.kind === 'upper' && (() => { const a = armsAt(poseAt(track, t), track.w, track.h); return (
@@ -1411,7 +1443,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               <div className="text-[11px] font-semibold text-[#C9D4E5]">Arm angle</div>
               <div className="text-[18px] font-extrabold tabular-nums"><span className="text-orange-400">L</span> {a ? Math.round(a.left) : '—'}° <span className="text-sky-400 ml-1">R</span> {a ? Math.round(a.right) : '—'}°</div>
             </div>); })()}
-          {cur && poseOn && mv.kind !== 'upper' && (
+          {cur && poseOn && mv.kind !== 'upper' && viewMode !== 'video' && (
             <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-[10px] leading-tight font-mono">
               <div><span className="text-orange-400">L</span> knee {Math.round(cur.lKnee)}° hip {Math.round(cur.lHip)}°</div>
               <div><span className="text-sky-400">R</span> knee {Math.round(cur.rKnee)}° hip {Math.round(cur.rHip)}°</div>
@@ -1452,7 +1484,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         )}
   </>);
   const poseMsgEl = (<>
-        {poseMsg && <div className="text-[11px] text-[#FF9A4A] text-center">{poseMsg}</div>}
+        {busyText && <div className="text-[12px] text-[#9CB0CD] text-center">{busyText}</div>}
   </>);
   async function saveMark(title: string, body: string) {
     const frame = Math.round(t * fps);
@@ -1885,7 +1917,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             ))}
           </div>
   </>);
-  const parts = { titleEl, actionsEl, labEl, newAthEl, toolsRail, clipHeader, drawBar, moreBar, stageEl, compareBar, poseMsgEl, playbackEl, timelineEl, choicesEl, errEl, summaryCards, peopleEl, noTrackMeasure, zonesEl, numbersEl, testEl, strideEl, stepsTableEl, findingsEl, aiEl, notesEl, sprintTimingCard, hasTrack: !!track, runPose: () => void runPose(), metricsCard: <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />, aiCard: <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />, nextSteps: <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />, findingsCount: ca?.findings.length ?? 0, notesCount: visibleNotes.length, fps: track?.fps ?? fps, poseModel: track?.model ?? null, calibrated: !!calib, laneGrade: laneFit?.grade ?? null, scaleSource: scale?.source ?? null, url, t, dur, steps: testSteps, allSteps: running ? steps : [], running, movement: mv, jump, numbers: allNumbers, stride, playing, title: shownName, athleteId, lanes: laneFit?.n ?? 0, follows: !!follows, heightM, manualSteps: !!stepEdits.manualOnly };
+  const parts = { titleEl, actionsEl, labEl, newAthEl, toolsRail, clipHeader, drawBar, moreBar, stageEl, compareBar, poseMsgEl, playbackEl, timelineEl, choicesEl, errEl, summaryCards, peopleEl, noTrackMeasure, zonesEl, numbersEl, testEl, strideEl, stepsTableEl, findingsEl, aiEl, notesEl, sprintTimingCard, hasTrack: !!track, runPose: () => void runPose(), metricsCard: <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />, aiCard: <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />, nextSteps: <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />, findingsCount: ca?.findings.length ?? 0, notesCount: visibleNotes.length, fps: track?.fps ?? fps, poseModel: track?.model ?? null, calibrated: !!calib, laneGrade: laneFit?.grade ?? null, scaleSource: scale?.source ?? null, url, t, dur, steps: testSteps, allSteps: running ? steps : [], running, movement: mv, follow: fpath, trackedFrom, jump, numbers: allNumbers, stride, playing, title: shownName, athleteId, lanes: laneFit?.n ?? 0, follows: !!follows, heightM, manualSteps: !!stepEdits.manualOnly };
   if (workspace) return <div ref={rootRef} className="flex flex-col flex-1 min-h-0 min-w-0 bg-[#091321]">{workspace(parts)}</div>;
   return (
     <div ref={rootRef} className={embedded ? 'relative text-zinc-100 flex flex-col [--stage-h:56vh] xl:[--stage-h:calc(100dvh-420px)]' : 'fixed inset-0 z-30 bg-[#070E1A] text-zinc-100 flex flex-col overflow-y-auto xl:overflow-hidden [--stage-h:56vh] xl:[--stage-h:calc(100dvh-360px)]'}>

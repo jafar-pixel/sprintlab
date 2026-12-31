@@ -223,9 +223,107 @@ def lock_tracks(per_frame, looks, locks: list[dict], fps: float, w: float, h: fl
     return out
 
 
-def lock_rows(per_frame, looks, shifts, locks, fps, w, h, model: str, max_fps: float = 30.0) -> list[dict]:
-    """Studio-ready tracks for the locked athletes."""
+# ── read the pose again where the athlete was missed ─────────────────────
+def box_pose(tracker, image, box):
+    """Pose for one box only (the pose model crops and enlarges the box itself). → (kp, sc) or None"""
+    pm = getattr(tracker, 'pose_model', None)
+    if pm is None or image is None:
+        return None
+    try:
+        out = pm(image, bboxes=[list(map(float, box))])
+    except Exception:  # noqa: BLE001
+        return None
+    if type(pm).__name__ == 'RTMPose3d':
+        _k3, scores, _simcc, k2 = out
+    else:
+        k2, scores = out
+    if not len(k2):
+        return None
+    return np.asarray(k2[0]), np.asarray(scores[0])
+
+
+def _box(c, s, w, h):
+    """A box around a person centred on their hips, s = their height in px."""
+    half_w, up, down = 0.6 * s, 0.85 * s, 0.75 * s
+    return (max(0.0, c[0] - half_w), max(0.0, c[1] - up), min(w, c[0] + half_w), min(h, c[1] + down))
+
+
+def refine_members(members: dict, per_frame, looks, pose_at, fps: float, w: float, h: float) -> int:
+    """Fill the frames where the locked athlete was missed (too small, far away, or not detected that frame)
+    by reading the pose inside the box where they must be: between two seen frames, or running on from the
+    first and last seen frames. pose_at(frame, box) → (kp, sc) or None. A frame is only kept when the pose
+    found is the same size, in the right place. Changes members/per_frame/looks in place → frames added."""
+    seen = sorted(members)
+    if len(seen) < 2:
+        return 0
+    body = lambda f: _body(*per_frame[f][members[f]])  # noqa: E731
+    added = 0
+
+    def accept(f, c_pred, s_pred, got):
+        nonlocal added
+        if got is None:
+            return None
+        b = _body(*got)
+        if b is None:
+            return None
+        (cx, cy), ss, good = b
+        if good.sum() < 8 or np.hypot(cx - c_pred[0], cy - c_pred[1]) > 0.6 * s_pred or max(ss, s_pred) / max(1.0, min(ss, s_pred)) > 1.6:
+            return None
+        per_frame[f].append(got)
+        looks[f].append(None)
+        members[f] = len(per_frame[f]) - 1
+        added += 1
+        return (cx, cy), ss
+
+    # between two seen frames (up to 3 s apart): where they must be is in between
+    for a, b in zip(seen, seen[1:]):
+        if b - a < 2 or b - a > fps * 3:
+            continue
+        ba, bb = body(a), body(b)
+        if ba is None or bb is None:
+            continue
+        for f in range(a + 1, b):
+            r = (f - a) / (b - a)
+            c = (ba[0][0] + r * (bb[0][0] - ba[0][0]), ba[0][1] + r * (bb[0][1] - ba[0][1]))
+            sz = ba[1] + r * (bb[1] - ba[1])
+            accept(f, c, sz, pose_at(f, _box(c, sz, w, h)))
+
+    # before the first and after the last seen frame: run on with their speed, size shrinking or growing as it was
+    def run_on(edge: list[int], step: int):
+        pts = [body(f) for f in edge]
+        pts = [(f, p) for f, p in zip(edge, pts) if p is not None]
+        if len(pts) < 2:
+            return
+        (f1, p1), (f2, p2) = pts[0], pts[-1]
+        n = max(1, abs(f2 - f1))
+        v = ((p1[0][0] - p2[0][0]) / n, (p1[0][1] - p2[0][1]) / n)   # per frame, going further out
+        k = (p1[1] / max(1.0, p2[1])) ** (1 / n)                        # size change per frame
+        c, sz, last = p1[0], p1[1], f1
+        f = f1 + step
+        while 0 <= f < len(per_frame) and abs(f - last) <= fps * 0.5 and sz > 12:
+            if f in members:
+                break
+            g = abs(f - last)
+            cp, sp = (c[0] + v[0] * g, c[1] + v[1] * g), sz * k ** g
+            hit = accept(f, cp, sp, pose_at(f, _box(cp, sp, w, h)))
+            if hit:
+                (nc, ns) = hit
+                v = (0.7 * v[0] + 0.3 * (nc[0] - c[0]) / g, 0.7 * v[1] + 0.3 * (nc[1] - c[1]) / g)
+                c, sz, last = nc, ns, f
+            f += step
+
+    run_on(seen[:6], -1)
+    run_on(seen[-6:][::-1], 1)
+    return added
+
+
+def lock_rows(per_frame, looks, shifts, locks, fps, w, h, model: str, max_fps: float = 30.0, pose_at=None) -> list[dict]:
+    """Studio-ready tracks for the locked athletes. pose_at(frame, box) fills frames where they were missed."""
     res = lock_tracks(per_frame, looks, locks, fps, w, h)
+    if pose_at is not None:
+        for r in res:
+            if r['found']:
+                refine_members(r['members'], per_frame, looks, pose_at, fps, w, h)
     step = max(1, int(round(fps / max_fps))) if fps > max_fps * 1.2 else 1
     idx = list(range(0, len(per_frame), step))
     moving = camera_moves(shifts, w)

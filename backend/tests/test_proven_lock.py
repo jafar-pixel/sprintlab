@@ -70,3 +70,41 @@ def test_camera_pan_is_noticed_but_a_shake_is_not():
 def test_same_clothes_are_close_and_different_far():
     assert look_gap(WHITE, WHITE) < 0.05
     assert look_gap(WHITE, BLACK) > 0.9
+
+
+def test_far_away_start_is_filled_by_reading_pose_in_the_box():
+    """The detector only sees the athlete from frame 30 (too small before). Reading the pose inside the box
+    where they must be fills frames 0–29, and a box with nobody in it adds nothing."""
+    from proven_lock import refine_members
+    fps = 30.0
+    pos = lambda f: (300 + f * 12, 600)  # noqa: E731
+    size = lambda f: 0.4 + f * 0.01      # noqa: E731
+    per_frame = [[person(*pos(f), size(f))] if f >= 30 else [] for f in range(60)]
+    looks = [[None] * len(p) for p in per_frame]
+    members = {f: 0 for f in range(30, 60)}
+    asked = []
+
+    def pose_at(f, box):
+        asked.append(f)
+        x, y = pos(f)
+        if not (box[0] <= x <= box[2] and box[1] <= y <= box[3]):
+            return None
+        return person(x, y, size(f))
+
+    added = refine_members(members, per_frame, looks, pose_at, fps, W, H)
+    assert added == 30 and all(f in members for f in range(60))
+    # nobody there: nothing added
+    per_frame2 = [[person(*pos(f), size(f))] if f >= 30 else [] for f in range(60)]
+    m2 = {f: 0 for f in range(30, 60)}
+    assert refine_members(m2, per_frame2, [[None] * len(p) for p in per_frame2], lambda f, b: None, fps, W, H) == 0
+    assert min(m2) == 30
+
+
+def test_someone_else_in_the_box_is_not_taken():
+    from proven_lock import refine_members
+    fps = 30.0
+    per_frame = [[person(300 + f * 12, 600, 0.7)] if f >= 10 else [] for f in range(40)]
+    members = {f: 0 for f in range(10, 40)}
+    # the box holds a much bigger person standing nearer the camera
+    big = lambda f, box: person((box[0] + box[2]) / 2, (box[1] + box[3]) / 2 + 40, 1.6)  # noqa: E731
+    assert refine_members(members, per_frame, [[None] * len(p) for p in per_frame], big, fps, W, H) == 0

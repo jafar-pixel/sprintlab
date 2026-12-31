@@ -319,7 +319,18 @@ def lock_one(db: Supa, tracker) -> bool:
         db.download(path, tmp)
         per_frame, looks, shifts, fps, w, h = scan_video(tracker, tmp)
         spec = [{'no': r['person_no'], 'seeds': (r.get('track') or {}).get('seeds') or []} for r in locks]
-        rows = lock_rows(per_frame, looks, shifts, spec, fps, w, h, 'rtmlib-wholebody→mp33·lock')
+        import cv2
+        from proven_lock import box_pose
+        cap = cv2.VideoCapture(tmp)
+
+        def pose_at(f, box):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, f)
+            ok, img = cap.read()
+            return box_pose(tracker, img if ok else None, box)
+        try:
+            rows = lock_rows(per_frame, looks, shifts, spec, fps, w, h, 'rtmlib-wholebody→mp33·lock', pose_at=pose_at)
+        finally:
+            cap.release()
         for r in rows:
             body = {'engine': 'lock' if r['found'] else 'lock-failed', 'track': r['track'], 'coverage': r['coverage'],
                     'first_t': r['first_t'], 'last_t': r['last_t']}

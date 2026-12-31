@@ -1,3 +1,4 @@
+import { followCrop, type FollowPath } from '../follow';
 // Real clip pictures for the Command Center: a clip's thumbnail and the frame timeline,
 // both taken from the clip itself (never drawn or made up).
 import { useEffect, useRef, useState } from 'react';
@@ -30,11 +31,11 @@ export function ClipThumb({ path, className = '' }: { path: string; className?: 
 
 const stripCache = new Map<string, string[]>();
 /** Pictures of `n` evenly spaced real frames of the clip. */
-function useFrames(url: string | null, dur: number, n: number) {
+function useFrames(url: string | null, dur: number, n: number, follow: FollowPath | null = null) {
   const [frames, setFrames] = useState<string[]>([]);
   useEffect(() => {
     if (!url || !(dur > 0) || n < 1) { setFrames([]); return; }
-    const k = `${url}|${n}`;
+    const k = `${url}|${n}|${follow ? 'f' : ''}`;
     const hit = stripCache.get(k); if (hit) { setFrames(hit); return; }
     let on = true;
     const v = document.createElement('video');
@@ -48,8 +49,16 @@ function useFrames(url: string | null, dur: number, n: number) {
       const done = () => {
         v.removeEventListener('seeked', done);
         try {
-          const h = 72, w = Math.max(1, Math.round((h * (v.videoWidth || 16)) / (v.videoHeight || 9)));
-          c.width = w; c.height = h; c.getContext('2d')!.drawImage(v, 0, 0, w, h);
+          const vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+          if (follow) {
+            // cropped around the athlete, so a far-away athlete is still visible in the thumbnail
+            const r = followCrop(follow, times[i], vw, vh, 4 / 3);
+            c.width = Math.round(72 * (r.w / r.h)); c.height = 72;
+            c.getContext('2d')!.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+          } else {
+            const h = 72, w = Math.max(1, Math.round((h * vw) / vh));
+            c.width = w; c.height = h; c.getContext('2d')!.drawImage(v, 0, 0, w, h);
+          }
           out[i] = c.toDataURL('image/jpeg', 0.6);
         } catch { out[i] = ''; }
         if (on) setFrames(out.slice());
@@ -60,12 +69,12 @@ function useFrames(url: string | null, dur: number, n: number) {
     };
     v.addEventListener('loadeddata', () => grab(0), { once: true });
     return () => { on = false; v.removeAttribute('src'); v.load(); };
-  }, [url, dur, n]);
+  }, [url, dur, n, follow]);
   return frames;
 }
 
 /** The frame timeline: real frames of the clip, the current one outlined, foot contacts beneath. */
-export function FrameStrip({ url, dur, t, fps, steps, onJump }: { url: string | null; dur: number; t: number; fps: number; steps: Step[]; onJump: (s: number) => void }) {
+export function FrameStrip({ url, dur, t, fps, steps, onJump, follow = null }: { url: string | null; dur: number; t: number; fps: number; steps: Step[]; onJump: (s: number) => void; follow?: FollowPath | null }) {
   const box = useRef<HTMLDivElement>(null);
   const [n, setN] = useState(12);
   useEffect(() => {
@@ -73,7 +82,7 @@ export function FrameStrip({ url, dur, t, fps, steps, onJump }: { url: string | 
     const ro = new ResizeObserver(() => setN(Math.max(4, Math.min(24, Math.floor(el.clientWidth / 82)))));
     ro.observe(el); return () => ro.disconnect();
   }, []);
-  const frames = useFrames(url, dur, n);
+  const frames = useFrames(url, dur, n, follow);
   const times = Array.from({ length: n }, (_, i) => (dur * (i + 0.5)) / n);
   const cur = dur > 0 ? Math.min(n - 1, Math.floor((t / dur) * n)) : -1;
   return (
