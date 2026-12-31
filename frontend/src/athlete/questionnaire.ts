@@ -26,50 +26,41 @@ export function typeOf(level: string | null | undefined): { type: AthleteType | 
 }
 
 export type GoalId =
-  | 'accel' | 'top_speed' | 'jump_up' | 'jump_out' | 'cod' | 'sport_strength' | 'stay_healthy' | 'return_injury'
-  | 'fat_loss' | 'glutes' | 'strength' | 'athletic' | 'power' | 'mobility' | 'pain_free' | 'back_to_sport';
-export const GOALS: Record<GoalId, { label: string; for: AthleteType[] }> = {
-  accel: { label: 'Faster off the start (acceleration)', for: ['student', 'adult'] },
-  top_speed: { label: 'Higher top speed', for: ['student'] },
-  jump_up: { label: 'Jump higher', for: ['student', 'adult'] },
-  jump_out: { label: 'Jump farther', for: ['student'] },
-  cod: { label: 'Cut, change direction and stop faster', for: ['student', 'adult'] },
-  sport_strength: { label: 'Stronger for my sport', for: ['student'] },
-  stay_healthy: { label: 'Stay healthy, fewer injuries', for: ['student'] },
-  return_injury: { label: 'Come back from an injury', for: ['student', 'adult'] },
-  fat_loss: { label: 'Lose weight / body fat', for: ['adult'] },
-  glutes: { label: 'Build my glutes (glute-focused)', for: ['adult'] },
-  strength: { label: 'Get stronger', for: ['adult'] },
-  athletic: { label: 'Move and train like an athlete', for: ['adult'] },
-  power: { label: 'More explosive power', for: ['adult'] },
-  mobility: { label: 'Move better (mobility)', for: ['adult', 'student'] },
-  pain_free: { label: 'Move without pain', for: ['adult'] },
-  back_to_sport: { label: 'Get back to playing a sport', for: ['adult'] },
+  | 'look_good' | 'glutes' | 'fat_loss' | 'strength' | 'athletic' | 'comeback'
+  | 'speed' | 'jump' | 'cod' | 'sport_strength';
+export const GOALS: Record<GoalId, { label: string; sub: string; for: AthleteType }> = {
+  look_good: { label: 'Look good and tone up', sub: 'Leaner, firmer, more shape', for: 'adult' },
+  glutes: { label: 'Rounder, lifted glutes', sub: 'Fuller and more defined, not bulky', for: 'adult' },
+  fat_loss: { label: 'Lose body fat', sub: 'Drop weight, keep the muscle', for: 'adult' },
+  strength: { label: 'Get stronger', sub: 'Lift more, feel solid', for: 'adult' },
+  athletic: { label: 'Move like an athlete', sub: 'Sprint, jump and cut again', for: 'adult' },
+  comeback: { label: 'Back in shape after an injury', sub: 'Move well first, then build', for: 'adult' },
+  speed: { label: 'Get faster', sub: 'Starts and top speed', for: 'student' },
+  jump: { label: 'Jump higher', sub: 'Explosive off the ground', for: 'student' },
+  cod: { label: 'Quicker cuts and stops', sub: 'Change direction, stop fast', for: 'student' },
+  sport_strength: { label: 'Stronger for my sport', sub: 'Strength that makes you faster', for: 'student' },
 };
-export const goalsFor = (t: AthleteType) => (Object.keys(GOALS) as GoalId[]).filter((g) => GOALS[g].for.includes(t));
+export const goalsFor = (t: AthleteType) => (Object.keys(GOALS) as GoalId[]).filter((g) => GOALS[g].for === t);
 
-export const BODY_AREAS = ['Neck', 'Shoulder', 'Elbow / wrist', 'Upper back', 'Lower back', 'Hip / groin', 'Hamstring', 'Quad', 'Knee', 'Shin', 'Calf / Achilles', 'Ankle / foot'] as const;
-export const EQUIPMENT = ['Nothing', 'Bands', 'Dumbbells / kettlebells', 'Full gym', 'Track', 'Field', 'Boxes / steps', 'Sled'] as const;
-export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export type Focus = 'glutes' | 'legs' | 'core' | 'arms' | 'full';
+export const FOCUS: Record<Focus, string> = { glutes: 'Glutes', legs: 'Legs', core: 'Waist and core', arms: 'Arms', full: 'Full body' };
+export const PLACES = { gym: 'Gym', home: 'Home', track: 'Track', field: 'Field' } as const;
+export type Place = keyof typeof PLACES;
+export const BODY_AREAS = ['Neck / shoulder', 'Back', 'Hip', 'Hamstring', 'Knee', 'Calf / Achilles', 'Ankle / foot', 'Other'] as const;
 
 export interface Answers {
   type: AthleteType;
-  first_name: string; last_name: string; date_of_birth: string; sex: 'male' | 'female' | '';
-  height_ft: string; height_in: string; weight_lb: string;
-  sport: string; position: string; school: string; guardian_name: string; guardian_contact: string;
-  sport_history: 'never' | 'youth' | 'high_school' | 'college' | 'pro' | '';
-  goals: GoalId[]; main_goal: GoalId | ''; own_words: string; target: string;
-  parq: 'all_no' | 'yes' | 'not_yet' | ''; parq_notes: string;
-  pain_areas: string[]; injured_12mo: 'yes' | 'no' | ''; injury_notes: string; surgery: string; in_rehab: 'yes' | 'no' | '';
-  days_per_week: '0' | '1-2' | '3-4' | '5+' | ''; last_hard: 'now' | 'lt6' | '6to12' | 'gt12' | ''; strength_exp: 'none' | 'some' | 'regular' | '';
-  equipment: string[]; days: string[]; how: 'app' | 'private' | 'group' | 'mix' | ''; minutes: '30' | '45' | '60' | '90' | '';
+  sport: string;
+  goal: GoalId | '';
+  focus: Focus[];
+  places: Place[]; days_per_week: '1' | '2' | '3' | '4' | '5+' | ''; how: 'app' | 'private' | 'mix' | '';
+  height_in: string; weight_lb: string; date_of_birth: string; sex: 'male' | 'female' | '';
+  pain: 'no' | 'yes' | ''; pain_areas: string[];
+  parq: 'all_no' | 'yes' | 'not_yet' | '';
 }
 export const EMPTY: Answers = {
-  type: 'student', first_name: '', last_name: '', date_of_birth: '', sex: '', height_ft: '', height_in: '', weight_lb: '',
-  sport: '', position: '', school: '', guardian_name: '', guardian_contact: '', sport_history: '',
-  goals: [], main_goal: '', own_words: '', target: '', parq: '', parq_notes: '',
-  pain_areas: [], injured_12mo: '', injury_notes: '', surgery: '', in_rehab: '',
-  days_per_week: '', last_hard: '', strength_exp: '', equipment: [], days: [], how: '', minutes: '',
+  type: 'student', sport: '', goal: '', focus: [], places: [], days_per_week: '', how: '',
+  height_in: '', weight_lb: '', date_of_birth: '', sex: '', pain: '', pain_areas: [], parq: '',
 };
 
 export const ageOn = (dob: string, on = new Date()) => {
@@ -79,62 +70,56 @@ export const ageOn = (dob: string, on = new Date()) => {
   if (on.getMonth() < d.getMonth() || (on.getMonth() === d.getMonth() && on.getDate() < d.getDate())) a -= 1;
   return a;
 };
-export const heightInches = (a: Pick<Answers, 'height_ft' | 'height_in'>) => {
-  const ft = Number(a.height_ft), inch = Number(a.height_in || 0);
-  if (!(ft > 0) || inch < 0 || inch >= 12) return null;
-  return ft * 12 + inch;
-};
+/** Height in inches (36–96), or null. */
+export const heightInches = (a: Pick<Answers, 'height_in'>) => { const h = Number(a.height_in); return h >= 36 && h <= 96 ? h : null; };
 
 /** What the answers expose. */
 export interface Needs {
   type: AthleteType; level: AdultLevel | null;
-  goals: string[]; main: string | null;
+  goal: string | null; focus: string[];
   qualities: string[];   // what the training is aimed at
   flags: string[];       // things the coach must see first
   check: string[];       // PROVEN test ids to film (battery ids)
   selfFilm: string[];    // the part of `check` the athlete can film on their own
+  photos: boolean;       // before / after photos track this goal
 }
 
-const QUALITY: Partial<Record<GoalId, string>> = {
-  accel: 'Acceleration', top_speed: 'Top speed', jump_up: 'Reactive strength · vertical power', jump_out: 'Horizontal power',
-  cod: 'Change of direction · deceleration', sport_strength: 'Strength for speed', return_injury: 'Return to sport',
-  fat_loss: 'Conditioning · body composition', glutes: 'Glute strength and size (hip extension)', strength: 'Strength', athletic: 'Athletic movement',
-  power: 'Power', mobility: 'Mobility', pain_free: 'Pain-free movement', back_to_sport: 'Return to sport', stay_healthy: 'Robustness',
+const QUALITY: Record<GoalId, string[]> = {
+  look_good: ['Body composition', 'Muscle tone (strength training)'], glutes: ['Glute size and shape (hip extension, hip thrusts, hinges, lunges)'],
+  fat_loss: ['Body composition', 'Conditioning'], strength: ['Strength'], athletic: ['Acceleration', 'Power', 'Change of direction'],
+  comeback: ['Mobility', 'Pain-free movement', 'Rebuilding strength'],
+  speed: ['Acceleration', 'Top speed'], jump: ['Reactive strength', 'Vertical power'], cod: ['Change of direction', 'Deceleration'], sport_strength: ['Strength for speed'],
 };
-const TESTS: Partial<Record<GoalId, string[]>> = {
-  accel: ['start10'], top_speed: ['fly20'], jump_up: ['cmj', 'hops'], jump_out: ['broad'], cod: ['agility5105', 'accelDecel'],
-  sport_strength: ['broad', 'cmj'], athletic: ['start10', 'broad'], power: ['cmj', 'broad'], glutes: ['broad'], back_to_sport: ['start10', 'agility5105'],
+const TESTS: Record<GoalId, string[]> = {
+  look_good: [], glutes: [], fat_loss: [], strength: ['broad'], athletic: ['start10', 'broad'], comeback: [],
+  speed: ['start10', 'fly20'], jump: ['cmj', 'hops'], cod: ['agility5105', 'accelDecel'], sport_strength: ['broad', 'cmj'],
 };
+const LOOKS = new Set<GoalId>(['look_good', 'glutes', 'fat_loss']);
 const MAX_EFFORT = new Set(['start10', 'fly20', 'agility5105', 'accelDecel', 'drop12', 'hops']);
 
 export function suggestLevel(a: Answers): AdultLevel {
-  const comeback = a.in_rehab === 'yes' || a.injured_12mo === 'yes' || !!a.surgery.trim() || a.goals.includes('return_injury') || a.goals.includes('pain_free') || a.pain_areas.length > 0;
-  if (comeback) return 3;
-  const played = a.sport_history !== '' && a.sport_history !== 'never';
-  if (played || a.strength_exp === 'regular') return 2;
+  if (a.goal === 'comeback' || a.pain === 'yes') return 3;
+  if (a.goal === 'athletic' || ['3', '4', '5+'].includes(a.days_per_week)) return 2;
   return 1;
 }
 
 export function needsOf(a: Answers, level?: AdultLevel | null): Needs {
   const lvl = a.type === 'adult' ? level ?? suggestLevel(a) : null;
   const flags: string[] = [];
-  if (a.parq === 'yes') flags.push(`PAR-Q+: answered YES${a.parq_notes.trim() ? ` (${a.parq_notes.trim()})` : ''}. The PAR-Q+ asks for its follow-up pages or a doctor / qualified exercise professional before more activity.`);
-  if (a.parq === 'not_yet' || a.parq === '') flags.push('PAR-Q+ not done yet.');
-  if (a.in_rehab === 'yes') flags.push('In rehab or physical therapy now.');
-  if (a.injured_12mo === 'yes') flags.push(`Injured in the last 12 months${a.injury_notes.trim() ? `: ${a.injury_notes.trim()}` : ''}.`);
-  if (a.surgery.trim()) flags.push(`Surgery: ${a.surgery.trim()}.`);
-  if (a.pain_areas.length) flags.push(`Pain now: ${a.pain_areas.join(', ')}.`);
+  if (a.parq === 'yes') flags.push('PAR-Q+: answered YES. The PAR-Q+ asks for its follow-up pages or a doctor / qualified exercise professional before more activity.');
+  if (a.parq !== 'yes' && a.parq !== 'all_no') flags.push('PAR-Q+ not done yet.');
+  if (a.pain === 'yes') flags.push(`Pain or injury now${a.pain_areas.length ? `: ${a.pain_areas.join(', ')}` : ''}.`);
   const age = ageOn(a.date_of_birth);
-  if (age != null && age < 18 && !a.guardian_contact.trim()) flags.push('Under 18: parent / guardian contact missing.');
-
-  const goals = a.goals.map((g) => GOALS[g].label);
-  const qualities = [...new Set(a.goals.map((g) => QUALITY[g]).filter((x): x is string => !!x))];
-  const check = ['body', ...new Set(a.goals.flatMap((g) => TESTS[g] ?? []))];
-  // Body Check always. Max-effort sprints, cuts and drop jumps are filmed with the coach when there is
-  // a health or injury flag or the adult is Level 3; the athlete films the rest on their own.
-  const careful = a.parq !== 'all_no' || a.in_rehab === 'yes' || a.injured_12mo === 'yes' || a.pain_areas.length > 0 || lvl === 3;
-  const selfFilm = check.filter((t) => !(careful && MAX_EFFORT.has(t)));
-  return { type: a.type, level: lvl, goals, main: a.main_goal ? GOALS[a.main_goal].label : null, qualities, flags, check, selfFilm };
+  if (age != null && age < 18) flags.push('Under 18: a parent / guardian answers the PAR-Q+.');
+  const g = a.goal || null;
+  const check = ['body', ...new Set(g ? TESTS[g] : [])];
+  const careful = a.parq !== 'all_no' || a.pain === 'yes' || lvl === 3;
+  return {
+    type: a.type, level: lvl, goal: g ? GOALS[g].label : null, focus: a.focus.map((f) => FOCUS[f]),
+    qualities: g ? QUALITY[g] : [], flags, check,
+    selfFilm: check.filter((t) => !(careful && MAX_EFFORT.has(t))),
+    photos: a.type === 'adult' && (!!g && LOOKS.has(g) || a.focus.length > 0),
+  };
 }
 
 // ── saving ─────────────────────────────────────────────────────────────────
@@ -155,22 +140,18 @@ export async function saveQuestionnaire(athlete: AthleteRow, authorProfileId: st
   if (!sb) return needs;
   const { error } = await sb.from('proven_journey_events').insert({
     athlete_id: athlete.id, kind: 'questionnaire', author_profile_id: authorProfileId,
-    summary: [levelText(a.type, needs.level), needs.main ?? needs.goals[0]].filter(Boolean).join(' · '),
+    summary: [levelText(a.type, needs.level), needs.goal].filter(Boolean).join(' · '),
     data: { answers: a, needs },
   });
   if (error) throw new Error(error.message);
-  const t = (s: string) => s.trim() || null;
-  const injuries = [a.injury_notes, a.surgery && `Surgery: ${a.surgery}`, a.pain_areas.length && `Pain: ${a.pain_areas.join(', ')}`].filter(Boolean).join(' · ');
   const patch: Record<string, unknown> = {
-    level: levelText(a.type, needs.level), goals: needs.goals, available_days: a.days, equipment_access: a.equipment,
-    training_location: a.how || null, injury_history: injuries || null,
+    level: levelText(a.type, needs.level), goals: [needs.goal, ...needs.focus.map((f) => `Focus: ${f}`)].filter(Boolean),
+    equipment_access: a.places.map((p) => PLACES[p]), training_location: a.how || null,
+    injury_history: a.pain === 'yes' ? `Pain now: ${a.pain_areas.join(', ') || 'yes'}` : null,
   };
-  if (a.first_name.trim()) patch.first_name = a.first_name.trim();
-  if (a.last_name.trim()) patch.last_name = a.last_name.trim();
   if (a.date_of_birth) patch.date_of_birth = a.date_of_birth;
   if (a.sex) patch.sex = a.sex;
-  if (a.type === 'student') Object.assign(patch, { sport: t(a.sport), position: t(a.position), school: t(a.school), guardian_name: t(a.guardian_name), guardian_contact: t(a.guardian_contact) });
-  else if (a.sport.trim()) patch.sport = a.sport.trim();
+  if (a.type === 'student' && a.sport.trim()) patch.sport = a.sport.trim();
   const up = await sb.from('athletes').update(patch).eq('id', athlete.id);
   if (up.error) throw new Error(`Saved the answers, but not the profile: ${up.error.message}`);
   if (isCoach) await syncBody(athlete.id, a);
