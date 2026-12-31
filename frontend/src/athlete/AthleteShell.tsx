@@ -13,6 +13,7 @@ import { MyClips } from './MyClips';
 import { MyProgress } from './MyProgress';
 import { Record } from './Record';
 import { TrainingHome } from './train/TrainingHome';
+import { QuestionnaireCard } from './Questionnaire';
 const LabView = lazy(() => import('./LabView'));
 
 declare const __BUILD__: string;
@@ -30,7 +31,7 @@ const LBL = 'font-label text-[10px] tracking-[.08em] text-[#8ea3cf] uppercase';
 export function AthleteShell({ me }: { me: Me }) {
   const athlete = me.athlete!;
   const [tab, setTab] = useState<ATab>('training');
-  const [rec, setRec] = useState(false);
+  const [rec, setRec] = useState<false | true | { key: string; name: string }>(false);
   const [ask, setAsk] = useState(false);
   const [assess, setAssess] = useState<{ plan?: string[] } | null>(null);
   const [clipsKey, setClipsKey] = useState(0);
@@ -38,7 +39,7 @@ export function AthleteShell({ me }: { me: Me }) {
 
   const body = (
     <>
-      {tab === 'training' && <TrainingHome me={me} athlete={athlete} />}
+      {tab === 'training' && <><QuestionnaireCard me={me} athlete={athlete} refreshKey={clipsKey} onFilm={(t) => setRec(t)} promptOnly /><TrainingHome me={me} athlete={athlete} /></>}
       {tab === 'progress' && <MyProgress me={me} athlete={athlete} onAssess={(plan) => setAssess({ plan })} />}
       {tab === 'profile' && (
         <div className="mx-auto w-full max-w-[640px] flex flex-col gap-4">
@@ -47,6 +48,7 @@ export function AthleteShell({ me }: { me: Me }) {
             <div className="flex-1"><div className="font-bold">{me.name}</div><div className="text-[12px] text-[#9db0d8]">Athlete</div></div>
             <button type="button" onClick={() => void signOut()} className="h-10 px-4 rounded-xl border border-[#2D7BFF]/50 text-sm">Sign out</button>
           </div>
+          <QuestionnaireCard me={me} athlete={athlete} refreshKey={clipsKey} onFilm={(t) => setRec(t)} />
           <div className={LBL}>My clips</div>
           <MyClips me={me} refreshKey={clipsKey} />
           <div className="text-[11px] text-[#5F7396]">PROVEN · build {BUILD}</div>
@@ -96,7 +98,7 @@ export function AthleteShell({ me }: { me: Me }) {
               <button type="button" onClick={() => setRec(false)} aria-label="Close" className="w-9 h-9 rounded-full border border-[#2D7BFF]/50 grid place-items-center"><X className="w-5 h-5" /></button>
               <div><div className="font-label text-[10px] tracking-[.12em] text-[#9db0d8] uppercase">Record</div><div className="font-metric text-[17px] font-extrabold text-white -mt-0.5">Film a drill, test or practice</div></div>
             </div>
-            <div className="max-w-xl mx-auto p-3"><Record me={me} onSaved={() => { setRec(false); setClipsKey((k) => k + 1); go('profile'); }} /></div>
+            <div className="max-w-xl mx-auto p-3"><Record me={me} preset={typeof rec === 'object' ? rec : null} onSaved={() => { setRec(false); setClipsKey((k) => k + 1); go('profile'); }} /></div>
           </div>
         )}
         {ask && (

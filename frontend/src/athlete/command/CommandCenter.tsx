@@ -9,6 +9,7 @@ import { asAthlete, listMyAthletes, signOut } from '../api';
 import type { AthleteRow, Me, Video } from '../api';
 import { AthleteForm } from '../AthleteAdmin';
 import { Guard } from '../Guard';
+import { QuestionnaireCard } from '../Questionnaire';
 import { Record } from '../Record';
 import { MediaUpload } from '../lab/MediaUpload';
 import { AthletePage } from '../coach/AthletePage';
@@ -50,7 +51,7 @@ export function CommandCenter({ me }: { me: Me }) {
   const [aTab, setATab] = useState<ATab>('overview');
   const [clip, setClip] = useState<Video | null>(null);
   const [palette, setPalette] = useState(false);
-  const [rec, setRec] = useState(false);
+  const [rec, setRec] = useState<false | true | { key: string; name: string }>(false);
   const [newAthlete, setNewAthlete] = useState(false);
   const [adding, setAdding] = useState(false);
   const [assess, setAssess] = useState<{ plan?: string[] } | null>(null);
@@ -92,7 +93,7 @@ export function CommandCenter({ me }: { me: Me }) {
   } else if (ws === 'intelligence') {
     work = (
       <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={roster}
-        right={athlete ? { title: 'Development inspector', body: <DevInspector a={athlete} s={status[athlete.id]} onGo={go} onAssess={() => setAssess({})} onTab={setATab} /> } : null}>
+        right={athlete ? { title: 'Development inspector', body: <DevInspector me={me} a={athlete} s={status[athlete.id]} onGo={go} onAssess={() => setAssess({})} onTab={setATab} onFilm={(t) => setRec(t)} refreshKey={refresh} /> } : null}>
         {athlete ? (
           <div className="p-3 md:p-4">
             <MapAthlete.Provider value={athlete.id}>
@@ -190,7 +191,7 @@ export function CommandCenter({ me }: { me: Me }) {
         onCommand={(c) => { setPalette(false); if (c === 'record') setRec(true); if (c === 'athlete') setNewAthlete(true); if (c === 'exercise') setAdding(true); if (c === 'assess') setAssess({}); }} />}
       {rec && (
         <Overlay title="Record" onClose={() => setRec(false)}>
-          <Record me={me} athletes={athletes} athleteId={athlete?.id ?? null} onSaved={(v) => { setRec(false); changed(); setClip(v); go('analysis'); }} />
+          <Record me={me} athletes={athletes} athleteId={athlete?.id ?? null} preset={typeof rec === 'object' ? rec : null} onSaved={(v) => { setRec(false); changed(); setClip(v); go('analysis'); }} />
           <div className="mt-2 text-[12px] text-[#9CB0CD]">No athlete yet? Save the clip, then pick “New athlete from this clip” in Video Analysis.</div>
         </Overlay>
       )}
@@ -283,7 +284,7 @@ function Roster({ athletes, status, selected, onPick, onNew }: { athletes: Athle
   );
 }
 
-function DevInspector({ a, s, onGo, onAssess, onTab }: { a: AthleteRow; s?: AthleteStatus; onGo: (w: WorkspaceId) => void; onAssess: () => void; onTab: (t: ATab) => void }) {
+function DevInspector({ me, a, s, onGo, onAssess, onTab, onFilm, refreshKey }: { me: Me; a: AthleteRow; s?: AthleteStatus; onGo: (w: WorkspaceId) => void; onAssess: () => void; onTab: (t: ATab) => void; onFilm: (t: { key: string; name: string }) => void; refreshKey: number }) {
   return (
     <div className="flex flex-col gap-3">
       <div><div className={SMALLCAPS}>Athlete</div><div className="text-[17px] font-bold text-white">{nameOf(a)}</div><div className="text-[12px] text-[#9CB0CD]">{[a.sport, a.position].filter(Boolean).join(' · ') || '—'}</div></div>
@@ -293,6 +294,7 @@ function DevInspector({ a, s, onGo, onAssess, onTab }: { a: AthleteRow; s?: Athl
         <Row k="Plan changes" v={s ? String(s.changes.length) : '—'} />
         <Row k="Rehab limits" v={s ? (isOn(s.rx) ? s.rx.note || 'On' : 'Off') : '—'} />
       </div>
+      <QuestionnaireCard me={me} athlete={a} onFilm={onFilm} refreshKey={refreshKey} />
       <button type="button" onClick={() => onGo('analysis')} className={GHOST}>Review video</button>
       <button type="button" onClick={() => onGo('plan')} className={GHOST}>Open training plan</button>
       <button type="button" onClick={() => onTab('rehab')} className={GHOST}>Rehab and limits</button>
