@@ -49,7 +49,12 @@ const fmtT = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStar
 const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 border-red-500/40', fix: 'bg-orange-500/15 text-orange-300 border-orange-500/40', watch: 'bg-sky-500/10 text-[#FF9A4A] border-sky-500/30' };
 
 /** `embedded`: drawn inside the Performance Workspace (Analysis tab) instead of over the whole screen. `onPickClip`: the clip menu. */
-export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void }) {
+/** The analysis screen in named parts, for the Command Center to place in its docks. */
+export type StudioParts = Record<'titleEl' | 'actionsEl' | 'labEl' | 'newAthEl' | 'toolsRail' | 'clipHeader' | 'drawBar' | 'moreBar' | 'stageEl' | 'compareBar' | 'poseMsgEl' | 'playbackEl' | 'timelineEl' | 'choicesEl' | 'errEl' | 'summaryCards' | 'peopleEl' | 'noTrackMeasure' | 'zonesEl' | 'numbersEl' | 'testEl' | 'strideEl' | 'stepsTableEl' | 'findingsEl' | 'aiEl' | 'notesEl' | 'sprintTimingCard' | 'metricsCard' | 'aiCard' | 'nextSteps', React.ReactNode> & {
+  hasTrack: boolean; runPose: () => void; findingsCount: number; notesCount: number; fps: number; poseModel: string | null; calibrated: boolean; laneGrade: string | null; scaleSource: string | null;
+  url: string | null; t: number; dur: number; steps: Step[]; allSteps: Step[]; jump: (s: number) => void; numbers: Record<string, number>; stride: StrideSummary | null; playing: boolean; title: string; athleteId: string | null; lanes: number; follows: boolean; heightM: number | null; manualSteps: boolean;
+};
+export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip, workspace }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void; workspace?: (p: StudioParts) => React.ReactNode }) {
   const isCoach = me.role !== 'athlete';
   const vRef = useRef<HTMLVideoElement>(null);
   const cRef = useRef<HTMLCanvasElement>(null);
@@ -122,7 +127,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [calLine, setCalLine] = useState<Shape | null>(null);
   const [oldCalib, setOldCalib] = useState(false);
   const [calMeters, setCalMeters] = useState('');
-  // ✨ AI auto-calibrate · 🧍 stand-on-line · 🔶 virtual cones
+  // AI auto-calibrate · stand-on-line · virtual cones
   const [aiCands, setAiCands] = useState<CalCandidate[] | null>(null);
   const [aiIdx, setAiIdx] = useState(0);
   const [calBusy, setCalBusy] = useState(false);
@@ -389,7 +394,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   }, [lockPending, video.id]);
   const nameOf = (p: ClipPerson) => {
     const a = p.athleteId ? roster.find((x) => x.id === p.athleteId) : null;
-    if (isLock(p)) return a ? `🔒 ${a.first_name}` : '🔒';
+    if (isLock(p)) return a ? `${a.first_name}` : 'Locked';
     return a ? `#${p.no} ${a.first_name}` : `#${p.no}`;
   };
   const usePoseTrack = async (tr: PoseTrack) => {
@@ -603,7 +608,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           ctx.fillStyle = '#00E5FF'; ctx.textBaseline = 'middle'; ctx.fillText(gridTitle, 10 + fs / 2, 10 + fs * 0.8); ctx.textBaseline = 'alphabetic';
         }
         if (S.current.calLine) drawShape(ctx, S.current.calLine, W, H);
-        { const sz = Math.max(14, Math.min(W, H * 1.6) / 40); S.current.cones.forEach((c, i) => drawCone(ctx, c.x * W, c.y * H, i === 0 || c.yd === 0 ? `▶ ${c.label}` : c.label, sz, c.yd === 0)); }
+        { const sz = Math.max(14, Math.min(W, H * 1.6) / 40); S.current.cones.forEach((c, i) => drawCone(ctx, c.x * W, c.y * H, i === 0 || c.yd === 0 ? `${c.label}` : c.label, sz, c.yd === 0)); }
         if (live.current) drawShape(ctx, live.current, W, H);
         // replay voice-over events
         const rp = replay.current;
@@ -1025,17 +1030,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
 
   const cur = track ? angles.reduce<typeof angles[number] | null>((best, a) => (!best || Math.abs(a.t - t) < Math.abs(best.t - t) ? a : best), null) : null;
 
-  return (
-    <div ref={rootRef} className={embedded ? 'relative text-zinc-100 flex flex-col [--stage-h:56vh] xl:[--stage-h:calc(100dvh-420px)]' : 'fixed inset-0 z-30 bg-[#070E1A] text-zinc-100 flex flex-col overflow-y-auto xl:overflow-hidden [--stage-h:56vh] xl:[--stage-h:calc(100dvh-360px)]'}>
+  const labEl = (<>
       {lab && <Suspense fallback={<div className="fixed inset-0 z-40 grid place-items-center bg-black text-sm text-zinc-400">Opening PROVEN Lab…</div>}><LabView videoId={video.id} title={shownName} heightM={heightM}
         start={video.drill === 'body' ? { athleteId, athlete: athleteId ? (() => { const a = athletes.find((x) => x.id === athleteId); return a ? `${a.first_name} ${a.last_name}`.trim() : ''; })() : '', plan: ['body'] } : null}
         onStudio={() => setLab(false)} onClose={() => { setLab(false); stopReplay(); onClose(); }} /></Suspense>}
-      {!embedded && (
-        <header className="sticky top-0 z-10 flex items-center gap-2 px-4 h-11 bg-[#070E1A]/95 border-b border-[#1C2A42]">
-          <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-[#FF9A4A] font-semibold">‹ Back</button>
-          <span className="text-[12px] text-[#8A9AB5] truncate">Video Analysis</span>
-        </header>
-      )}
+  </>);
+  const newAthEl = (<>
       {newAth && (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-[#0D1728] border-b border-[#1C2A42]">
           <span className="text-[13px] font-semibold text-white">New athlete from this clip</span>
@@ -1052,11 +1052,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           <span className="w-full text-[11px] text-[#8A9AB5]">The clip and its analysis go to the new profile. Fill in date of birth, sex and sport from their profile.</span>
         </div>
       )}
-      <div className="w-full mx-auto px-2 xl:px-0 pt-2 pb-10 xl:pb-0 flex flex-col gap-3 xl:grid xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-4 xl:items-start">
-        <div className={`flex flex-col gap-3 min-w-0 ${embedded ? '' : 'xl:h-[calc(100dvh-52px)] xl:overflow-y-auto xl:pb-6 xl:pl-4'}`}>
-        <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 p-2.5 xl:p-3 flex flex-col xl:flex-row gap-3">
-          {/* tools rail */}
-          <div className="flex xl:flex-col gap-1 overflow-x-auto no-scrollbars xl:w-[72px] shrink-0 xl:pt-0.5">
+  </>);
+  const toolsRail = (<>
+          <div className={workspace ? 'flex gap-1 overflow-x-auto no-scrollbars' : 'flex xl:flex-col gap-1 overflow-x-auto no-scrollbars xl:w-[72px] shrink-0 xl:pt-0.5'}>
             {([
               ['video', 'Video', <CirclePlay key="i" className="w-5 h-5" />, poseOn ? viewMode === 'video' : true, () => (track ? pickMode('video') : setPoseOn(false))],
               ['skeleton', 'Skeleton', <PersonStanding key="i" className="w-5 h-5" />, poseOn && viewMode === 'skeleton', () => (track ? (poseOn && viewMode === 'skeleton' ? togglePose() : pickMode('skeleton')) : void runPose())],
@@ -1068,15 +1066,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               ['more', 'More', <MoreHorizontal key="i" className="w-5 h-5" />, moreOpen, () => setMoreOpen((x) => !x)],
             ] as [string, string, React.ReactNode, boolean, () => void][]).map(([id, label, icon, on, fn]) => (
               <button key={id} type="button" onClick={fn}
-                className={`shrink-0 w-[64px] xl:w-full h-[58px] rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${on ? 'bg-[#2D7BFF] text-white shadow-[0_0_16px_#2D7BFF66]' : 'text-[#C9D4E5] hover:bg-[#111E33]'}`}>
+                className={workspace ? `shrink-0 h-9 px-3 rounded-md border flex items-center gap-1.5 text-[12px] font-semibold [&>svg]:w-4 [&>svg]:h-4 ${on ? 'bg-[#35281E] border-[#805029] text-[#FFAB6B]' : 'border-[#26354B] text-[#C8D6EA] hover:bg-[#182A43]'}` : `shrink-0 w-[64px] xl:w-full h-[58px] rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${on ? 'bg-[#2D7BFF] text-white shadow-[0_0_16px_#2D7BFF66]' : 'text-[#C9D4E5] hover:bg-[#111E33]'}`}>
                 {icon}{label}
               </button>
             ))}
           </div>
-        <div className="flex-1 min-w-0 flex flex-col gap-2.5">
-        {/* clip header */}
-        <div className="flex items-start gap-2 flex-wrap">
-          <div className="min-w-0 flex-1">
+  </>);
+  const titleEl = (<>
           {editing ? (
             <div className="flex items-center gap-1 ">
               <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Clip name"
@@ -1089,17 +1085,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               <button type="button" onClick={() => void saveName()} className="text-xs text-[#FF9A4A] font-semibold px-1">Save</button>
             </div>
           ) : (
-            <button type="button" onClick={() => isCoach || video.uploaded_by === me.profileId ? setEditing(true) : undefined} className="text-[17px] font-bold truncate max-w-full text-white" title="Rename">
-              Drill: {shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-[#8A9AB5] text-xs">✎</span>}
+            <button type="button" onClick={() => isCoach || video.uploaded_by === me.profileId ? setEditing(true) : undefined} className={workspace ? "text-[12px] text-[#9CB0CD] hover:text-white truncate max-w-full" : "text-[17px] font-bold truncate max-w-full text-white"} title="Rename">
+              {workspace ? '' : 'Drill: '}{shownName}{(isCoach || video.uploaded_by === me.profileId) && <span className="ml-1 text-[#8A9AB5] text-xs">✎</span>}
             </button>
           )}
-            <div className="flex items-center gap-1.5 text-[12px] text-[#8A9AB5] mt-0.5">
-              {fmtDate(video.recorded_on ?? video.created_at)} · Video Analysis
-              {onPickClip && <button type="button" onClick={onPickClip} className="ml-1 inline-flex items-center gap-0.5 text-[#FF9A4A] font-semibold">Clips <ChevronDown className="w-3.5 h-3.5" /></button>}
-            </div>
-          </div>
+  </>);
+  const actionsEl = (<>
         {canAssign ? (
-          <select value={athleteId ?? ''} className="h-9 max-w-[180px] rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs"
+          <select value={athleteId ?? ''} aria-label="Athlete on this clip" className="h-9 max-w-[180px] rounded-lg bg-[#111E33] border border-[#1C2A42] px-2 text-xs"
             onChange={async (e) => { if (e.target.value === '__new') { setNewAth({ first: '', last: '' }); return; } const id = e.target.value || null; try { await assignVideo(video, id); setAthleteId(id); onChanged?.(); } catch (er) { setErr((er as Error).message); } }}>
             <option value="">No athlete</option>
             <option value="__new">+ New athlete from this clip…</option>
@@ -1107,16 +1100,29 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           </select>
         ) : null}
           <button type="button" onClick={() => (cmp ? closeCompare() : void openPicker())}
-            className={`h-10 px-4 rounded-xl border-2 flex items-center gap-2 text-[14px] font-semibold ${cmp ? 'bg-[#FF7A1A] border-[#FF7A1A] text-black' : 'border-[#FF7A1A] text-[#FF9A4A] hover:bg-[#FF7A1A]/10'}`}>
+            className={workspace ? `h-9 px-3 rounded-md border flex items-center gap-1.5 text-[12px] font-semibold ${cmp ? 'bg-[#FF842B] border-[#FF842B] text-[#10131A]' : 'border-[#26354B] text-[#C8D6EA] hover:bg-[#182A43]'}` : `h-10 px-4 rounded-xl border-2 flex items-center gap-2 text-[14px] font-semibold ${cmp ? 'bg-[#FF7A1A] border-[#FF7A1A] text-black' : 'border-[#FF7A1A] text-[#FF9A4A] hover:bg-[#FF7A1A]/10'}`}>
             <ArrowLeftRight className="w-4 h-4" />{cmp ? 'Close compare' : 'Compare'}
           </button>
           {isCoach && (
             <button type="button" onClick={() => { pause(); setLab(true); }} title="Open this clip in PROVEN Lab"
-              className="h-10 px-3.5 rounded-xl border border-[#2A3A56] flex items-center gap-2 text-[14px] font-semibold text-[#D6DEEB] hover:bg-[#111E33]"><Box className="w-4 h-4" />Lab</button>
+              className={workspace ? "h-9 px-3 rounded-md border border-[#26354B] flex items-center gap-1.5 text-[12px] font-semibold text-[#C8D6EA] hover:bg-[#182A43]" : "h-10 px-3.5 rounded-xl border border-[#2A3A56] flex items-center gap-2 text-[14px] font-semibold text-[#D6DEEB] hover:bg-[#111E33]"}><Box className="w-4 h-4" />Lab</button>
           )}
-          <button type="button" onClick={() => void shareFrame()} title="Share this frame with the drawings"
-            className="h-10 w-11 rounded-xl border border-[#2A3A56] grid place-items-center text-[#D6DEEB] hover:bg-[#111E33]"><Share className="w-4 h-4" /></button>
+          <button type="button" onClick={() => void shareFrame()} title="Share this frame with the drawings" aria-label="Share this frame"
+            className={workspace ? "h-9 w-9 rounded-md border border-[#26354B] grid place-items-center text-[#C8D6EA] hover:bg-[#182A43]" : "h-10 w-11 rounded-xl border border-[#2A3A56] grid place-items-center text-[#D6DEEB] hover:bg-[#111E33]"}><Share className="w-4 h-4" /></button>
+  </>);
+  const clipHeader = (<>
+        <div className="flex items-start gap-2 flex-wrap">
+          <div className="min-w-0 flex-1">
+          {titleEl}
+            <div className="flex items-center gap-1.5 text-[12px] text-[#8A9AB5] mt-0.5">
+              {fmtDate(video.recorded_on ?? video.created_at)} · Video Analysis
+              {onPickClip && <button type="button" onClick={onPickClip} className="ml-1 inline-flex items-center gap-0.5 text-[#FF9A4A] font-semibold">Clips <ChevronDown className="w-3.5 h-3.5" /></button>}
+            </div>
+          </div>
+        {actionsEl}
         </div>
+  </>);
+  const drawBar = (<>
         {drawOpen && (
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#1C2A42] bg-[#0D1728] p-2">
             {(['pen', 'line', 'arrow', 'circle'] as const).map((x) => (
@@ -1134,21 +1140,24 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               }}>Save drawing</ToolBtn>
             )}
             {isCoach && (recording
-              ? <button type="button" onClick={() => void stopRec()} className="h-8 px-2 rounded-md text-xs font-bold bg-red-600 text-white">■ Stop</button>
-              : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-2 rounded-md text-xs font-bold border border-red-500/60 text-red-300">● Voice-over</button>)}
+              ? <button type="button" onClick={() => void stopRec()} className="h-8 px-2 rounded-md text-xs font-bold bg-red-600 text-white">Stop</button>
+              : <button type="button" onClick={() => void startRec()} disabled={!!replaying} className="h-8 px-2 rounded-md text-xs font-bold border border-red-500/60 text-red-300">Voice-over</button>)}
           </div>
         )}
+  </>);
+  const moreBar = (<>
         {moreOpen && (
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#1C2A42] bg-[#0D1728] p-2">
             {!track && <ToolBtn on={false} onClick={() => void runPose()}>Run pose</ToolBtn>}
             {track && VIEW_MODES.filter((m) => !['video', 'skeleton', 'body'].includes(m.id)).map((m) => (
               <ToolBtn key={m.id} on={poseOn && viewMode === m.id} onClick={() => (poseOn && viewMode === m.id ? togglePose() : pickMode(m.id))}>{m.label}</ToolBtn>
             ))}
-            <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>🎯 Pick athlete</ToolBtn>
-            <ToolBtn on={!!laneStep} onClick={startLane}>📏 Lane</ToolBtn>
+            <ToolBtn on={picking} onClick={() => { if (playing) pause(); setTool('none'); setCalibrating(false); setCalOpen(false); setPicking((x) => !x); }}>Pick athlete</ToolBtn>
+            <ToolBtn on={!!laneStep} onClick={startLane}>Lane</ToolBtn>
           </div>
         )}
-        {/* stage (+ compare) */}
+  </>);
+  const stageEl = (<>
         <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
         <div ref={stageRef} className="relative mx-auto bg-[#0D1728] rounded-xl overflow-hidden" onWheel={(e) => { if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
           <div className="absolute inset-0" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center center' }}>
@@ -1169,15 +1178,15 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           {track && poseOn && !picking && !poseAt(track, t) && (
             <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-1 rounded-full bg-black/80 border border-orange-500/60 text-[11px] font-bold">
               Athlete not tracked here
-              <button type="button" className="text-orange-300 underline" onClick={() => { if (playing) pause(); setPicking(true); }}>🎯 Pick athlete</button>
+              <button type="button" className="text-orange-300 underline" onClick={() => { if (playing) pause(); setPicking(true); }}>Pick athlete</button>
             </div>
           )}
           {peopleWait && !people.length && (
-            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-zinc-600 text-[11px] font-bold text-zinc-200">⏳ PROVEN server is numbering everyone in this clip…</div>
+            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-zinc-600 text-[11px] font-bold text-zinc-200">PROVEN server is numbering everyone in this clip…</div>
           )}
           {picking && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-emerald-400 text-[11px] font-bold max-w-[95%]">
-              🎯 {isCoach && canEditClip ? 'Tap the athlete to lock on to' : 'Tap the athlete to analyse'}{isCoach && canEditClip || people.length || track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
+              {isCoach && canEditClip ? 'Tap the athlete to lock on to' : 'Tap the athlete to analyse'}{isCoach && canEditClip || people.length || track?.people ? '' : ' (pose re-runs, about a minute)'} — pick a frame where they're clear of others
               <button type="button" className="text-zinc-400" onClick={() => setPicking(false)}>Cancel</button>
             </div>
           )}
@@ -1187,7 +1196,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             {createPortal(
             <div className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:top-24 z-50 flex justify-center p-3 pointer-events-none" onPointerDown={(e) => e.stopPropagation()}>
               <div className="pointer-events-auto w-[min(100%,380px)] rounded-xl bg-[#0D1728] border border-emerald-400/70 p-3 flex flex-col gap-2 shadow-2xl">
-                <div className="text-[13px] font-bold text-white">🔒 Lock on to this athlete</div>
+                <div className="text-[13px] font-bold text-white">Lock on to this athlete</div>
                 {!lockAsk.newAth ? (
                   <select autoFocus value={lockAsk.athleteId} onChange={(e) => e.target.value === '__new' ? setLockAsk({ ...lockAsk, athleteId: '', newAth: { first: '', last: '', ft: '', inch: '' } }) : setLockAsk({ ...lockAsk, athleteId: e.target.value })}
                     className="h-9 rounded-md bg-[#111E33] border border-[#2A3A56] px-2 text-sm">
@@ -1221,12 +1230,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             </>
           )}
           {lockPending && !lockAsk && (
-            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-emerald-400/70 text-[11px] font-bold text-emerald-200">🔒 PROVEN server is locking on… the skeleton appears when it’s done</div>
+            <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-emerald-400/70 text-[11px] font-bold text-emerald-200">PROVEN server is locking on… the skeleton appears when it’s done</div>
           )}
           {laneStep && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] w-[min(520px,96%)] flex flex-col gap-2 px-4 py-3 rounded-xl bg-black/90 border border-[#00E5FF] text-[13px]">
               <div className="flex items-center gap-2 font-bold text-[14px]">
-                📏 Set the lane · {laneStep === 'start' ? '1 of 4' : laneStep === 'finish' ? '2 of 4' : laneStep === 'distance' ? '3 of 4' : '4 of 4 · check cones'}
+                Set the lane · {laneStep === 'start' ? '1 of 4' : laneStep === 'finish' ? '2 of 4' : laneStep === 'distance' ? '3 of 4' : '4 of 4 · check cones'}
                 <button type="button" className="ml-auto text-zinc-400 text-[12px]" onClick={() => setLaneStep(null)}>Cancel</button>
               </div>
               {camP != null && (laneStep === 'start' || laneStep === 'finish') && <div className="text-amber-300">Following the camera… {Math.round(camP * 100)}% — tap the marks when this finishes.</div>}
@@ -1273,29 +1282,29 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           )}
           {calibrating && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-[#00E5FF] text-[11px] font-bold text-center max-w-[95%]">
-              <span>📏 Press and drag a line on the video between two marks you know the distance of (cones, lines)</span>
+              <span>Press and drag a line on the video between two marks you know the distance of (cones, lines)</span>
               <button type="button" className="text-zinc-400" onClick={() => { setCalibrating(false); setCalOpen(true); }}>Cancel</button>
             </div>
           )}
           {calOpen && !calibrating && !stand && !calLine && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[5] w-[min(560px,96%)] flex flex-col gap-2 px-3 py-2.5 rounded-xl bg-black/90 border border-[#00E5FF] text-[12px]">
               <div className="flex items-center gap-2 font-bold">
-                📏 Calibrate
+                Calibrate
                 <span className={`ml-1 px-2 py-0.5 rounded-full text-[10px] ${scale ? 'bg-emerald-500/20 text-emerald-300' : 'bg-orange-500/20 text-orange-300'}`}>
                   {calib ? `✓ ${calib.meters} m ruler` : scale?.source === 'height' && heightM ? `✓ from height ${heightM.toFixed(2)} m` : 'not calibrated'}
                 </span>
                 <button type="button" className="ml-auto text-zinc-400" onClick={() => setCalOpen(false)}>✕</button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                <button type="button" disabled={calBusy} className="px-2 py-2 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF]/50 text-[#7DF3FF] font-bold" onClick={() => void runAiCalib()}>{calBusy ? '✨ Looking…' : '✨ AI finds it'}</button>
-                <button type="button" className="px-2 py-2 rounded-lg bg-zinc-800 border border-zinc-600 font-bold" onClick={drawRuler}>📏 Draw ruler</button>
-                <button type="button" className="px-2 py-2 rounded-lg bg-orange-500/15 border border-orange-500/50 text-orange-300 font-bold" onClick={() => { setCalOpen(false); setStand({ step: 'start' }); if (playing) pause(); }}>🧍 Stand-on-line</button>
+                <button type="button" disabled={calBusy} className="px-2 py-2 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF]/50 text-[#7DF3FF] font-bold" onClick={() => void runAiCalib()}>{calBusy ? 'Looking…' : 'AI finds it'}</button>
+                <button type="button" className="px-2 py-2 rounded-lg bg-zinc-800 border border-zinc-600 font-bold" onClick={drawRuler}>Draw ruler</button>
+                <button type="button" className="px-2 py-2 rounded-lg bg-orange-500/15 border border-orange-500/50 text-orange-300 font-bold" onClick={() => { setCalOpen(false); setStand({ step: 'start' }); if (playing) pause(); }}>Stand-on-line</button>
                 <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void useHeight(); }}>
                   <input value={heightText} onChange={(e) => setHeightText(e.target.value)} placeholder={'Height 5\'11"'} className="min-w-0 flex-1 px-2 rounded-lg bg-[#111E33] border border-[#2A3A56] text-white" />
                   <button type="submit" className="px-2 rounded-lg bg-zinc-700 font-bold">✓</button>
                 </form>
               </div>
-              {calBusy && <div className="text-[11px] text-[#7DF3FF]">✨ Looking at this frame for cones, poles and field / court / track lines…</div>}
+              {calBusy && <div className="text-[11px] text-[#7DF3FF]">Looking at this frame for cones, poles and field / court / track lines…</div>}
               {aiCands && aiCands[aiIdx] && (
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#7DF3FF]">
                   ✓ Calibrated by AI: {describeCand(aiCands[aiIdx])}
@@ -1304,7 +1313,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   <button type="button" className="underline text-zinc-400" onClick={undoAi}>Undo</button>
                 </div>
               )}
-              {aiNote && <div className="text-[11px] text-orange-300">✨ {aiNote}</div>}
+              {aiNote && <div className="text-[11px] text-orange-300">{aiNote}</div>}
               {!aiCands && !aiNote && !calBusy && (
                 <div className="text-[10px] text-zinc-400">
                   AI: pause on a clear frame first. Ruler: two marks a known distance apart. Stand-on-line: no cones needed. Height: sizes the athlete{track ? '' : ' (runs pose)'}.
@@ -1314,18 +1323,18 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           )}
           {stand && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-black/85 border border-orange-500 text-[11px] font-bold max-w-[95%]">
-              <span>🧍 {stand.step === 'start' ? 'Step 1: go to a frame where the athlete stands still ON THE START spot' : 'Step 2: go to a frame where they stand ON THE FINISH spot'}</span>
+              <span>{stand.step === 'start' ? 'Step 1: go to a frame where the athlete stands still ON THE START spot' : 'Step 2: go to a frame where they stand ON THE FINISH spot'}</span>
               <button type="button" className="px-2 py-0.5 rounded-full bg-orange-500 text-black" onClick={markStand}>Mark {stand.step}</button>
               <button type="button" className="text-zinc-400" onClick={() => setStand(null)}>Cancel</button>
             </div>
           )}
           {showCones && cones.length > 0 && !calLine && !calibrating && !stand && (
             <div className="absolute bottom-2 left-2 z-[4] flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-black/85 border border-orange-500/60 text-[11px] font-bold">
-              🔶 every
+              every
               <select value={coneStep} onChange={(e) => setConeStep(Number(e.target.value))} className="bg-[#111E33] border border-[#2A3A56] rounded px-1">
                 {[1, 2, 5, 10].map((y) => <option key={y} value={y}>{y} yd</option>)}
               </select>
-              <span className="text-zinc-400 font-normal">drag ▶ to the start</span>
+              <span className="text-zinc-400 font-normal">drag to the start</span>
               <span className="text-[#8A9AB5]">· finish at</span>
               {cones.filter((c) => c.yd > 0).slice(0, 6).map((c) => (
                 <button key={c.yd} type="button" className="px-1.5 rounded bg-orange-500/25 text-orange-200" onClick={() => {
@@ -1337,7 +1346,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           )}
           {calLine && (
             <form onSubmit={(e) => { e.preventDefault(); saveCalib(); }} className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-[#00E5FF] text-[12px] font-bold max-w-[96%]">
-              {standMarks && <span className="w-full text-center text-[11px] font-semibold text-orange-300">🧍 Start and finish marked from the hips — enter the real distance between the two spots</span>}
+              {standMarks && <span className="w-full text-center text-[11px] font-semibold text-orange-300">Start and finish marked from the hips — enter the real distance between the two spots</span>}
               How long is that line?
               <input autoFocus inputMode="decimal" value={calMeters} onChange={(e) => setCalMeters(e.target.value)} placeholder="e.g. 9.14" className="w-20 px-2 py-1 rounded bg-[#111E33] border border-[#2A3A56] text-white" />
               <span className="text-zinc-400">m</span>
@@ -1362,17 +1371,17 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               </div>
             );
           })()}
-          {camP != null && <div className="absolute bottom-2 right-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-amber-400 text-[11px] font-bold text-amber-200">🎥 Following the camera… {Math.round(camP * 100)}%</div>}
+          {camP != null && <div className="absolute bottom-2 right-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-amber-400 text-[11px] font-bold text-amber-200">Following the camera… {Math.round(camP * 100)}%</div>}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
-              👣 Step {steps.length + 1}: go to touchdown, click the
+              Step {steps.length + 1}: go to touchdown, click the
               <button type="button" onClick={() => setNextSide((x) => (x === 'L' ? 'R' : 'L'))} className={`px-2 py-0.5 rounded-full ${nextSide === 'L' ? 'bg-orange-500' : 'bg-sky-500'}`}>{nextSide === 'L' ? 'LEFT' : 'RIGHT'} foot</button>
               <button type="button" onClick={() => setCounting(false)} className="text-zinc-400">Done</button>
             </div>
           )}
-          {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">● REC voice-over</div>}
-          {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">▶ Playing voice-over</div>}
+          {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">REC voice-over</div>}
+          {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">Playing voice-over</div>}
           {showSteps && steps.length > 0 && (
             <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-2.5 py-1 text-center leading-tight">
               <div className="text-[9px] uppercase tracking-wider text-zinc-400">Steps</div>
@@ -1397,9 +1406,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           </div>
         )}
         </div>
+  </>);
+  const compareBar = (<>
         {cmp && (
           <Card className="flex flex-wrap items-center gap-1.5 p-2 text-xs">
-            <span className="font-semibold truncate max-w-[40%]">⇆ {cmp.title || drillName(cmp.drill)}</span>
+            <span className="font-semibold truncate max-w-[40%]">{cmp.title || drillName(cmp.drill)}</span>
             <Segmented value={cmpMode} onChange={setCmpMode} options={[{ id: 'side', label: 'Side by side' }, { id: 'overlay', label: 'Overlay' }]} />
             {cmpMode === 'overlay' && (
               <label className="flex items-center gap-1 text-[11px] text-zinc-400">Ghost
@@ -1411,14 +1422,16 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             <ToolBtn on={false} onClick={() => nudgeB(-1)}>‹ 1f</ToolBtn>
             <ToolBtn on={false} onClick={() => nudgeB(1)}>1f ›</ToolBtn>
             {locked
-              ? <span className="text-[11px] text-emerald-300">🔒 synced{offset ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(2)} s)` : ''}</span>
+              ? <span className="text-[11px] text-emerald-300">synced{offset ? ` (${offset > 0 ? '+' : ''}${offset.toFixed(2)} s)` : ''}</span>
               : <ToolBtn on onClick={lockSync}>Sync here</ToolBtn>}
             <span className="text-[10px] text-[#8A9AB5] w-full">Line both clips up on the same moment (e.g. first touchdown): move A with the main controls, B with its ‹ 1f ›, then Sync here.</span>
           </Card>
         )}
+  </>);
+  const poseMsgEl = (<>
         {poseMsg && <div className="text-[11px] text-[#FF9A4A] text-center">{poseMsg}</div>}
-
-        {/* playback */}
+  </>);
+  const playbackEl = (<>
         <div className="flex items-center gap-1 sm:gap-2 xl:gap-3 px-0 sm:px-1">
           <button type="button" onClick={() => (playing ? pause() : play())} disabled={!!replaying} aria-label={playing ? 'Pause' : 'Play'} className="w-10 h-10 grid place-items-center text-white hover:text-[#FF9A4A]">
             {playing ? <Pause className="w-6 h-6" fill="currentColor" /> : <Play className="w-6 h-6" fill="currentColor" />}
@@ -1442,12 +1455,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         <div className="flex justify-between px-2 text-[10px] font-mono text-[#5F7396]">
           <span>frame {Math.round(t * fps)} / {Math.max(0, Math.round(dur * fps) - 1)}</span><span>{fps} fps · {(1 / fps).toFixed(4)} s/frame</span>
         </div>
-        </div>
-        </div>
-
-        {/* timeline */}
+  </>);
+  const timelineEl = (<>
         {track ? <Tracks dur={dur} t={t} steps={steps} speeds={speeds} findings={(report?.findings ?? []).flatMap((f) => f.times_s)} timing={timingRes} onJump={jump} unit={scale && !follows ? 'm/s' : 'ht/s'} />
           : <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 px-4 py-3 text-[13px] text-[#8A9AB5] flex items-center gap-3">Run pose to see ground contacts, events and speed on the timeline. <Btn className="ml-auto h-9 px-4" onClick={() => void runPose()}>Run pose</Btn></div>}
+  </>);
+  const choicesEl = (<>
         {choices && (
           <Card className="flex flex-col gap-2 max-h-72 overflow-y-auto">
             <div className="flex items-center"><Label>Compare with…</Label><button type="button" className="ml-auto text-[11px] text-[#8A9AB5]" onClick={() => setChoices(null)}>Close</button></div>
@@ -1460,19 +1473,24 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             ))}
           </Card>
         )}
+  </>);
+  const errEl = (<>
         {err && <div className="text-xs text-orange-400">{err}</div>}
+  </>);
+  const keysEl = (<>
         <div className="hidden xl:block text-[10px] text-zinc-600 text-center">Keys: Space play/pause · ←/→ frame (Shift ×10) · 1–4 speed · P skeleton · D pen · L line · R arrow · C circle · A angle · Z undo · [ ] mark left/right foot · Esc stop drawing</div>
-        </div>
-        <div className={`flex flex-col gap-3 ${embedded ? '' : 'xl:h-[calc(100dvh-52px)] xl:overflow-y-auto xl:pb-6 xl:pr-4'}`}>
+  </>);
+  const summaryCards = (<>
           <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />
           {sprintTimingCard}
           <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />
           <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />
-
+  </>);
+  const peopleEl = (<>
         {locks.length > 0 && (
           <Card>
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-300">🔒 Locked athletes · {locks.length}</div>
+              <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-300">Locked athletes · {locks.length}</div>
               {isCoach && canEditClip && <button type="button" onClick={() => { if (playing) pause(); setPicking(true); }} className="text-[11px] text-emerald-300 underline">+ Lock another</button>}
             </div>
             <div className="flex flex-col gap-1.5">
@@ -1501,7 +1519,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         )}
         {locks.length === 0 && isCoach && canEditClip && (
           <button type="button" onClick={() => { if (playing) pause(); setPicking(true); }} className="rounded-lg border border-emerald-400/50 bg-emerald-400/5 px-3 py-2 text-left text-[12px] text-emerald-200">
-            🔒 <b>Lock on to an athlete</b> — pause where they're clear, tap them and pick their name (or make a new athlete). PROVEN follows only them.
+            <b>Lock on to an athlete</b> — pause where they're clear, tap them and pick their name (or make a new athlete). PROVEN follows only them.
           </button>
         )}
         {autoPeople.length > 0 && (!locks.length || showAll) && (
@@ -1523,27 +1541,21 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   {p.namedBy === 'face' && <span title="Recognised by face" className="text-[10px] text-emerald-300">face ✓</span>}
                   <span className="text-[10px] text-[#8A9AB5] w-9 text-right" title="Share of the clip this person is tracked">{Math.round(p.coverage * 100)}%</span>
                   <button type="button" title={p.review ? 'In the review' : 'Left out of the review'} onClick={() => void changePerson(p.no, { review: !p.review })} className={`text-[11px] px-1.5 py-0.5 rounded ${p.review ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-[#8A9AB5]'}`}>{p.review ? 'Review ✓' : 'Review'}</button>
-                  <button type="button" title={p.hidden ? 'Show on video' : 'Turn off on video'} onClick={() => void changePerson(p.no, { hidden: !p.hidden })} className="text-[12px] w-6 text-zinc-300">{p.hidden ? '🚫' : '👁'}</button>
+                  <button type="button" title={p.hidden ? 'Show on video' : 'Turn off on video'} onClick={() => void changePerson(p.no, { hidden: !p.hidden })} className="text-[11px] w-8 text-zinc-300">{p.hidden ? 'Off' : 'On'}</button>
                   <button type="button" onClick={() => void focusPerson(p)} className={`text-[11px] px-2 py-0.5 rounded font-bold ${p.no === focusNo ? 'bg-white text-black' : 'bg-zinc-700'}`}>{p.no === focusNo ? 'Analysing' : 'Analyse'}</button>
                 </div>
               ))}
             </div>
           </Card>
         )}
-
-        <Segmented value={panel} onChange={setPanel} options={[
-          { id: 'measure', label: 'Measure' }, { id: 'findings', label: `Findings${ca?.findings.length ? ` ${ca.findings.length}` : ''}` },
-          { id: 'ai', label: 'AI analysis' }, { id: 'notes', label: `Notes${visibleNotes.length ? ` ${visibleNotes.length}` : ''}` },
-        ]} />
-
-        {panel === 'measure' && (
-          !track ? (
+  </>);
+  const noTrackMeasure = (<>
             <Card className="text-sm text-zinc-400 flex flex-col gap-2">
               Run pose to measure this clip: joint angles every frame, each step’s ground contact, where the foot lands vs the hip, knee drive, trunk and left/right.
               <Btn onClick={() => void runPose()}>Run pose on this clip</Btn>
             </Card>
-          ) : (
-            <>
+  </>);
+  const zonesEl = (<>
               {zonePlan.length > 0 && (
                 <Card>
                   <Label>Analysis zones{setup ? ` · ${setup.name}` : ' · sprint (pick the test to change)'}</Label>
@@ -1598,6 +1610,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   </div>
                 </Card>
               )}
+  </>);
+  const numbersEl = (<>
               <Card>
                 <Label>{testWin ? `Measured during the test (${testWin[0].toFixed(2)}–${testWin[1].toFixed(2)} s)` : runWin ? `Measured during the run (${runWin[0].toFixed(2)}–${runWin[1].toFixed(2)} s, found from the steps)` : 'Measured over the whole clip'}</Label>
                 {!testWin && !runWin && <div className="text-[11px] text-amber-300 mt-1">No run found in this clip, so these cover the whole clip. Pick the test and set the lane to measure only the test.</div>}
@@ -1615,6 +1629,8 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                 </div>
                 {!heightM && <div className="text-[11px] text-[#8A9AB5] mt-2">Speed needs the athlete’s height — link the clip to an athlete with a height on file.</div>}
               </Card>
+  </>);
+  const testEl = (<>
               <Card className="flex flex-col gap-2 border-[#00E5FF]/40">
                 <div className="flex items-center gap-2">
                   <Label>Test</Label>
@@ -1625,16 +1641,16 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                 </div>
                 {track && track.model !== SERVER_MODEL && (
                   <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 text-[12px] text-amber-100">
-                    This clip was tracked with the phone pose, not the SprintLab pose the PROVEN Lab uses.
-                    <button type="button" onClick={() => void runPose()} className="ml-auto h-7 px-3 rounded-md bg-amber-400 text-black font-bold">Re-run with SprintLab pose</button>
+                    This clip was tracked with the phone pose, not the PROVEN server pose.
+                    <button type="button" onClick={() => void runPose()} className="ml-auto h-7 px-3 rounded-md bg-amber-400 text-black font-bold">Re-run with server pose</button>
                   </div>
                 )}
                 {!setup && NO_GRID.has(video.drill ?? '') && <div className="text-[11px] text-zinc-400">Vertical jumps are measured from flight time, not a grid.</div>}
                 {setup && (
                   <>
                     <div className="text-[11px] text-zinc-400">{setup.attempts} · best: {setup.best}</div>
-                    {legacyLane && <div className="text-[12px] text-amber-300">This clip's lane is from the old two-tap setup ({calib?.marks?.length ?? 2} marks, the rules need 5+). Its times and distances are not used: tap 📏 Lane and tap every cone.</div>}
-                    {!calib && setup.kind !== 'screen' && <div className="text-[12px] text-amber-300">Set the lane on this clip (📏 Lane, every cone with its distance) to measure it by the rules.</div>}
+                    {legacyLane && <div className="text-[12px] text-amber-300">This clip's lane is from the old two-tap setup ({calib?.marks?.length ?? 2} marks, the rules need 5+). Its times and distances are not used: tap Lane and tap every cone.</div>}
+                    {!calib && setup.kind !== 'screen' && <div className="text-[12px] text-amber-300">Set the lane on this clip (Lane, every cone with its distance) to measure it by the rules.</div>}
                     {testRes?.results.length ? (
                       <table className="w-full text-[12px]">
                         <tbody>
@@ -1644,7 +1660,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                         </tbody>
                       </table>
                     ) : null}
-                    {testRes?.issues.map((x) => <div key={x} className="text-[12px] text-amber-300">⚠ {x}</div>)}
+                    {testRes?.issues.map((x) => <div key={x} className="text-[12px] text-amber-300">{x}</div>)}
                     {!!testRes?.times.length && (
                       <div className="flex flex-wrap gap-1.5">{testRes.times.map((x) => <button key={`${x.label}-${x.t}`} type="button" onClick={() => jump(x.t)} className="px-2 py-0.5 rounded-full bg-[#111E33] border border-[#2A3A56] text-[11px]"><span className="text-[#FF9A4A] font-mono">{x.t.toFixed(2)}s</span> {x.label}</button>)}</div>
                     )}
@@ -1672,7 +1688,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                             <button type="button" onClick={() => setJoinPick(null)} className="self-end text-[11px] text-zinc-400">Done</button>
                           </div>
                         )}
-                        {joinParts.filter((p) => !p.part).map((p) => <div key={p.id} className="text-[11px] text-amber-300">⚠ Clip {p.id.slice(0, 4)}: {p.why}</div>)}
+                        {joinParts.filter((p) => !p.part).map((p) => <div key={p.id} className="text-[11px] text-amber-300">Clip {p.id.slice(0, 4)}: {p.why}</div>)}
                         {joined && (
                           <>
                             {joined.results.length > 0 && (
@@ -1680,7 +1696,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                                 {joined.results.map((x) => <tr key={x.label} className="border-t border-[#1C2A42]"><td className="py-1 text-zinc-300">{x.label}</td><td className="py-1 text-right font-mono font-bold text-white">{x.value}</td><td className="py-1 pl-2 text-[10px] text-[#8A9AB5]">{x.note ?? ''}</td></tr>)}
                               </tbody></table>
                             )}
-                            {joined.issues.map((x) => <div key={x} className="text-[11px] text-amber-300">⚠ {x}</div>)}
+                            {joined.issues.map((x) => <div key={x} className="text-[11px] text-amber-300">{x}</div>)}
                             <div className="text-[10px] text-[#8A9AB5]">Joined on the marks neighbouring cameras both see; each camera keeps its own lane calibration.</div>
                           </>
                         )}
@@ -1690,17 +1706,19 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   </>
                 )}
               </Card>
+  </>);
+  const strideEl = (<>
               {stride && (
                 <Card className="flex flex-col gap-2 border-proven/30">
                   <div className="flex items-center gap-2">
                     <Label>Steps & stride</Label>
                     <label className="ml-auto flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={showSteps} onChange={(e) => setShowSteps(e.target.checked)} className="accent-[#2D7BFF]" /> on video</label>
                   </div>
-                  {stationOffer && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/60 bg-emerald-950/40 px-3 py-2 text-[12px] text-emerald-100">🎯 Same camera view as station “{stationOffer.st.name}” (match {Math.round(stationOffer.score * 100)}%) — its calibration is applied.<button type="button" onClick={keepStation} className="ml-auto h-7 px-3 rounded-md bg-emerald-400 text-black font-bold">Keep</button><button type="button" onClick={() => { setStationOffer(null); setCalib(null); }} className="h-7 px-3 rounded-md border border-emerald-400/60">Not this</button></div>}
+                  {stationOffer && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/60 bg-emerald-950/40 px-3 py-2 text-[12px] text-emerald-100">Same camera view as station “{stationOffer.st.name}” (match {Math.round(stationOffer.score * 100)}%) — its calibration is applied.<button type="button" onClick={keepStation} className="ml-auto h-7 px-3 rounded-md bg-emerald-400 text-black font-bold">Keep</button><button type="button" onClick={() => { setStationOffer(null); setCalib(null); }} className="h-7 px-3 rounded-md border border-emerald-400/60">Not this</button></div>}
                   {stationNote && <div className="text-[11px] text-emerald-300">{stationNote}</div>}
-                  {oldCalib && !calib && <div className="rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 text-[12px] text-amber-200">This clip had an old calibration (not a level lane), so it isn’t used. Tap 📏 Set the lane: start mark, finish mark, distance.</div>}
+                  {oldCalib && !calib && <div className="rounded-lg border border-amber-500/60 bg-amber-950/40 px-3 py-2 text-[12px] text-amber-200">This clip had an old calibration (not a level lane), so it isn’t used. Tap Set the lane: start mark, finish mark, distance.</div>}
                   {calib && laneFit && <div className={`text-[11px] ${laneFit.grade === 'check' ? 'text-red-300' : laneFit.grade === 'unchecked' ? 'text-amber-300' : 'text-emerald-300'}`}>Lane: {laneFit.n} cones · {GRADE_TEXT[laneFit.grade]}{laneFit.checkCm != null ? ` (worst cone ${laneFit.checkCm} cm)` : ''}.</div>}
-                  {laneIssue && <div className="rounded-lg border border-red-500/60 bg-red-950/40 px-3 py-2 text-[12px] text-red-200">⚠ {laneIssue}</div>}
+                  {laneIssue && <div className="rounded-lg border border-red-500/60 bg-red-950/40 px-3 py-2 text-[12px] text-red-200">{laneIssue}</div>}
                   {!laneIssue && calib && stride.count > 1 && (
                     <div className="text-[11px] text-zinc-300">
                       Step lengths measured: <b>{stride.measured}</b> of {stride.count - 1}.
@@ -1711,7 +1729,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                       })()}
                     </div>
                   )}
-                  {laneWarn.map((w, i) => <div key={i} className="text-[11px] text-amber-300">⚠ {w}</div>)}
+                  {laneWarn.map((w, i) => <div key={i} className="text-[11px] text-amber-300">{w}</div>)}
                   <div className="grid grid-cols-3 gap-2">
                     <Big label={testWin ? "Steps in the test" : runWin ? "Steps in the run" : "Steps (whole clip)"} value={String(stride.count)} sub={`${stride.left} L · ${stride.right} R`} />
                     <Big label="Step length" value={stride.stepM != null && !laneIssue ? `${stride.stepM} m` : '—'} sub="foot to next foot" />
@@ -1727,21 +1745,23 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                     </div>
                   )}
                   <div className="flex flex-wrap gap-1.5">
-                    <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? '📏 Reset the lane' : '📏 Set the lane'}</ToolBtn>
-                    <ToolBtn on={false} onClick={() => findStation(false)}>🎯 Find station</ToolBtn>
+                    <ToolBtn on={!!laneStep} onClick={startLane}>{calib ? 'Reset the lane' : 'Set the lane'}</ToolBtn>
+                    <ToolBtn on={false} onClick={() => findStation(false)}>Find station</ToolBtn>
                     {calib && <ToolBtn on={false} onClick={() => void replaceHidden('__calibration', { body: '0', shapes: [] }).then(() => setCalib(null))}>Clear calibration</ToolBtn>}
                     <span className="w-px h-6 bg-zinc-800" />
-                    <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? '👣 Counting… (Done)' : '👣 Count steps by hand'}</ToolBtn>
+                    <ToolBtn on={counting} onClick={() => { setTool('none'); setCalibrating(false); setCounting((c) => !c); if (playing) pause(); }}>{counting ? 'Counting… (Done)' : 'Count steps by hand'}</ToolBtn>
                     <label className="flex items-center gap-1 text-[11px] text-zinc-400"><input type="checkbox" checked={!!stepEdits.manualOnly} onChange={(e) => void saveSteps({ ...stepEdits, manualOnly: e.target.checked })} className="accent-[#2D7BFF]" /> only my steps</label>
                     {stepEdits.added.length > 0 && <ToolBtn on={false} onClick={() => { if (confirm('Clear the steps you marked?')) void saveSteps({ ...stepEdits, added: [] }); }}>Clear my steps</ToolBtn>}
                     <ToolBtn on={false} onClick={() => addStep('L')}>+ Left foot down here</ToolBtn>
                     <ToolBtn on={false} onClick={() => addStep('R')}>+ Right foot down here</ToolBtn>
                   </div>
                   {follows && <div className="text-[11px] text-orange-300">The camera follows the runner, so step and stride lengths can’t be measured from this clip (steps, step rate and timing still are). Film from a still phone for lengths.</div>}
-                  <div className="text-[10px] text-[#8A9AB5]">Count by hand: turn on 👣, step frame by frame (← →) to each touchdown and click the foot — it alternates left/right (tap the badge to switch); click a footprint again to remove it. “only my steps” ignores the automatic ones.</div>
+                  <div className="text-[10px] text-[#8A9AB5]">Count by hand: turn on Count steps, step frame by frame (← →) to each touchdown and click the foot — it alternates left/right (tap the badge to switch); click a footprint again to remove it. “only my steps” ignores the automatic ones.</div>
                   <div className="text-[10px] text-[#8A9AB5]">Calibrate by dragging a line between two marks a known distance apart on the ground (cones, lane lines), in line with the run. Camera must stay still. Keys: [ left foot · ] right foot.</div>
                 </Card>
               )}
+  </>);
+  const stepsTableEl = (<>
               {!!steps.length && (
                 <Card className="p-0 overflow-hidden">
                   <div className="px-3 pt-3"><Label>Steps — tap to go to the frame</Label></div>
@@ -1769,17 +1789,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
                   <div className="px-3 py-2 text-[10px] text-[#8A9AB5]">Phone estimates at {track.fps} fps. Film side-on, phone still, whole body in frame for best numbers.</div>
                 </Card>
               )}
-            </>
-          )
-        )}
-
-        {panel === 'findings' && (
+  </>);
+  const findingsEl = (<>{
           !ca ? <Card className="text-sm text-zinc-400">Run pose first — findings come from this clip’s own measurements.</Card>
             : !ca.findings.length ? <Card className="text-sm text-zinc-400">No rule-based flags in this clip. Use the AI analysis for what the numbers can’t see.</Card>
               : ca.findings.map((f) => <FindingCard key={f.key} f={f} onJump={jump} />)
-        )}
-
-        {panel === 'ai' && (
+  }</>);
+  const aiEl = (<>
           <div className="flex flex-col gap-2">
             <Card className="flex flex-col gap-2">
               <div className="text-xs text-zinc-400">The AI watches this clip and reads its measured numbers, then reports what it sees with timestamps and builds the athlete’s cards.</div>
@@ -1801,16 +1817,15 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               </Card>
             )}
           </div>
-        )}
-
-        {panel === 'notes' && (
+  </>);
+  const notesEl = (<>
           <div className="flex flex-col gap-2">
             {isCoach && <AddNote onAdd={async (body) => { await saveNote({ video_id: video.id, kind: 'note', t_start: +t.toFixed(3), body }); await loadSide(); }} at={fmtT(t)} />}
             {!visibleNotes.length && <Card className="text-sm text-zinc-400">No notes yet. Draw and “Save drawing”, record a voice-over, or add a note at the current frame.</Card>}
             {visibleNotes.map((n) => (
               <Card key={n.id} className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold truncate">{n.kind === 'voiceover' ? '🎙 ' : n.kind === 'drawing' ? '✎ ' : '• '}{n.title || n.body || 'Note'}</div>
+                  <div className="text-sm font-semibold truncate">{n.kind === 'voiceover' ? '' : n.kind === 'drawing' ? '' : '• '}{n.title || n.body || 'Note'}</div>
                   <div className="text-[11px] text-[#8A9AB5]">
                     {n.t_start != null ? `at ${fmtT(Number(n.t_start))}` : ''}{n.duration_ms ? ` · ${Math.round(n.duration_ms / 1000)} s` : ''}{n.kind === 'note' && n.title ? ` · ${n.body}` : ''}
                   </div>
@@ -1827,7 +1842,72 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               </Card>
             ))}
           </div>
+  </>);
+  const parts = { titleEl, actionsEl, labEl, newAthEl, toolsRail, clipHeader, drawBar, moreBar, stageEl, compareBar, poseMsgEl, playbackEl, timelineEl, choicesEl, errEl, summaryCards, peopleEl, noTrackMeasure, zonesEl, numbersEl, testEl, strideEl, stepsTableEl, findingsEl, aiEl, notesEl, sprintTimingCard, hasTrack: !!track, runPose: () => void runPose(), metricsCard: <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />, aiCard: <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />, nextSteps: <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />, findingsCount: ca?.findings.length ?? 0, notesCount: visibleNotes.length, fps: track?.fps ?? fps, poseModel: track?.model ?? null, calibrated: !!calib, laneGrade: laneFit?.grade ?? null, scaleSource: scale?.source ?? null, url, t, dur, steps: testSteps, allSteps: steps, jump, numbers: allNumbers, stride, playing, title: shownName, athleteId, lanes: laneFit?.n ?? 0, follows: !!follows, heightM, manualSteps: !!stepEdits.manualOnly };
+  if (workspace) return <div ref={rootRef} className="flex flex-col flex-1 min-h-0 min-w-0 bg-[#091321]">{workspace(parts)}</div>;
+  return (
+    <div ref={rootRef} className={embedded ? 'relative text-zinc-100 flex flex-col [--stage-h:56vh] xl:[--stage-h:calc(100dvh-420px)]' : 'fixed inset-0 z-30 bg-[#070E1A] text-zinc-100 flex flex-col overflow-y-auto xl:overflow-hidden [--stage-h:56vh] xl:[--stage-h:calc(100dvh-360px)]'}>
+        {labEl}
+      {!embedded && (
+        <header className="sticky top-0 z-10 flex items-center gap-2 px-4 h-11 bg-[#070E1A]/95 border-b border-[#1C2A42]">
+          <button type="button" onClick={() => { stopReplay(); onClose(); }} className="text-sm text-[#FF9A4A] font-semibold">‹ Back</button>
+          <span className="text-[12px] text-[#8A9AB5] truncate">Video Analysis</span>
+        </header>
+      )}
+        {newAthEl}
+      <div className="w-full mx-auto px-2 xl:px-0 pt-2 pb-10 xl:pb-0 flex flex-col gap-3 xl:grid xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-4 xl:items-start">
+        <div className={`flex flex-col gap-3 min-w-0 ${embedded ? '' : 'xl:h-[calc(100dvh-52px)] xl:overflow-y-auto xl:pb-6 xl:pl-4'}`}>
+        <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 p-2.5 xl:p-3 flex flex-col xl:flex-row gap-3">
+          {/* tools rail */}
+        {toolsRail}
+        <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+        {/* clip header */}
+        {clipHeader}
+        {drawBar}
+        {moreBar}
+        {/* stage (+ compare) */}
+        {stageEl}
+        {compareBar}
+        {poseMsgEl}
+
+        {/* playback */}
+        {playbackEl}
+        </div>
+        </div>
+
+        {/* timeline */}
+        {timelineEl}
+        {choicesEl}
+        {errEl}
+        {keysEl}
+        </div>
+        <div className={`flex flex-col gap-3 ${embedded ? '' : 'xl:h-[calc(100dvh-52px)] xl:overflow-y-auto xl:pb-6 xl:pr-4'}`}>
+        {summaryCards}
+
+        {peopleEl}
+
+        <Segmented value={panel} onChange={setPanel} options={[
+          { id: 'measure', label: 'Measure' }, { id: 'findings', label: `Findings${ca?.findings.length ? ` ${ca.findings.length}` : ''}` },
+          { id: 'ai', label: 'AI analysis' }, { id: 'notes', label: `Notes${visibleNotes.length ? ` ${visibleNotes.length}` : ''}` },
+        ]} />
+
+        {panel === 'measure' && (
+          !track ? noTrackMeasure : (
+            <>
+        {zonesEl}
+        {numbersEl}
+        {testEl}
+        {strideEl}
+        {stepsTableEl}
+            </>
+          )
         )}
+
+        {panel === 'findings' && findingsEl}
+
+        {panel === 'ai' && aiEl}
+
+        {panel === 'notes' && notesEl}
         </div>
       </div>
     </div>
@@ -1848,7 +1928,7 @@ function TimeChips({ times, onJump }: { times: number[]; onJump: (t: number) => 
   return (
     <div className="flex flex-wrap gap-1">
       {times.slice(0, 8).map((x, i) => (
-        <button key={i} type="button" onClick={() => onJump(x)} className="h-7 px-2 rounded-md bg-[#111E33] border border-[#1C2A42] text-[11px] font-mono text-[#FF9A4A]">▶ {fmtT(x)}</button>
+        <button key={i} type="button" onClick={() => onJump(x)} className="h-7 px-2 rounded-md bg-[#111E33] border border-[#1C2A42] text-[11px] font-mono text-[#FF9A4A]">{fmtT(x)}</button>
       ))}
     </div>
   );
@@ -1900,7 +1980,7 @@ function ReportView({ r, onJump }: { r: VideoReport; onJump: (t: number) => void
             {r.strengths.map((s, i) => (
               <li key={i} className="text-xs text-zinc-300">
                 <b className="text-emerald-300">{s.title}</b> — {s.evidence}
-                {s.time_s != null && <button type="button" onClick={() => onJump(s.time_s!)} className="ml-1 font-mono text-[#FF9A4A]">▶ {fmtT(s.time_s)}</button>}
+                {s.time_s != null && <button type="button" onClick={() => onJump(s.time_s!)} className="ml-1 font-mono text-[#FF9A4A]">{fmtT(s.time_s)}</button>}
               </li>
             ))}
           </ul>
