@@ -206,7 +206,7 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
                     <>
                       <div className="text-[15px] text-[#C9D4E5]">Run {set} of {E.sets}{E.target ? ` · ${E.target} m` : ''}</div>
                       <label className="flex flex-col items-center gap-1">
-                        <span className="text-[13px] text-[#8A9AB5]">Time (s) · from the gates, a sensor or a stopwatch</span>
+                        <span className="text-[13px] text-[#8A9AB5]">Time (s)</span>
                         <input value={runTime} onChange={(e) => setRunTime(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="–.––" aria-label="Run time in seconds"
                           className="w-40 h-14 rounded-xl bg-[#111E33] border border-[#2A3A56] text-center text-[32px] font-black tabular-nums" />
                       </label>

@@ -116,7 +116,6 @@ export function SetCamera({ mode, clip, onClip, onAnalysis, onCompare, heightM =
         {!clip && !cam && (
           <div className="absolute inset-0 grid place-items-center">
             <div className="flex flex-col items-center gap-3 px-4 text-center">
-              <div className="text-[14px] text-[#C9D4E5]">Film this set from the side, whole body in frame. The AI counts your reps.</div>
               <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => void openCam()} className="h-11 px-5 rounded-xl bg-[#FF7A1A] text-black font-black flex items-center gap-2"><Camera className="w-5 h-5" />Record set</button>
                 <button type="button" onClick={() => file.current?.click()} className="h-11 px-5 rounded-xl border border-[#2A3A56] text-white font-semibold flex items-center gap-2"><Upload className="w-5 h-5" />Upload</button>

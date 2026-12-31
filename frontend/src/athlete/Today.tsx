@@ -163,7 +163,6 @@ export function Today({ me, onRecord }: { me: Me; onRecord: (drillKey: string, d
       )}
       {session.kind === 'assessment' && <Card className="text-xs text-zinc-400">This is an assessment day. Your coach runs the tests at the field.</Card>}
       {err && <div className="text-xs text-orange-400">{err}</div>}
-      <div className="text-[10px] text-zinc-600 text-center">Tap a set when it's done, then pick Good or Needs work.</div>
     </div>
   );
 }
