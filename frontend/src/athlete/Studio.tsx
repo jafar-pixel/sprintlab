@@ -35,6 +35,7 @@ import type { CalCandidate, Pt as CalPt } from './calibrate';
 import { armsAt, MOVE_NAME, recognize, type Movement } from './movement';
 import { followPath, followZoom, type FollowPath } from './follow';
 import { MarkButton, MarkChips, MarkForm } from './marks';
+import { DRAW } from './drawScale';
 import { isMark, type MarkData } from './markData';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
 import type { Seed } from './pose';
@@ -97,6 +98,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   // Follow zoom: keep a far-away athlete big in the picture.
   const fpath = useMemo(() => followPath(track), [track]);
   const [followOn, setFollowOn] = useState(true);
+  const viewS = useRef<{ s: number; x: number; y: number }>({ s: 1, x: 0, y: 0 });
   /** First moment the athlete is tracked: steps before it are not counted. */
   const trackedFrom = useMemo(() => { const f = track?.frames.find((x) => x.k); return f ? f.t : null; }, [track]);
   const running = mv.kind === 'unknown' ? isRunningClip(video.drill) : mv.kind === 'run';
@@ -572,7 +574,13 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
         if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
         const ctx = c.getContext('2d')!;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, W, H);
+        // The canvas is not CSS-zoomed: the drawing is zoomed here, so the figure stays sharp, and lines and
+        // labels keep their screen size (their sizes come from the un-zoomed picture, this frame only).
+        const vz = viewS.current, zs = vz.s || 1;
+        ctx.setTransform(zs, 0, 0, zs, (W / 2) * (1 - zs) + vz.x * dpr, (H / 2) * (1 - zs) + vz.y * dpr);
+        DRAW.base = Math.min(W, H * 1.6) / zs; queueMicrotask(() => { DRAW.base = 0; });
         const { track, poseOn, notes, shapes } = S.current;
         const L = S.current;
         if (L.showGrid) drawGrid(ctx, W, H);
@@ -630,6 +638,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
         else if (lane) drawSteps(ctx, W, H, [], null, lane, v.currentTime);
         ctx.restore();
         if (gridTitle) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
           const fs = Math.max(12, Math.min(W, H * 1.6) / 52);
           ctx.font = `800 ${fs}px Inter, system-ui, sans-serif`;
           const tw = ctx.measureText(gridTitle).width;
@@ -678,8 +687,9 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
 
   // ── drawing input ────────────────────────────────────────────────────────
   const norm = (e: React.PointerEvent): [number, number] => {
-    const r = cRef.current!.getBoundingClientRect();
-    return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))];
+    const r = cRef.current!.getBoundingClientRect(), z = viewS.current, zs = z.s || 1;
+    const u = (e.clientX - r.left - (r.width / 2) * (1 - zs) - z.x) / (zs * r.width), w = (e.clientY - r.top - (r.height / 2) * (1 - zs) - z.y) / (zs * r.height);
+    return [Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, w))];
   };
   const finish = (s: Shape) => { live.current = null; setShapes((x) => [...x, s]); log({ type: 'shape', shape: s }); };
   const onDown = (e: React.PointerEvent) => {
@@ -992,8 +1002,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     } catch (e) { setErr((e as Error).message); } finally { setAiBusy(false); }
   };
 
-  const fz = followOn && fpath && zoom.s === 1 && !cmp && stageRef.current ? (() => { const z = followZoom(fpath, t, stageRef.current.clientWidth, stageRef.current.clientHeight); return z.s > 1 ? z : null; })() : null;
+  // with the video hidden (Body, Neon…) only the drawn figure shows, so it can be zoomed much further
+  const dark = !!track && poseOn && darkStage(viewMode);
+  const fz = followOn && fpath && zoom.s === 1 && !cmp && stageRef.current ? (() => { const z = followZoom(fpath, t, stageRef.current.clientWidth, stageRef.current.clientHeight, dark ? 0.7 : 0.55, dark ? 12 : 5, !dark); return z.s > 1 ? z : null; })() : null;
   const view = fz ?? zoom;
+  viewS.current = view;
   const markers = useMemo(() => {
     const s = (running ? ca?.steps ?? [] : []).map((x) => ({ t: x.t, c: x.side === 'L' ? '#FF7A00' : '#2D9BFF' }));
     const f = (report?.findings ?? []).flatMap((x) => x.times_s.map((tt) => ({ t: tt, c: '#FF3B30' })));
@@ -1202,7 +1215,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   </>);
   const stageEl = (<>
         <div className={cmp && cmpMode === 'side' ? 'grid grid-cols-2 gap-2 items-start' : ''}>
-        <div ref={stageRef} className="relative mx-auto bg-[#0D1728] rounded-xl overflow-hidden" onWheel={(e) => { if (fz) { setFollowOn(false); setZoom(fz); return; } if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
+        <div ref={stageRef} className="relative mx-auto bg-[#0D1728] rounded-xl overflow-hidden" onWheel={(e) => { if (fz) { if (e.ctrlKey) { setFollowOn(false); setZoom(fz); } return; } if (!e.ctrlKey && !e.altKey && zoom.s === 1 && e.deltaY > 0) return; const r = e.currentTarget.getBoundingClientRect(); const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; setZoom((z) => { const ns = Math.min(6, Math.max(1, z.s * f)); if (ns === 1) return { s: 1, x: 0, y: 0 }; const cx = e.clientX - r.left - r.width / 2, cy = e.clientY - r.top - r.height / 2; return { s: ns, x: cx - (cx - z.x) * (ns / z.s), y: cy - (cy - z.y) * (ns / z.s) }; }); }} style={cmp && cmpMode === 'side' ? { aspectRatio: String(aspect), width: '100%', maxHeight: 'var(--stage-h)' } : { aspectRatio: String(aspect), maxHeight: 'var(--stage-h)', width: `min(100%, calc(var(--stage-h) * ${aspect}))` }}>
           <div className="absolute inset-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, transformOrigin: 'center center', transition: fz ? 'transform 90ms linear' : undefined }}>
           {cmp && cmpMode === 'overlay' && cmpUrl && (
             <video ref={bRef} src={cmpUrl} playsInline muted preload="auto" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-contain z-[1] pointer-events-none"
@@ -1214,12 +1227,12 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
           )}
           {track && poseOn && darkStage(viewMode) && <div className="absolute inset-0 z-[1] bg-[#0D1728]" />}
+          </div>
           <canvas ref={cRef} className={`absolute inset-0 z-[2] w-full h-full ${tool !== 'none' || calibrating || counting || placing || picking ? 'cursor-crosshair touch-none' : zoom.s > 1 ? 'cursor-grab' : ''}`}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} />
-          </div>
           {fz ? <button type="button" onClick={() => setFollowOn(false)} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 border border-[#37C9FF]/60 text-[12px] font-semibold text-[#BFEFFF]">Following · show all</button>
             : zoom.s > 1 ? <button type="button" onClick={() => setZoom({ s: 1, x: 0, y: 0 })} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 text-[12px] font-semibold">{zoom.s.toFixed(1)}× · reset</button>
-            : fpath && !followOn && stageRef.current && followZoom(fpath, t, stageRef.current.clientWidth, stageRef.current.clientHeight).s > 1 ? <button type="button" onClick={() => setFollowOn(true)} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 text-[12px] font-semibold">Follow athlete</button> : null}
+            : fpath && !followOn && stageRef.current && followZoom(fpath, t, stageRef.current.clientWidth, stageRef.current.clientHeight, dark ? 0.7 : 0.55, dark ? 12 : 5, !dark).s > 1 ? <button type="button" onClick={() => setFollowOn(true)} className="absolute bottom-2 right-2 z-[4] h-8 px-3 rounded-full bg-black/75 text-[12px] font-semibold">Follow athlete</button> : null}
           {track && poseOn && !picking && !playing && !busyText && !poseAt(track, t) && (
             <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[4] flex items-center gap-2 px-3 py-1 rounded-full bg-black/80 border border-orange-500/60 text-[11px] font-bold">
               Athlete not tracked here

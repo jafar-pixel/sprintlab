@@ -1,3 +1,4 @@
+import { uiBase } from './drawScale';
 // Everyone in a training clip: numbered #1, #2 … (left to right), named by face or by the coach,
 // each with their own tracked pose so the coach can review any of them instantly.
 import { sb } from '../proven/cloud';
@@ -70,7 +71,7 @@ export function personAt(people: ClipPerson[], t: number, x: number, y: number):
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
 /** Plain skeleton for people who aren't being analysed. */
 export function drawBones(ctx: CanvasRenderingContext2D, k: number[], W: number, H: number, color: string) {
-  const lw = Math.max(2, Math.min(W, H * 1.6) / 260);
+  const lw = Math.max(2, uiBase(W, H) / 260);
   ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
   for (const [a, b] of BONES) {
     if ((k[a * 3 + 2] ?? 0) < 0.3 || (k[b * 3 + 2] ?? 0) < 0.3) continue;
@@ -85,7 +86,7 @@ export function drawTag(ctx: CanvasRenderingContext2D, k: number[], W: number, H
   for (const q of [0, 2, 5, 7, 8, 11, 12]) { if ((k[q * 3 + 2] ?? 0) < 0.2) continue; top = Math.min(top, k[q * 3 + 1]); cx += k[q * 3]; n++; }
   if (!n) return;
   const x = (cx / n) * W, y = Math.max(14, top * H - 18);
-  const fs = Math.max(11, Math.min(W, H * 1.6) / 60);
+  const fs = Math.max(11, uiBase(W, H) / 60);
   ctx.save();
   ctx.font = `800 ${fs}px system-ui, sans-serif`;
   const tw = ctx.measureText(label).width;

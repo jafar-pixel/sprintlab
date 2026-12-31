@@ -1,3 +1,4 @@
+import { bodyPx, uiBase } from './drawScale';
 // On-phone pose tracking (Google MediaPipe Pose Landmarker, runs in the browser).
 // The athlete films → the skeleton and joint angles appear right away on the phone,
 // and the numbers are saved as data. AiQ re-checks later with the stronger model.
@@ -468,8 +469,11 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
  */
 export function drawPose(ctx: CanvasRenderingContext2D, k: number[], w: number, h: number, tr?: PoseTrack | null, t?: number) {
   const pt = (i: number) => ({ x: k[i * 3] * w, y: k[i * 3 + 1] * h, v: k[i * 3 + 2] });
-  const lw = Math.max(4, Math.min(w, h * 1.6) / 120);
-  const fs = Math.max(12, Math.min(w, h * 1.6) / 46);
+  // sized to the screen, but never thicker than the athlete's own limbs
+  const bp = bodyPx(k, h);
+  const lw = Math.max(1.5, Math.min(Math.max(4, uiBase(w, h) / 120), bp ? bp / 28 : Infinity));
+  const fs = Math.max(12, uiBase(w, h) / 46);
+  const smallFig = bp > 0 && bp < 150;
   ctx.save();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
@@ -506,7 +510,7 @@ export function drawPose(ctx: CanvasRenderingContext2D, k: number[], w: number, 
     ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = lw * 0.8;
     ctx.beginPath(); ctx.moveTo(hp.x, hp.y); ctx.lineTo(sh.x, sh.y); ctx.stroke();
     const lean = Math.round((Math.atan2(Math.abs(sh.x - hp.x), hp.y - sh.y) * 180) / Math.PI);
-    pill(ctx, sh.x + lw * 2, sh.y - fs * 1.2, `${lean}° lean`, '#00E5FF', fs * 0.85);
+    if (!smallFig) pill(ctx, sh.x + lw * 2, sh.y - fs * 1.2, `${lean}° lean`, '#00E5FF', fs * 0.85);
   }
 
   // joints: white core, coloured ring
@@ -520,7 +524,7 @@ export function drawPose(ctx: CanvasRenderingContext2D, k: number[], w: number, 
   }
 
   // knee angles: arc inside the joint + label
-  for (const [hip, knee, ank, col] of [[23, 25, 27, SIDE.l], [24, 26, 28, SIDE.r]] as const) {
+  for (const [hip, knee, ank, col] of smallFig ? [] : [[23, 25, 27, SIDE.l], [24, 26, 28, SIDE.r]] as const) {
     const a = pt(hip), b = pt(knee), c = pt(ank);
     if (a.v < 0.4 || b.v < 0.4 || c.v < 0.4) continue;
     const deg = Math.round(angle(a, b, c));

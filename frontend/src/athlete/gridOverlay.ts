@@ -1,3 +1,4 @@
+import { uiBase } from './drawScale';
 // The test grid drawn on the video, in the style of the PROVEN field grids: shaded sections,
 // a numbered line every unit, small ticks between, metres under each number, coloured marks.
 // Everything is placed with the clip's own lane fit, so it sits on the real cones.
@@ -32,7 +33,7 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
 export function drawTestGrid(ctx: CanvasRenderingContext2D, W: number, H: number, s: TestSetup, fit: LaneFit, coneMeters: number[]) {
   const span = gridSpan(s, fit, coneMeters);
   if (!span) return;
-  const fs = Math.max(11, Math.min(W, H * 1.6) / 62);
+  const fs = Math.max(11, uiBase(W, H) / 62);
   const half = H * 0.022;
   const X = (v: number) => fit.toX(toMeters(s, v)) * W;
   const Y = (v: number) => fit.yAt(fit.toX(toMeters(s, v))) * H;

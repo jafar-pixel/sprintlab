@@ -55,12 +55,14 @@ export function followAt(p: FollowPath, t: number) {
 
 /** Zoom that makes the athlete fill about half the picture height, centred on them, never past the edges.
  *  W/H: the stage size in px. → { s, x, y } for translate(x, y) scale(s) about the centre; s = 1 when they are already big. */
-export function followZoom(p: FollowPath, t: number, W: number, H: number, fill = 0.5, max = 5) {
+export function followZoom(p: FollowPath, t: number, W: number, H: number, fill = 0.5, max = 5, edges = true) {
   const a = followAt(p, t);
   const s = Math.min(max, Math.max(1, fill / a.h));
   if (s < 1.25) return { s: 1, x: 0, y: 0 };
-  const cx = Math.max(-((s - 1) * W) / 2, Math.min(((s - 1) * W) / 2, -(a.u - 0.5) * W * s));
-  const cy = Math.max(-((s - 1) * H) / 2, Math.min(((s - 1) * H) / 2, -(a.v - 0.5) * H * s));
+  // edges: keep the picture's edges in view (with video); without video the athlete is simply centred
+  const lim = (v: number, m: number) => (edges ? Math.max(-m, Math.min(m, v)) : v);
+  const cx = lim(-(a.u - 0.5) * W * s, ((s - 1) * W) / 2);
+  const cy = lim(-(a.v - 0.5) * H * s, ((s - 1) * H) / 2);
   return { s, x: cx, y: cy };
 }
 

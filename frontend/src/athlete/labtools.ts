@@ -1,3 +1,4 @@
+import { bodyPx, uiBase } from './drawScale';
 // SprintLab features for the Studio: centre of mass, speed curve, sprint timing
 // (static / flying start, LTR / RTL) and the Body / Neon / Skeleton view styles.
 // Pure maths is unit tested; drawing works on the Studio canvas (normalized coords).
@@ -123,7 +124,9 @@ type P = { x: number; y: number } | null;
 /** Draw the figure in one of SprintLab's styles. k = MediaPipe landmarks (normalized). */
 export function drawStyled(ctx: CanvasRenderingContext2D, k0: number[], W: number, H: number, mode: ViewMode) {
   const k = fixSides(k0);
-  const sc = Math.max(1, Math.min(W, H * 1.6) / 640); // SprintLab sizes are for ~640 px; scale up on big canvases
+  // SprintLab sizes are for a ~640 px picture with a person ~420 px tall: scale to the figure itself
+  const bp = bodyPx(k0, H);
+  const sc = bp ? Math.max(0.08, bp / 420) : Math.max(1, uiBase(W, H) / 640);
   const vis = (i: number) => k[i * 3 + 2] >= 0.3;
   const get = (i: number): P => (vis(i) ? { x: k[i * 3] * W, y: k[i * 3 + 1] * H } : null);
   const lSho = get(11), rSho = get(12), lElb = get(13), rElb = get(14), lWri = get(15), rWri = get(16);
@@ -240,7 +243,7 @@ export function drawGrid(ctx: CanvasRenderingContext2D, W: number, H: number) {
 export function drawCoM(ctx: CanvasRenderingContext2D, tr: PoseTrack, t: number, W: number, H: number) {
   const k = poseAt(tr, t);
   const c = comOf(k);
-  const fs = Math.max(10, Math.min(W, H * 1.6) / 70);
+  const fs = Math.max(10, uiBase(W, H) / 70);
   ctx.save();
   const end = Math.round(t * tr.fps), start = Math.max(0, end - Math.round(tr.fps * 1));
   let prev: Pt | null = null;
@@ -262,7 +265,7 @@ export function drawCoM(ctx: CanvasRenderingContext2D, tr: PoseTrack, t: number,
 export function drawGates(ctx: CanvasRenderingContext2D, tm: Timing, W: number, H: number, res: TimingResult | null, groundY: number | null = null) {
   // No lines through the picture: each gate is a marker on the ground (on the lane when it is set),
   // joined by one horizontal line — the same line the athlete runs along.
-  const fs = Math.max(11, Math.min(W, H * 1.6) / 60);
+  const fs = Math.max(11, uiBase(W, H) / 60);
   const y = (groundY ?? 0.92) * H;
   ctx.save();
   const mark = (x: number, col: string, label: string) => {
