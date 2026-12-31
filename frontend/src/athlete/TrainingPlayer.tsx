@@ -2,7 +2,7 @@
 // set's camera / player (AI rep count) and the sensors. Every set is saved with the athlete's
 // count, the AI's count, the sensor reps and heart rate, and its clip.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, SkipForward, Video as VideoIcon, Volume2, VolumeX } from 'lucide-react';
+import { Plus, Repeat, SkipForward, Video as VideoIcon, Volume2, VolumeX } from 'lucide-react';
 import LIB from './drillLibrary.json';
 import type { AthleteRow, Me, Video } from './api';
 import { CompareStudio } from './CompareStudio';
@@ -17,6 +17,14 @@ import { drillHistory, keepClip, saveTrainingSession, sensorForSet } from './tra
 import type { PlannedExercise, PlannedSession, SetRecord, TrainingRecord } from './trainingData';
 import { defaultDose, modeOfDrill } from './trainingReps';
 import { exerciseFrom } from './trainingPlan';
+import { useAthleteContext } from '../proven/context';
+import { useGuides } from './lab/useGuides';
+import { doseFor, guideByName } from './lab/labData';
+import type { Guide } from './lab/labData';
+import { allowed, loadRestrictions, NONE } from './train/adjust';
+import type { Restrictions } from './train/adjust';
+import { lastLoad, nextLoad } from './progressData';
+import type { Effort } from './progressData';
 
 const CARD = 'rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 p-4';
 const H = 'text-[20px] font-bold text-white';
@@ -41,6 +49,12 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
   const [voice, setVoice] = useState(false);
   const [runTime, setRunTime] = useState('');
   const [load, setLoad] = useState('');
+  const [effort, setEffort] = useState<Effort | null>(null);
+  const [loadNote, setLoadNote] = useState<string | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const [rx, setRx] = useState<Restrictions>(NONE);
+  const guides = useGuides();
+  const { ctx } = useAthleteContext(athlete.id);
   const [logs, setLogsState] = useState<SetRecord[]>([]);
   const logsRef = useRef<SetRecord[]>([]);
   const setLogs = (f: (l: SetRecord[]) => SetRecord[]) => { logsRef.current = f(logsRef.current); setLogsState(logsRef.current); };
@@ -75,6 +89,26 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
   // The AI's count fills the counter; the athlete can still correct it.
   useEffect(() => { if (ai && phase === 'work' && aiTrusted(ai)) setCount(ai.vr.reps); }, [ai]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { let on = true; void loadRestrictions(athlete.id).then((r) => on && setRx(r)).catch(() => undefined); return () => { on = false; }; }, [athlete.id]);
+  // The suggested load for an exercise starts from the last load the athlete used for it.
+  useEffect(() => {
+    let on = true; setLoad(''); setLoadNote(null); setEffort(null);
+    if (E && E.unit === 'reps') void lastLoad(athlete.id, E.name).then((l) => { if (on && l) { setLoad(l); setLoadNote(`Last time: ${l}.`); } }).catch(() => undefined);
+    return () => { on = false; };
+  }, [E?.name, athlete.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Exercises that can stand in for this one: its guide's progression and regression, then guides for the same faults and type, inside the coach's restrictions. */
+  const swaps = useMemo(() => {
+    const g = E ? guideByName(guides, E.name) : null;
+    if (!g) return [] as Guide[];
+    const named = [g.regression, g.progression].map((n) => guideByName(guides, n)).filter((x): x is Guide => !!x);
+    const same = guides.filter((x) => x.name !== g.name && x.category === g.category && x.faults.some((f) => g.faults.includes(f)));
+    return [...new Map([...named, ...same].map((x) => [x.name, x])).values()].filter((x) => x.name !== g.name && allowed(rx, x) && !exercises.some((e) => e.name === x.name)).slice(0, 6);
+  }, [E, guides, rx, exercises]);
+  const swapTo = (g: Guide) => {
+    const d = doseFor(g, ctx?.athlete?.stage ?? null)?.dose ?? E.dose;
+    const list = exercises.map((e, i) => (i === ex ? { ...exerciseFrom(g.name, d), slot: e.slot } : e));
+    setExercises(list); setSwapping(false); jump(ex, list);
+  };
   const go = () => { setPhase('work'); setSetAt(Date.now()); };
   const setDone = () => {
     const now = Date.now();
@@ -82,6 +116,7 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
       exercise: E.name, set, target: E.target, unit: E.unit, done: count,
       time_s: E.unit === 'm' && runTime.trim() && Number.isFinite(Number(runTime)) ? Number(runTime) : null,
       load: E.unit === 'reps' && load.trim() ? load.trim() : null,
+      effort: E.unit === 'reps' ? effort : null,
       video: ai ? { id: null, queued: true, reps: ai.vr.reps, unit: ai.vr.unit, signal: ai.vr.signal, tracked_pct: ai.vr.tracked_pct } : clip ? { id: null, queued: true, reps: null, unit: 'reps', signal: '', tracked_pct: 0 } : null,
       sensor: sensorForSet(sensors, setAt, now),
       started_at: new Date(setAt).toISOString(), ended_at: new Date(now).toISOString(),
@@ -94,6 +129,10 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
         .then((id) => setLogs((l) => l.map((x, i) => (i === idx && x.video ? { ...x, video: { ...x.video, id, queued: !id } } : x)))));
     }
     setClip(null); setAi(null); setRunTime('');
+    const up = E.unit === 'reps' && set < E.sets ? nextLoad(load, effort) : null;
+    setLoadNote(up ? `Set ${set} felt easy, so set ${set + 1} goes up to ${up}.` : null);
+    if (up) setLoad(up);
+    setEffort(null);
     if (set < E.sets) { setSet(set + 1); setCount(E.target); setLeft(E.restS); setPhase('rest'); say(`Rest ${E.restS} seconds.`, voice); return; }
     nextExercise();
   };
@@ -181,10 +220,22 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
                         <button type="button" aria-label="One more" onClick={() => setCount((c) => c + (E.unit === 's' ? 5 : 1))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">+</button>
                       </div>
                       {E.unit === 'reps' && (
-                        <label className="flex items-center gap-2 text-[13px] text-[#8A9AB5]">Load
-                          <input value={load} onChange={(e) => setLoad(e.target.value)} placeholder="BW, 20 kg, red band" aria-label="Load"
-                            className="w-40 h-10 rounded-lg bg-[#111E33] border border-[#2A3A56] px-2 text-[15px] text-white" />
-                        </label>
+                        <>
+                          <label className="flex items-center gap-2 text-[13px] text-[#8A9AB5]">Load
+                            <input value={load} onChange={(e) => setLoad(e.target.value)} placeholder="BW, 20 kg, red band" aria-label="Load"
+                              className="w-40 h-10 rounded-lg bg-[#111E33] border border-[#2A3A56] px-2 text-[15px] text-white" />
+                          </label>
+                          {loadNote && <div className="text-[12.5px] text-[#8ff0b8]">{loadNote}</div>}
+                          <div className="w-full">
+                            <div className="text-center text-[12px] text-[#8A9AB5] mb-1.5">How hard was this set?</div>
+                            <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="How hard was this set">
+                              {([['easy', 'Easy', '#3DDC97'], ['good', 'Good', '#2D7BFF'], ['hard', 'Hard', '#FF7A1F'], ['max', 'Max', '#ff4d6d']] as const).map(([k, l, c]) => (
+                                <button key={k} type="button" role="radio" aria-checked={effort === k} onClick={() => setEffort(k)}
+                                  className="h-11 rounded-xl border text-[13.5px] font-bold text-white" style={{ borderColor: `${c}${effort === k ? '' : '77'}`, background: effort === k ? `${c}40` : `${c}12` }}>{l}</button>
+                              ))}
+                            </div>
+                          </div>
+                        </>
                       )}
                     </>
                   )}
@@ -198,7 +249,20 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
                 </div>
               </>
             )}
-            <button type="button" onClick={nextExercise} className="self-start text-[13px] text-[#8A9AB5] underline">Skip to the next exercise</button>
+            <div className="flex flex-wrap items-center gap-3">
+              {swaps.length > 0 && <button type="button" onClick={() => setSwapping((x) => !x)} className="h-9 px-3 rounded-lg border border-[#2D7BFF]/60 flex items-center gap-1.5 text-[13px] font-semibold text-white"><Repeat className="w-4 h-4" />Swap</button>}
+              <button type="button" onClick={nextExercise} className="text-[13px] text-[#8A9AB5] underline">Skip to the next exercise</button>
+            </div>
+            {swapping && (
+              <div className="flex flex-col gap-1.5" aria-label="Swap for">
+                <div className="text-[12.5px] text-[#8A9AB5]">Swap {E.name} for an exercise that trains the same thing:</div>
+                {swaps.map((g) => (
+                  <button key={g.name} type="button" onClick={() => swapTo(g)} className="flex justify-between gap-2 rounded-xl border border-[#2D7BFF]/35 bg-[#0D1728] px-3 py-2.5 text-left text-[14px] text-white">
+                    <span className="font-semibold">{g.name}</span><span className="text-[12.5px] text-[#9db0d8]">{doseFor(g, ctx?.athlete?.stage ?? null)?.dose ?? ''}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

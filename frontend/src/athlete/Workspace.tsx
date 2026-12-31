@@ -15,6 +15,7 @@ import { Guard } from './Guard';
 import { Knowledge } from './Knowledge';
 import { Studio } from './Studio';
 import { AthleteShell } from './AthleteShell';
+import { CoachShell } from './coach/CoachShell';
 import { AnalysisTab, AssessmentTab, GroupTab, ProgressTab, SensorsTab, TrainingTab } from './WorkspaceTabs';
 const LabView = lazy(() => import('./LabView'));
 const ExerciseLab = lazy(() => import('./lab/ExerciseLab').then((m) => ({ default: m.ExerciseLab })));
@@ -69,6 +70,7 @@ export function Workspace({ me }: { me: Me }) {
   }, [me, open, isAthlete]);
 
   if (isAthlete && me.athlete) return <AthleteShell me={me} />;
+  if (!isAthlete) return <CoachShell me={me} />;
   const go = (t: WTab) => { setSection('workspace'); setTab(t); setMore(false); };
   const pickAthlete = (a: AthleteRow) => { setOpen(a); setClip(null); setSection('workspace'); };
   const analyze = (v: Video) => { if (v.athlete_id && v.athlete_id !== open?.id) { const a = athletes.find((x) => x.id === v.athlete_id); if (a) setOpen(a); } setClip(v); go('analysis'); };

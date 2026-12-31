@@ -24,6 +24,8 @@ export interface SetRecord {
   time_s?: number | null;
   /** load for a strength set as the athlete gave it: "20 kg", "BW", "red band" */
   load?: string | null;
+  /** how hard the set felt: easy · good · hard · max (sets the next set's load) */
+  effort?: 'easy' | 'good' | 'hard' | 'max' | null;
   video: SetVideo | null; sensor: SetSensor | null;
   started_at: string; ended_at: string;
 }

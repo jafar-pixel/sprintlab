@@ -236,7 +236,7 @@ export function SensorsTab({ me, athlete }: { me: Me; athlete: AthleteRow }) {
 export function ProgressTab({ view, athlete, isCoach, onAssess }: { view: Me | null; athlete: AthleteRow; isCoach: boolean; onAssess: (plan?: string[]) => void }) {
   if (!view) return <div className="text-sm text-[#8A9AB5]">Loading…</div>;
   return (
-    <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start max-w-6xl">
+    <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start max-w-6xl">
       <Path key={athlete.id} me={view} />
       <Reassess athleteId={athlete.id} onRetest={isCoach ? (plan) => onAssess(plan) : undefined} />
     </div>

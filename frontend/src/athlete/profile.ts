@@ -69,13 +69,15 @@ export async function loadHistory(athleteId: string): Promise<History> {
 }
 
 // ── program (workout plan) editing ─────────────────────────────────────────
-export async function activeProgram(athleteId: string): Promise<Program | null> {
+/** The athlete's current program. Athletes only ever get a published one; coaches also see drafts. */
+export async function activeProgram(athleteId: string, opts: { publishedOnly?: boolean } = {}): Promise<Program | null> {
   if (!sb) return null;
-  const { data } = await sb.from('proven_programs').select('id, athlete_id, start_date, weeks, status, focus, plan').eq('athlete_id', athleteId).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle();
-  return (data as Program) ?? null;
+  const { data } = await sb.from('proven_programs').select('id, athlete_id, start_date, weeks, status, focus, plan').eq('athlete_id', athleteId).eq('status', 'active').order('created_at', { ascending: false }).limit(6);
+  const list = (data ?? []) as Program[];
+  return (opts.publishedOnly ? list.find((p) => (p.plan as { meta?: { published?: boolean } })?.meta?.published !== false) : list[0]) ?? null;
 }
 
-export async function saveProgram(p: { id?: string; athlete_id: string; start_date: string; weeks: number; focus: string[]; plan: { weeks: PlanWeek[] } }): Promise<Program> {
+export async function saveProgram(p: { id?: string; athlete_id: string; start_date: string; weeks: number; focus: string[]; plan: { weeks: PlanWeek[]; meta?: unknown } }): Promise<Program> {
   if (!sb) throw new Error('PROVEN database is not configured.');
   const row = { athlete_id: p.athlete_id, start_date: p.start_date, weeks: p.weeks, focus: p.focus, plan: { ...p.plan, focus: p.focus }, status: 'active' };
   const q = p.id ? sb.from('proven_programs').update(row).eq('id', p.id) : sb.from('proven_programs').insert(row);

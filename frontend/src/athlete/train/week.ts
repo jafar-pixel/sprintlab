@@ -24,7 +24,7 @@ export type DayKind = 'coach_sprint' | 'coach_sc' | 'own_hi' | 'own_tech' | 'pri
 /** Where a day happens decides which drills fit: the track on weekends, the box gym for weekday
  *  private sessions, or the athlete's own place (no gear unless they add it). */
 export type Venue = 'track' | 'gym' | 'own';
-export type BlockKey = 'sprint' | 'cod' | 'plyo' | 'lower' | 'core';
+export type BlockKey = 'sprint' | 'cod' | 'plyo' | 'lower' | 'upper' | 'core';
 /** PROVEN performance identities: speed and sprinting first, for track and for field sports. */
 export type Identity = 'sprinter' | 'jumper' | 'runs_with_speed' | 'movement';
 /** Track identities sprint and jump in straight lines; field-sport identities also change direction and decelerate. */
@@ -70,7 +70,9 @@ export function regionOf(scan: ScanData, name: string): 'lower' | 'core' | 'uppe
   return best[1] ? best[0] : null;
 }
 
-type Kind = 'hi' | 'plyo' | 'tech' | 'cod' | 'lower' | 'core';
+type Kind = 'hi' | 'plyo' | 'tech' | 'cod' | 'lower' | 'upper' | 'core';
+// Upper-body strength (arm action, trunk and contact strength) when the body scan has no muscle map for the lift.
+const UPPER_LIFT = /\b(bench press|push-up|row|pull-up|chin-up|shoulder press|pull-apart|pulldown|pullover)\b/i;
 // Speed and sprinting first, for every sport: the week uses general speed drills, not one
 // sport's game drills (those stay in the library for the coach to add by hand).
 const SPORT_SPECIFIC = /\b(court|steal|infield|outfield|football|route|closeout|pressing|net|lane|defensive|block footwork|play sprints?)\b/i;
@@ -84,7 +86,7 @@ function kindOf(g: Guide, scan: ScanData): Kind | null {
   if (c === 'plyometric') return 'plyo';
   if (c === 'mechanics_frontside' || c === 'mechanics_backside') return 'tech';
   if (c === 'agility_drill') return 'cod';
-  if (c === 'strength') { const r = regionOf(scan, g.name); return r === 'core' ? 'core' : r === 'lower' ? 'lower' : null; }
+  if (c === 'strength') { const r = regionOf(scan, g.name) ?? (UPPER_LIFT.test(g.name) ? 'upper' : null); return r === 'core' ? 'core' : r === 'lower' ? 'lower' : r === 'upper' ? 'upper' : null; }
   return null;
 }
 
@@ -127,7 +129,7 @@ export function buildWeek(inp: WeekInput): Week {
     // Drills that cannot be done at this day's venue count as used, so the next one is picked.
     for (const m of pool.values()) for (const l of m.values()) for (const g of l) if (!canDo(g.name, venue)) used.add(g.name);
     const take = (f: string, k: Kind) => { const g = pick(pool, f, k, turn, used); if (g) used.add(g.name); return g; };
-    const sprint: Item[] = [], cod: Item[] = [], plyo: Item[] = [], lower: Item[] = [], core: Item[] = [];
+    const sprint: Item[] = [], cod: Item[] = [], plyo: Item[] = [], lower: Item[] = [], upper: Item[] = [], core: Item[] = [];
     const field = FIELD.includes(inp.identity);
     for (const f of fs) {
       if (hi) {
@@ -141,6 +143,11 @@ export function buildWeek(inp: WeekInput): Week {
       const c = take(f, 'core'); if (c) core.push(item(c, f));
     }
     for (const f of keepFaults) { const c = take(f, 'core'); if (c) core.push(item(c, f, true)); }
+    // One upper-body lift on the technical days (2 a week, non-consecutive, within the published youth strength range).
+    if (!hi) {
+      const ups = [...new Set([...pool.values()].flatMap((m) => m.get('upper') ?? []))].filter((g) => !used.has(g.name)).sort((a, b) => a.name.localeCompare(b.name));
+      if (ups.length) { const g = ups[turn % ups.length]; used.add(g.name); upper.push(item(g, g.faults.find((f) => fs.includes(f)) ?? null)); }
+    }
     // Field sports: change of direction and deceleration every high-intensity day, even when no
     // limiter calls for it (it is part of how they run with speed).
     if (hi && FIELD.includes(inp.identity) && !cod.length) {
@@ -152,10 +159,11 @@ export function buildWeek(inp: WeekInput): Week {
       { key: 'cod' as const, title: 'Change of direction & deceleration', items: cod },
       { key: 'plyo' as const, title: 'Plyometrics', items: plyo },
       { key: 'lower' as const, title: 'Strength · lower body', items: lower },
+      { key: 'upper' as const, title: 'Strength · upper body', items: upper },
       { key: 'core' as const, title: 'Strength · core', items: core },
     ].filter((b) => b.items.length);
     // The day's name says what is in it.
-    const NAME: Record<BlockKey, string> = { sprint: hi ? 'Sprint' : 'Mechanics', cod: 'change of direction', plyo: 'plyometrics', lower: 'strength', core: 'core' };
+    const NAME: Record<BlockKey, string> = { sprint: hi ? 'Sprint' : 'Mechanics', cod: 'change of direction', plyo: 'plyometrics', lower: 'strength', upper: 'strength', core: 'core' };
     const parts = [...new Set(blocks.map((b) => NAME[b.key]))];
     const title = (priv ? 'Private session · ' : '') + (parts.length ? parts.join(' + ') : hi ? 'Sprint' : 'Mechanics');
     return { dow, label: DOW[dow], kind: priv ? 'private' : hi ? 'own_hi' : 'own_tech', venue, title, faults: fs, blocks };

@@ -58,9 +58,9 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
   useEffect(() => {
     let on = true;
     void loadRestrictions(athlete.id).then((r) => on && setRx(r)).catch(() => undefined);
-    void activeProgram(athlete.id).then((p) => on && setProg(p)).catch(() => undefined);
+    void activeProgram(athlete.id, { publishedOnly: !isCoach }).then((p) => on && setProg(p)).catch(() => undefined);
     return () => { on = false; };
-  }, [athlete.id]);
+  }, [athlete.id, isCoach]);
   const coach = useMemo(() => coachDays(prog, mon), [prog, mon]);
   /** What the day is called once coach plans and restrictions are applied. */
   const titleOf = (d: Day) => {
@@ -121,7 +121,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
         {isOn(rx) && <RxBanner rx={rx} />}
         {cs ? (
           <>
-            <div className="rounded-[12px] border border-[#FF4D00]/50 bg-[#FF4D00]/[.08] px-3 py-2 text-[13px] text-[#ffd0b8]">Set by Coach Jafar for this day.</div>
+            <div className="rounded-[12px] border border-[#FF4D00]/50 bg-[#FF4D00]/[.08] px-3 py-2 text-[13px] text-[#ffd0b8]">{(cs as { by?: string }).by === 'ai' ? 'From your program.' : 'Set by Coach Jafar for this day.'}</div>
             <div className="flex flex-col gap-1.5">
               {cs.blocks.map((b, k) => {
                 const g = byName(b.name);
@@ -213,7 +213,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
           const d = week.days.find((x) => x.dow === dow)!;
           const isToday = dow === today, isDone = done.has(keyOf(mon, dow));
           const cs = coach[dow];
-          const coachD = !!cs || d.kind === 'coach_sprint' || d.kind === 'coach_sc';
+          const coachD = (!!cs && (cs as { by?: string }).by !== 'ai') || d.kind === 'coach_sprint' || d.kind === 'coach_sc';
           const bar = isDone ? '#00D45A' : isToday ? '#7A00FF' : coachD ? '#FF4D00' : d.kind === 'rest' ? '#3a4a72' : '#2D7BFF';
           const n = cs ? cs.blocks.length : d.blocks.reduce((k, b) => k + b.items.length, 0);
           return (
@@ -221,7 +221,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
               className={`flex items-center gap-3 rounded-[12px] border border-l-4 px-3 py-2.5 text-left ${isToday ? 'border-[#7A00FF] bg-[#7A00FF]/15' : 'border-[#2D7BFF]/25 bg-[#0a1534]'}`}>
               <span className="w-10 shrink-0"><span className="block text-[11px] font-semibold text-[#8ea3cf]">{d.label.toUpperCase()}</span><span className="block font-metric text-[16px] font-bold text-white">{dateOfDow(mon, dow).getDate()}</span></span>
               <span className="flex-1 min-w-0">
-                <span className={`block text-[12px] ${coachD ? 'text-[#ffb38a]' : 'text-[#8ea3cf]'}`}>{cs ? 'Set by Coach Jafar' : coachD ? 'Coach Jafar · track' : d.venue ? VENUE[d.venue] : 'Rest'}</span>
+                <span className={`block text-[12px] ${coachD ? 'text-[#ffb38a]' : 'text-[#8ea3cf]'}`}>{cs ? ((cs as { by?: string }).by === 'ai' ? 'Your program' : 'Set by Coach Jafar') : coachD ? 'Coach Jafar · track' : d.venue ? VENUE[d.venue] : 'Rest'}</span>
                 <span className="block font-semibold text-white text-[14.5px]">{titleOf(d)}</span>
                 {!cs && !week.general && d.faults.length > 0 && <span className="flex flex-wrap gap-1 mt-0.5">{d.faults.map((f) => <span key={f} className="rounded-full border border-[#FF4D00]/70 px-1.5 text-[10.5px] font-semibold text-[#ffd0b8]">{faultName(f)}</span>)}</span>}
                 <span className={`block text-[12px] ${isDone ? 'text-[#2BEA7A]' : isToday ? 'text-[#c9a6ff]' : 'text-[#8ea3cf]'}`}>{isDone ? 'Done' : isToday ? 'Today' : ''}{n ? `${isDone || isToday ? ' · ' : ''}${n} exercises` : ''}</span>
@@ -236,7 +236,7 @@ export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; a
   );
 }
 
-function RxBanner({ rx, onEdit }: { rx: Restrictions; onEdit?: () => void }) {
+export function RxBanner({ rx, onEdit }: { rx: Restrictions; onEdit?: () => void }) {
   const on = RULES.filter((r) => rx[r.key]);
   return (
     <div className="rounded-[14px] border border-[#FFC233]/60 bg-[#FFC233]/[.08] px-3 py-2.5 text-[13px] text-[#ffe8b0] flex gap-3 items-start">
@@ -249,7 +249,7 @@ function RxBanner({ rx, onEdit }: { rx: Restrictions; onEdit?: () => void }) {
   );
 }
 
-function RxEditor({ start, onSave, onCancel }: { start: Restrictions; onSave: (r: Restrictions) => Promise<void>; onCancel: () => void }) {
+export function RxEditor({ start, onSave, onCancel }: { start: Restrictions; onSave: (r: Restrictions) => Promise<void>; onCancel: () => void }) {
   const [r, setR] = useState<Restrictions>(start);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -278,7 +278,7 @@ function RxEditor({ start, onSave, onCancel }: { start: Restrictions; onSave: (r
   );
 }
 
-function DayEditor({ athleteId, date, label, start, rx, onSaved, onCancel }: { athleteId: string; date: Date; label: string; start?: { title: string; blocks: { name: string; dose?: string; note?: string }[] }; rx: Restrictions; onSaved: (p: Program) => void; onCancel: () => void }) {
+export function DayEditor({ athleteId, date, label, start, rx, onSaved, onCancel }: { athleteId: string; date: Date; label: string; start?: { title: string; blocks: { name: string; dose?: string; note?: string }[] }; rx: Restrictions; onSaved: (p: Program) => void; onCancel: () => void }) {
   const [title, setTitle] = useState(start?.title ?? '');
   const [rows, setRows] = useState<{ name: string; dose: string; note: string }[]>(start?.blocks.map((b) => ({ name: b.name, dose: b.dose ?? '', note: b.note ?? '' })) ?? [{ name: '', dose: '', note: '' }]);
   const [names, setNames] = useState<string[]>([]);

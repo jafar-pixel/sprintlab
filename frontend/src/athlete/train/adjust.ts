@@ -7,6 +7,8 @@ import { sb } from '../../proven/cloud';
 import { activeProgram, saveProgram } from '../profile';
 import type { Block, PlanSession, PlanWeek, Program } from '../training';
 import type { Guide } from '../lab/labData';
+import { withChange } from './program';
+import type { Meta } from './program';
 
 export interface Restrictions { noRun: boolean; noJump: boolean; noCut: boolean; noFootLoad: boolean; note: string; until: string | null }
 export const NONE: Restrictions = { noRun: false, noJump: false, noCut: false, noFootLoad: false, note: '', until: null };
@@ -41,7 +43,7 @@ export async function saveRestrictions(athleteId: string, profileId: string, r: 
 }
 
 /** Drills and exercises done seated or lying, with nothing on the feet. Only these stay when weight on the feet is off. */
-export const FOOT_FREE = new Set(['Dead Bug (anti-extension)']);
+export const FOOT_FREE = new Set(['Dead Bug (anti-extension)', 'Barbell Bench Press', 'Dumbbell Bench Press', 'Seated Dumbbell Shoulder Press', 'Band Seated Row', 'Band Pull-Apart', 'Seated Med-Ball Chest Pass', 'Seated Med-Ball Overhead Throw']);
 const RUN = new Set(['sprint_drill', 'acceleration_drill', 'conditioning', 'mechanics_frontside', 'mechanics_backside']);
 
 /** May the app put this guide in the week? */
@@ -74,7 +76,7 @@ export function coachDays(p: Program | null, mon: Date): Record<number, PlanSess
     const d = new Date(mon); d.setDate(mon.getDate() + i);
     const w = programWeek(p, d);
     if (w == null) continue;
-    const s = p.plan?.weeks?.find((x) => x.week === w)?.sessions.find((x) => x.day === DAYS[d.getDay()] && x.kind !== 'cleared');
+    const s = p.plan?.weeks?.find((x) => x.week === w)?.sessions.find((x) => x.day === DAYS[d.getDay()] && x.kind !== 'cleared' && x.blocks?.length > 0);
     if (s) out[d.getDay()] = s;
   }
   return out;
@@ -85,10 +87,10 @@ export async function saveCoachDay(athleteId: string, date: Date, title: string,
   const p = await activeProgram(athleteId);
   const day = DAYS[date.getDay()];
   const keep = blocks.filter((b) => b.name.trim());
-  let prog: { id?: string; athlete_id: string; start_date: string; weeks: number; focus: string[]; plan: { weeks: PlanWeek[] } };
+  let prog: { id?: string; athlete_id: string; start_date: string; weeks: number; focus: string[]; plan: { weeks: PlanWeek[]; meta?: unknown } };
   let w = p ? programWeek(p, date) : null;
   if (p && w != null) {
-    prog = { id: p.id, athlete_id: athleteId, start_date: p.start_date, weeks: p.weeks, focus: p.focus ?? p.plan?.focus ?? [], plan: { weeks: JSON.parse(JSON.stringify(p.plan?.weeks ?? [])) } };
+    prog = { id: p.id, athlete_id: athleteId, start_date: p.start_date, weeks: p.weeks, focus: p.focus ?? p.plan?.focus ?? [], plan: { weeks: JSON.parse(JSON.stringify(p.plan?.weeks ?? [])), meta: (p.plan as { meta?: unknown })?.meta } };
   } else {
     const mon = new Date(date); mon.setDate(date.getDate() - ((date.getDay() + 6) % 7));
     prog = { athlete_id: athleteId, start_date: iso(mon), weeks: 1, focus: p?.focus ?? [], plan: { weeks: [] } };
@@ -97,6 +99,7 @@ export async function saveCoachDay(athleteId: string, date: Date, title: string,
   let wk = prog.plan.weeks.find((x) => x.week === w);
   if (!wk) { wk = { week: w!, sessions: [] }; prog.plan.weeks.push(wk); }
   wk.sessions = wk.sessions.filter((s) => s.day !== day);
-  if (keep.length) wk.sessions.push({ key: `w${w}_${day.slice(0, 3).toLowerCase()}_${Date.now().toString(36).slice(-4)}`, day, kind: 'training', title: title.trim() || 'Coach plan', blocks: keep });
+  if (keep.length) wk.sessions.push({ key: `w${w}_${day.slice(0, 3).toLowerCase()}_${Date.now().toString(36).slice(-4)}`, day, kind: 'training', title: title.trim() || 'Coach plan', blocks: keep, by: 'coach' } as PlanSession);
+  prog.plan.meta = withChange((prog.plan.meta ?? {}) as Meta, 'coach', keep.length ? `${day} ${date.getMonth() + 1}/${date.getDate()}: ${title.trim() || 'Coach plan'}` : `${day} ${date.getMonth() + 1}/${date.getDate()}: back to the program's day`);
   return saveProgram(prog);
 }
