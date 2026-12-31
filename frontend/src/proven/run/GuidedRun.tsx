@@ -3,12 +3,12 @@
 // → close. The Lab workspace stays behind it as the analysis engine and is only shown on request.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { session, useSession } from '../session';
-import type { Gate, Readiness, Session } from '../session';
+import type { Session } from '../session';
 import { useFlowFromStore } from '../flowStore';
 import { CAMERAS, testById } from '../battery';
 import { BODY_STEPS } from '../bodySteps';
 import { dose, scoreOf, useProtocols, SCREEN_ITEMS, SCREEN_FALLBACK } from '../protocols';
-import { STATION_CUES, SCREEN_CUES, READINESS_SAY } from '../cues';
+import { STATION_CUES, SCREEN_CUES } from '../cues';
 import { linkRecording, openSession, saveAssessment, saveScreens, syncAttempts, syncSession, useCloud } from '../cloud';
 import { uploadVideo } from '../../athlete/api';
 import { laneSetup, reloadStations, StationSetup, stationsFor, useStations, ZonesView } from '../LaneStation';
@@ -95,38 +95,16 @@ const Say = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-function Pick3({ value, labels, onPick, goodFirst }: { value: number | null | undefined; labels: readonly string[]; onPick: (v: number) => void; goodFirst?: boolean }) {
-  const tone = (i: number) => (goodFirst ? i === 0 : i === 2) ? 'bg-emerald-500/25 border-emerald-400' : (goodFirst ? i === 2 : i === 0) ? 'bg-red-500/25 border-red-400' : 'bg-amber-500/20 border-amber-400';
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {labels.map((l, i) => (
-        <button key={l} type="button" onClick={() => onPick(i)} className={`min-h-12 px-2 rounded-xl border text-[14px] leading-tight ${value === i ? tone(i) : 'border-[#2A3A56] text-[#B8C4D8]'}`}>{goodFirst ? l : `${i} · ${l}`}</button>
-      ))}
-    </div>
-  );
-}
 
-// ── 1. Check-in ───────────────────────────────────────────────────────────
-const READINESS: { key: keyof Omit<Readiness, 'note'>; name: string; scale: [string, string, string] }[] = [
-  { key: 'sleep', name: 'Sleep last night', scale: ['Good', 'Short', 'Poor'] },
-  { key: 'fatigue', name: 'Fatigue', scale: ['Fresh', 'Some', 'High'] },
-  { key: 'soreness', name: 'Soreness', scale: ['None', 'Some', 'High'] },
-  { key: 'pain', name: 'Pain', scale: ['None', 'Mild', 'Yes'] },
-  { key: 'illness', name: 'Recent illness', scale: ['No', 'Recovering', 'Ill now'] },
-  { key: 'exertion', name: 'Hard training in last 48 h', scale: ['No', 'Some', 'Yes'] },
-];
-
+// ── 1. Start: consent, then the movement screening. Health and goals come from the questionnaire. ──
 function CheckIn(p: { onWorkspace: () => void; onExit: () => void }) {
   const s = useSession();
   const c = useCloud();
   const protocols = useProtocols();
-  const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const a = c.athletes.find((x) => x.id === s.athleteId);
   const age = a?.date_of_birth ? Math.floor((Date.now() - Date.parse(a.date_of_birth)) / 31557600000) : null;
-  const answered = READINESS.every((q) => s.readiness[q.key] != null);
-  const red = s.readiness.pain === 2 || s.readiness.illness === 2;
   const battery = s.plan.filter((id) => id !== 'body');
   const start = async () => {
     setBusy(true); setErr(null);
@@ -140,8 +118,8 @@ function CheckIn(p: { onWorkspace: () => void; onExit: () => void }) {
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   };
-  if (step === 0) return (
-    <Shell stage="Check-in · 1 of 3" title={`Assessing ${s.athlete || '…'}`} {...p}>
+  return (
+    <Shell stage="Start" title={`Assessing ${s.athlete || '…'}`} {...p}>
       {!s.athleteId && c.enabled && <div className="rounded-xl bg-red-950/60 px-4 py-3 text-[14px]">Open the assessment from the athlete’s page so it is saved to their file.</div>}
       <div className="rounded-xl bg-[#111E33] px-4 py-3 text-[15px] text-[#B8C4D8]">
         Today: {s.plan.includes('body') ? 'Body Check, ' : ''}6 movement screens, then {battery.length} station{battery.length === 1 ? '' : 's'}:
@@ -151,47 +129,8 @@ function CheckIn(p: { onWorkspace: () => void; onExit: () => void }) {
         <span className={`mt-0.5 w-6 h-6 shrink-0 rounded-md border-2 grid place-items-center ${s.consent ? 'bg-[#22D3EE] border-[#22D3EE] text-black' : 'border-[#4A5A76]'}`}>{s.consent ? '✓' : ''}</span>
         <span className="text-[16px]">{age != null && age < 18 ? 'Parent or guardian consents' : `${s.athlete || 'The athlete'} consents`} to testing and video recording today.</span>
       </button>
-      <button type="button" disabled={!s.consent || (c.enabled && !s.athleteId)} onClick={() => setStep(1)} className={BTN}>Next · readiness</button>
-    </Shell>
-  );
-  if (step === 1) return (
-    <Shell stage="Check-in · 2 of 3" title="Readiness" {...p}>
-      <Say>{READINESS_SAY}</Say>
-      {READINESS.map((q) => (
-        <div key={q.key} className="flex flex-col gap-1.5">
-          <div className="text-[15px] text-[#B8C4D8]">{q.name}</div>
-          <Pick3 goodFirst value={s.readiness[q.key]} labels={q.scale} onPick={(v) => session.setReadiness({ [q.key]: v })} />
-        </div>
-      ))}
-      <input value={s.readiness.note} onChange={(e) => session.setReadiness({ note: e.target.value })} placeholder="Note: where it hurts, what changed" className="h-12 px-3 rounded-xl bg-[#0D1728] border border-[#2A3A56] text-[15px]" />
-      <button type="button" disabled={!answered} onClick={() => setStep(2)} className={BTN}>Next · decision</button>
-      <button type="button" onClick={() => setStep(0)} className="text-[14px] text-[#8A9AB5]">‹ Back</button>
-    </Shell>
-  );
-  return (
-    <Shell stage="Check-in · 3 of 3" title="Your decision" {...p}>
-      {red ? <div className="rounded-xl bg-red-950/60 border border-red-500 px-4 py-3 text-[15px]">Pain or illness reported. Don’t run maximal tests unless you have cleared it.</div>
-        : <div className="rounded-xl bg-emerald-950/40 border border-emerald-600 px-4 py-3 text-[15px]">Readiness is fine to test.</div>}
-      {(['proceed', 'modify', 'defer'] as Gate[]).map((g) => (
-        <button key={g} type="button" onClick={() => session.setGate(g)} className={`text-left rounded-xl border px-4 py-3 ${s.gate === g ? 'border-[#FF7A1A] bg-[#FF7A1A]/15' : 'border-[#2A3A56]'}`}>
-          <div className="text-[17px] font-bold capitalize">{g}</div>
-          <div className="text-[13px] text-[#8A9AB5]">{g === 'proceed' ? 'Run the full plan.' : g === 'modify' ? 'Leave some stations out today.' : 'No testing today. Readiness is kept.'}</div>
-        </button>
-      ))}
-      {s.gate === 'modify' && (
-        <div className="flex flex-col gap-2">
-          {[...new Set([...battery, ...s.plan])].filter((id) => id !== 'body').map((id) => (
-            <button key={id} type="button" onClick={() => session.togglePlan(id)} className="flex items-center justify-between rounded-xl border border-[#2A3A56] px-4 py-2.5 text-[15px]">
-              {testById(id).name}<span className={s.plan.includes(id) ? 'text-[#22D3EE]' : 'text-[#4A5A76]'}>{s.plan.includes(id) ? 'On' : 'Off'}</span>
-            </button>
-          ))}
-        </div>
-      )}
       {err && <div className="text-red-400 text-[14px]">{err}</div>}
-      {s.gate === 'defer'
-        ? <button type="button" onClick={p.onExit} className={BTN2}>End · no testing today</button>
-        : <button type="button" disabled={!s.gate || busy} onClick={() => void start()} className={BTN}>{busy ? 'Starting…' : 'Start · movement screening'}</button>}
-      <button type="button" onClick={() => setStep(1)} className="text-[14px] text-[#8A9AB5]">‹ Back</button>
+      <button type="button" disabled={!s.consent || (c.enabled && !s.athleteId) || busy} onClick={() => void start()} className={BTN}>{busy ? 'Starting…' : 'Start · movement screening'}</button>
     </Shell>
   );
 }

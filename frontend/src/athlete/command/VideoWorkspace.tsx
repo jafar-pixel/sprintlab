@@ -2,7 +2,8 @@
 // · Analysis inspector (Metrics, AI findings, Notes, Tracking, Calibration) · frame timeline.
 // All the analysis itself is the existing Studio; this places its parts in the docks.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Circle, Maximize2, Upload } from 'lucide-react';
+import { Circle, Maximize2, Trash2, Upload } from 'lucide-react';
+import { deleteLabel, deleteQuestion, removeClip } from './clips';
 import { drillName, listVideos } from '../api';
 import type { AthleteRow, Me, Video } from '../api';
 import { Studio } from '../Studio';
@@ -24,8 +25,13 @@ export function VideoWorkspace({ me, athletes, athlete, dock, set, narrow, focus
 }) {
   const [clips, setClips] = useState<Video[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { let on = true; listVideos(me, 'all').then((v) => on && setClips(v)).catch((e) => { if (on) { setErr((e as Error).message); setClips([]); } }); return () => { on = false; }; }, [me, refreshKey]);
-  const left = { title: 'Clips', body: <ClipList clips={clips} athletes={athletes} athlete={athlete} selected={clip?.id ?? null} onPick={onClip} onRecord={onRecord} err={err} /> };
+  const [tick, setTick] = useState(0);
+  useEffect(() => { let on = true; listVideos(me, 'all').then((v) => on && setClips(v)).catch((e) => { if (on) { setErr((e as Error).message); setClips([]); } }); return () => { on = false; }; }, [me, refreshKey, tick]);
+  const remove = async (v: Video) => {
+    if (!confirm(deleteQuestion(v))) return;
+    try { const r = await removeClip(v); if (r === 'deleted' && clip?.id === v.id) onClip(null); setTick((x) => x + 1); onChanged(); } catch (e) { setErr((e as Error).message); }
+  };
+  const left = { title: 'Clips', body: <ClipList clips={clips} athletes={athletes} athlete={athlete} selected={clip?.id ?? null} onPick={onClip} onRecord={onRecord} onDelete={(v) => void remove(v)} err={err} /> };
 
   if (!clip) {
     return (
@@ -48,15 +54,15 @@ export function VideoWorkspace({ me, athletes, athlete, dock, set, narrow, focus
     <MapAthlete.Provider value={clip.athlete_id ?? null}>
       <Guard key={clip.id} onBack={() => onClip(null)}>
         <Studio key={clip.id} me={me} video={clip} athletes={athletes} onClose={() => onClip(null)} onChanged={onChanged} onAthleteCreated={onAthleteCreated}
-          workspace={(p) => <Placed p={p} owner={owner} athletes={athletes} dock={dock} set={set} narrow={narrow} focus={focus} onFocus={onFocus} left={left} onPlan={onPlan} clip={clip} />} />
+          workspace={(p) => <Placed p={p} owner={owner} athletes={athletes} dock={dock} set={set} narrow={narrow} focus={focus} onFocus={onFocus} left={left} onPlan={onPlan} clip={clip} onDelete={() => void remove(clip)} />} />
       </Guard>
     </MapAthlete.Provider>
   );
 }
 
-function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, onPlan, clip }: {
+function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, onPlan, clip, onDelete }: {
   p: StudioParts; owner: AthleteRow | null; athletes: AthleteRow[]; dock: Dock; set: (x: Partial<Dock>) => void; narrow: boolean; focus: boolean; onFocus: () => void;
-  left: { title: string; body: React.ReactNode }; onPlan: (id: string | null) => void; clip: Video;
+  left: { title: string; body: React.ReactNode }; onPlan: (id: string | null) => void; clip: Video; onDelete: () => void;
 }) {
   const [tab, setTab] = useState<ITab>('metrics');
   const [bottomView, setBottomView] = useState<'frames' | 'events'>('frames');
@@ -110,7 +116,7 @@ function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, o
           <button type="button" onClick={onFocus} className="h-8 px-3 rounded-md border border-[#26354B] text-[12px] font-semibold text-[#C8D6EA] hover:bg-[#182A43] flex items-center gap-1.5"><Maximize2 className="w-3.5 h-3.5" />{focus ? 'Restore' : 'Focus'}</button>
         </div>
         {p.newAthEl}
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">{p.toolsRail}<span className="flex-1" /><div className="flex items-center gap-1.5">{p.actionsEl}</div></div>
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">{p.toolsRail}<span className="flex-1" /><div className="flex items-center gap-1.5">{p.actionsEl}<button type="button" onClick={onDelete} title={deleteLabel(clip)} aria-label={deleteLabel(clip)} className="h-9 w-9 rounded-md border border-[#26354B] grid place-items-center text-[#C8D6EA] hover:bg-[#3A1F24] hover:border-[#8A3B45] hover:text-[#FF9AA5]"><Trash2 className="w-4 h-4" /></button></div></div>
         {p.drawBar}{p.moreBar}
         <div ref={stageBox} className="flex-1 min-h-[180px] min-w-0 flex items-center [&>div]:w-full" style={{ ['--stage-h' as string]: `${stageH}px` }}>{p.stageEl}</div>
         {p.compareBar}{p.poseMsgEl}
@@ -188,7 +194,7 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
   );
 }
 
-function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, err }: { clips: Video[] | null; athletes: AthleteRow[]; athlete: AthleteRow | null; selected: string | null; onPick: (v: Video) => void; onRecord: () => void; err: string | null }) {
+function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, onDelete, err }: { clips: Video[] | null; athletes: AthleteRow[]; athlete: AthleteRow | null; selected: string | null; onPick: (v: Video) => void; onRecord: () => void; onDelete: (v: Video) => void; err: string | null }) {
   const [q, setQ] = useState('');
   const [scope, setScope] = useState<'all' | 'athlete' | 'none'>(athlete ? 'athlete' : 'all');
   useEffect(() => { if (athlete) setScope('athlete'); }, [athlete]);
@@ -215,14 +221,17 @@ function ClipList({ clips, athletes, athlete, selected, onPick, onRecord, err }:
       {clips == null && <div className="text-[12px] text-[#9CB0CD]">Loading clips…</div>}
       {clips != null && !list.length && <div className="text-[12px] text-[#9CB0CD]">No clips here.</div>}
       {list.map((v) => (
-        <button key={v.id} type="button" onClick={() => onPick(v)} aria-current={v.id === selected}
-          className={`flex items-center gap-2 rounded-md p-1.5 text-left border ${v.id === selected ? 'border-[#805029] bg-[#35281E]' : 'border-transparent hover:bg-[#182A43]'}`}>
+        <div key={v.id} className={`group flex items-center rounded-md border ${v.id === selected ? 'border-[#805029] bg-[#35281E]' : 'border-transparent hover:bg-[#182A43]'}`}>
+        <button type="button" onClick={() => onPick(v)} aria-current={v.id === selected} className="flex-1 min-w-0 flex items-center gap-2 p-1.5 text-left">
           <ClipThumb path={v.storage_path} className="w-16 h-10 rounded shrink-0" />
           <span className="min-w-0 flex-1">
             <b className="block text-[12.5px] text-white truncate">{v.title || drillName(v.drill)}</b>
-            <span className="block text-[11px] text-[#9CB0CD] truncate">{nameOf(byId.get(v.athlete_id ?? '')) || 'No athlete'} · {fmtDate(v.recorded_on ?? v.created_at)}</span>
+            <span className="block text-[11px] text-[#9CB0CD] truncate">{nameOf(byId.get(v.athlete_id ?? '')) || 'No athlete'} · {fmtDate(v.recorded_on ?? v.created_at)}{v.library === 'public' ? ' · Public' : ''}</span>
           </span>
         </button>
+        <button type="button" onClick={() => onDelete(v)} title={deleteLabel(v)} aria-label={`${deleteLabel(v)}: ${v.title || drillName(v.drill)}`}
+          className="shrink-0 w-8 h-8 mr-1 rounded grid place-items-center text-[#9CB0CD] opacity-60 group-hover:opacity-100 focus:opacity-100 hover:text-[#FF9AA5] hover:bg-[#3A1F24]"><Trash2 className="w-4 h-4" /></button>
+        </div>
       ))}
     </div>
   );

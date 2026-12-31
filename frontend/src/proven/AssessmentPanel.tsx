@@ -24,7 +24,6 @@ import { useState } from 'react';
 import { createAthlete, loadPrevious, loadSession, openSession, openSessions, saveAssessment, saveScreens, signIn, signOut, syncAttempts, syncSession, updateAthleteBasics, useCloud } from './cloud';
 import type { OpenSession } from './cloud';
 import { CUE_SCALE, SCREEN_FALLBACK, SCREEN_ITEMS, dose, scoreOf, useProtocols } from './protocols';
-import type { Gate, Readiness } from './session';
 import type { Previous } from './cloud';
 import { benchFor, betterOf, cohortFor, cohortName, useBenchmarks } from './benchmarks';
 import { BenchBar } from './graphics';
@@ -350,14 +349,6 @@ function CheckIn({ s }: { s: Session }) {
   );
 }
 
-const READINESS: { key: keyof Omit<Readiness, 'note'>; name: string; scale: [string, string, string] }[] = [
-  { key: 'sleep', name: 'Sleep last night', scale: ['Good', 'Short', 'Poor'] },
-  { key: 'fatigue', name: 'Fatigue', scale: ['Fresh', 'Some', 'High'] },
-  { key: 'soreness', name: 'Soreness', scale: ['None', 'Some', 'High'] },
-  { key: 'pain', name: 'Pain', scale: ['None', 'Mild', 'Yes'] },
-  { key: 'illness', name: 'Recent illness', scale: ['No', 'Recovering', 'Ill now'] },
-  { key: 'exertion', name: 'Hard training in last 48 h', scale: ['No', 'Some', 'Yes'] },
-];
 
 function Score3({ value, scale, onPick, invert }: { value: number | null | undefined; scale: [string, string, string]; onPick: (v: number) => void; invert?: boolean }) {
   // invert: 0 is good (readiness); otherwise 2 is good (screens)
@@ -398,7 +389,7 @@ function ResumeOpen({ s }: { s: Session }) {
   );
 }
 
-/** Intake gate: consent + readiness, then the coach decides proceed / modify / defer. The session starts in the database here. */
+/** Intake: consent, then start. Health and goals come from the athlete's questionnaire. The session starts in the database here. */
 function ReadinessGate({ s, ready }: { s: Session; ready: boolean }) {
   const c = useCloud();
   const protocols = useProtocols();
@@ -406,11 +397,8 @@ function ReadinessGate({ s, ready }: { s: Session; ready: boolean }) {
   const [err, setErr] = useState<string | null>(null);
   const picked = c.athletes.find((x) => x.id === s.athleteId);
   const age = picked?.date_of_birth ? Math.floor((Date.now() - Date.parse(picked.date_of_birth)) / 31557600000) : null;
-  const r = s.readiness;
-  const answered = READINESS.every((q) => r[q.key] != null);
-  const redFlag = r.pain === 2 || r.illness === 2;
   const needCloud = c.enabled;
-  const canStart = ready && s.consent && answered && (s.gate === 'proceed' || s.gate === 'modify') && (!needCloud || (!!c.coach && !!s.athleteId));
+  const canStart = ready && s.consent && (!needCloud || (!!c.coach && !!s.athleteId));
   const start = async () => {
     setBusy(true); setErr(null);
     try {
@@ -427,30 +415,11 @@ function ReadinessGate({ s, ready }: { s: Session; ready: boolean }) {
   };
   return (
     <div className="flex flex-col gap-2.5 rounded-md border border-zinc-800 p-3">
-      <Label>Consent and readiness</Label>
+      <Label>Consent</Label>
       <button type="button" onClick={() => session.setConsent(!s.consent)} className="flex items-start gap-2 text-left text-[12px] text-zinc-300 cursor-pointer">
         <span className={`w-4 h-4 mt-px shrink-0 rounded-sm border flex items-center justify-center ${s.consent ? 'bg-proven border-proven' : 'border-zinc-600'}`}>{s.consent && <Check className="w-3 h-3 text-white" />}</span>
         <span>{age != null && age < 18 ? 'Parent or guardian' : 'Athlete'} consents to testing and to video recording for this assessment.</span>
       </button>
-      {READINESS.map((q) => (
-        <div key={q.key} className="flex flex-col gap-1">
-          <span className="text-[12px] text-zinc-400">{q.name}</span>
-          <Score3 invert value={r[q.key]} scale={q.scale} onPick={(v) => session.setReadiness({ [q.key]: v })} />
-        </div>
-      ))}
-      <input value={r.note} onChange={(e) => session.setReadiness({ note: e.target.value })} placeholder="Note (where it hurts, what changed)" className={INPUT} />
-      {redFlag && <span className="text-[12px] text-red-300 flex gap-1.5"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" /> Pain or illness reported. Maximal tests should not run today unless you clear them.</span>}
-      <div className="flex flex-col gap-1">
-        <span className="text-[12px] text-zinc-400">Coach decision</span>
-        <div className="grid grid-cols-3 gap-1">
-          {(['proceed', 'modify', 'defer'] as Gate[]).map((g) => (
-            <button key={g} type="button" disabled={!answered} onClick={() => session.setGate(s.gate === g ? null : g)}
-              className={`h-9 rounded-sm border text-[12px] capitalize cursor-pointer disabled:opacity-40 ${s.gate === g ? (g === 'defer' ? 'bg-red-500/20 border-red-400 text-red-200' : g === 'modify' ? 'bg-amber-500/15 border-amber-400 text-amber-200' : 'bg-emerald-500/20 border-emerald-400 text-emerald-200') : 'border-zinc-800 text-zinc-400'}`}>{g}</button>
-          ))}
-        </div>
-        {s.gate === 'modify' && <span className="text-[11px] text-zinc-500">Untick the tests to leave out today above, then start.</span>}
-        {s.gate === 'defer' && <span className="text-[11px] text-zinc-500">No testing today. The readiness check is kept when you start another day.</span>}
-      </div>
       {needCloud && !c.coach && <span className="text-[11px] text-zinc-500">Sign in as coach above: every step is saved to PROVEN as you go.</span>}
       {needCloud && c.coach && !s.athleteId && <span className="text-[11px] text-zinc-500">Pick the athlete from your roster (or add them) to start.</span>}
       {err && <span className="text-[12px] text-red-400">{err}</span>}

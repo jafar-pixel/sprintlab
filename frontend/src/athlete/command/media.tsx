@@ -15,7 +15,7 @@ export function ClipThumb({ path, className = '' }: { path: string; className?: 
     const io = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      void videoUrl(path).then((u) => { if (on) (u ? setUrl(u) : setFailed(true)); }).catch(() => on && setFailed(true));
+      void videoUrl(path).then((u) => { if (!on) return; if (u) setUrl(u); else setFailed(true); }).catch(() => on && setFailed(true));
     }, { rootMargin: '200px' });
     io.observe(el);
     return () => { on = false; io.disconnect(); };

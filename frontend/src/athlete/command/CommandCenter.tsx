@@ -2,7 +2,7 @@
 // workspaces, toolbar (Navigator · Inspector · Timeline · Search · Record · Focus · Reset), icon rail,
 // docks around the canvas, status line. The page itself never scrolls; each panel scrolls on its own.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CalendarRange, Circle, Dumbbell, LayoutDashboard, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, Plus, RotateCcw, Search, Timer, UserPlus, Video as VideoIcon, X } from 'lucide-react';
+import { Activity, CalendarRange, Pencil, Circle, Dumbbell, LayoutDashboard, Maximize2, Minimize2, PanelBottom, PanelLeft, PanelRight, Plus, RotateCcw, Search, Timer, UserPlus, Video as VideoIcon, X } from 'lucide-react';
 import { ProvenLockup } from '../../proven/brand/ProvenLogo';
 import { MapAthlete } from '../../proven/testMaps';
 import { asAthlete, listMyAthletes, signOut } from '../api';
@@ -21,6 +21,8 @@ import { DockLayout, SMALLCAPS } from './DockLayout';
 import { useDock, useNarrow } from './layout';
 import type { WorkspaceId } from './layout';
 import { VideoWorkspace, Chip } from './VideoWorkspace';
+import { AthleteIntel } from './AthleteIntel';
+import { ProfileEditor } from './ProfileEditor';
 const PlanBuilder = lazy(() => import('../coach/PlanBuilder').then((m) => ({ default: m.PlanBuilder })));
 const ExerciseLab = lazy(() => import('../lab/ExerciseLab').then((m) => ({ default: m.ExerciseLab })));
 const LabView = lazy(() => import('../LabView'));
@@ -48,7 +50,6 @@ export function CommandCenter({ me }: { me: Me }) {
   const [status, setStatus] = useState<Record<string, AthleteStatus>>({});
   const [athlete, setAthlete] = useState<AthleteRow | null>(null);
   const [view, setView] = useState<Me | null>(null);
-  const [aTab, setATab] = useState<ATab>('overview');
   const [clip, setClip] = useState<Video | null>(null);
   const [palette, setPalette] = useState(false);
   const [rec, setRec] = useState<false | true | { key: string; name: string }>(false);
@@ -56,6 +57,8 @@ export function CommandCenter({ me }: { me: Me }) {
   const [adding, setAdding] = useState(false);
   const [assess, setAssess] = useState<{ plan?: string[] } | null>(null);
   const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState<AthleteRow | null>(null);
+  const [intelTab, setIntelTab] = useState<'overview' | 'chat' | 'history' | 'rehab' | 'plan'>('overview');
   const [refresh, setRefresh] = useState(0);
   const [err, setErr] = useState<string | null>(null);
 
@@ -80,7 +83,7 @@ export function CommandCenter({ me }: { me: Me }) {
   const changed = () => { setRefresh((r) => r + 1); reload(); };
   const pickAthlete = (a: AthleteRow) => { setAthlete(a); if (narrow) set({ left: false }); };
 
-  const roster = { title: ws === 'assessment' ? 'Athlete queue' : 'Athletes', body: <Roster athletes={athletes} status={status} selected={athlete?.id ?? null} onPick={pickAthlete} onNew={() => setNewAthlete(true)} /> };
+  const roster = { title: ws === 'assessment' ? 'Athlete queue' : 'Athletes', body: <Roster athletes={athletes} status={status} selected={athlete?.id ?? null} onPick={pickAthlete} onNew={() => setNewAthlete(true)} onEdit={setEditing} /> };
   const context = [WS.find((w) => w.id === ws)?.label, ws === 'analysis' ? (clip ? clip.title || 'Clip' : 'No clip') : athlete ? nameOf(athlete) : 'No athlete'].filter(Boolean).join(' · ');
   const hasBottom = ws === 'analysis' && !!clip;
   const hasRight = ws === 'intelligence' ? !!athlete : ws === 'analysis' ? !!clip : false;
@@ -93,12 +96,19 @@ export function CommandCenter({ me }: { me: Me }) {
   } else if (ws === 'intelligence') {
     work = (
       <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={roster}
-        right={athlete ? { title: 'Development inspector', body: <DevInspector me={me} a={athlete} s={status[athlete.id]} onGo={go} onAssess={() => setAssess({})} onTab={setATab} onFilm={(t) => setRec(t)} refreshKey={refresh} /> } : null}>
+        right={athlete ? { title: 'Development inspector', body: <DevInspector me={me} a={athlete} s={status[athlete.id]} onGo={go} onAssess={() => setAssess({})} onTab={() => setIntelTab('rehab')} onEdit={() => setEditing(athlete)} onFilm={(t) => setRec(t)} refreshKey={refresh} /> } : null}>
         {athlete ? (
-          <div className="p-3 md:p-4">
-            <MapAthlete.Provider value={athlete.id}>
-              <AthletePage key={athlete.id} me={me} athlete={athlete} athletes={athletes} status={status[athlete.id]} view={view} tab={aTab} onTab={setATab} seed={null} refreshKey={refresh} onChanged={changed} onAssess={(plan) => setAssess({ plan })} />
-            </MapAthlete.Provider>
+          <div className="flex flex-col min-h-0">
+            <div role="tablist" className="flex gap-1 px-3 md:px-4 pt-3">
+              {([['overview', 'Overview'], ['chat', 'Chat'], ['history', 'History'], ['rehab', 'Rehab'], ['plan', 'Plan']] as const).map(([k, l]) => (
+                <button key={k} type="button" role="tab" aria-selected={intelTab === k} onClick={() => setIntelTab(k)}
+                  className={`h-8 px-3 rounded-md border text-[12px] font-semibold ${intelTab === k ? 'bg-[#35281E] border-[#805029] text-[#FFAB6B]' : 'border-[#26354B] text-[#C8D6EA] hover:bg-[#182A43]'}`}>{l}</button>
+              ))}
+            </div>
+            {intelTab === 'overview' ? <AthleteIntel athlete={athlete} refreshKey={refresh} onEdit={() => setEditing(athlete)} onOpenClip={(v) => { setClip(v); go('analysis'); }} />
+              : <div className="p-3 md:p-4"><MapAthlete.Provider value={athlete.id}>
+                <AthletePage key={athlete.id} me={me} athlete={athlete} athletes={athletes} status={status[athlete.id]} view={view} tab={intelTab} onTab={(t) => setIntelTab(t === 'library' || t === 'sensors' ? 'overview' : t)} seed={null} refreshKey={refresh} onChanged={changed} onAssess={(plan) => setAssess({ plan })} />
+              </MapAthlete.Provider></div>}
           </div>
         ) : <Empty title="Pick an athlete" text="Choose an athlete in the Athletes panel, or make a new one." action={<button type="button" onClick={() => setNewAthlete(true)} className={PRIMARY}><UserPlus className="w-4 h-4" />New athlete</button>} />}
       </DockLayout>
@@ -203,6 +213,7 @@ export function CommandCenter({ me }: { me: Me }) {
         </div>
       )}
       {adding && <MediaUpload me={me} onClose={() => setAdding(false)} />}
+      {editing && <ProfileEditor athlete={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); changed(); }} />}
       {assess && (
         <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-[#080F1C] text-sm text-[#9CB0CD]">Opening assessment…</div>}>
           <MapAthlete.Provider value={athlete?.id ?? null}>
@@ -261,7 +272,7 @@ function StatusChip({ s }: { s?: AthleteStatus }) {
 type Filter = 'all' | 'rehab' | 'review' | 'changed';
 const matches = (f: Filter, s?: AthleteStatus) => (f === 'all' ? true : !s ? false : f === 'rehab' ? isOn(s.rx) : f === 'review' ? s.toReview > 0 : s.changes.length > 0);
 
-function Roster({ athletes, status, selected, onPick, onNew }: { athletes: AthleteRow[]; status: Record<string, AthleteStatus>; selected: string | null; onPick: (a: AthleteRow) => void; onNew: () => void }) {
+function Roster({ athletes, status, selected, onPick, onNew, onEdit }: { athletes: AthleteRow[]; status: Record<string, AthleteStatus>; selected: string | null; onPick: (a: AthleteRow) => void; onNew: () => void; onEdit: (a: AthleteRow) => void }) {
   const [q, setQ] = useState('');
   const [f, setF] = useState<Filter>('all');
   const list = athletes.filter((a) => matches(f, status[a.id]) && nameOf(a).toLowerCase().includes(q.trim().toLowerCase()));
@@ -273,21 +284,23 @@ function Roster({ athletes, status, selected, onPick, onNew }: { athletes: Athle
         {([['all', 'All'], ['rehab', 'Rehab'], ['review', 'To review'], ['changed', 'Changed']] as const).map(([k, l]) => <Chip key={k} on={f === k} onClick={() => setF(k)}>{l}</Chip>)}
       </div>
       {list.map((a) => (
-        <button key={a.id} type="button" onClick={() => onPick(a)} aria-current={selected === a.id}
-          className={`flex items-center gap-2 rounded-md p-2 text-left border ${selected === a.id ? 'border-[#805029] bg-[#35281E]' : 'border-transparent hover:bg-[#182A43]'}`}>
+        <div key={a.id} className={`group flex items-center rounded-md border ${selected === a.id ? 'border-[#805029] bg-[#35281E]' : 'border-transparent hover:bg-[#182A43]'}`}>
+        <button type="button" onClick={() => onPick(a)} aria-current={selected === a.id} className="flex-1 min-w-0 flex items-center gap-2 p-2 text-left">
           <span className="w-8 h-8 rounded-full bg-[#253B57] grid place-items-center text-[11px] font-bold text-[#D6E7FB] shrink-0">{initials(nameOf(a))}</span>
           <span className="min-w-0 flex-1"><b className="block text-[13px] text-white truncate">{nameOf(a)}</b><span className="block text-[11px] text-[#9CB0CD] truncate">{[a.sport, a.position].filter(Boolean).join(' · ') || '—'}</span><span className="block mt-0.5 empty:hidden"><StatusChip s={status[a.id]} /></span></span>
         </button>
+        <button type="button" onClick={() => onEdit(a)} aria-label={`Edit ${nameOf(a)}`} title="Edit profile" className="shrink-0 w-8 h-8 mr-1 rounded grid place-items-center text-[#9CB0CD] opacity-60 group-hover:opacity-100 focus:opacity-100 hover:bg-[#182A43] hover:text-white"><Pencil className="w-3.5 h-3.5" /></button>
+        </div>
       ))}
       {!list.length && <div className="text-[12px] text-[#9CB0CD]">No athletes here.</div>}
     </div>
   );
 }
 
-function DevInspector({ me, a, s, onGo, onAssess, onTab, onFilm, refreshKey }: { me: Me; a: AthleteRow; s?: AthleteStatus; onGo: (w: WorkspaceId) => void; onAssess: () => void; onTab: (t: ATab) => void; onFilm: (t: { key: string; name: string }) => void; refreshKey: number }) {
+function DevInspector({ me, a, s, onGo, onAssess, onTab, onEdit, onFilm, refreshKey }: { me: Me; a: AthleteRow; s?: AthleteStatus; onGo: (w: WorkspaceId) => void; onAssess: () => void; onTab: (t: ATab) => void; onEdit: () => void; onFilm: (t: { key: string; name: string }) => void; refreshKey: number }) {
   return (
     <div className="flex flex-col gap-3">
-      <div><div className={SMALLCAPS}>Athlete</div><div className="text-[17px] font-bold text-white">{nameOf(a)}</div><div className="text-[12px] text-[#9CB0CD]">{[a.sport, a.position].filter(Boolean).join(' · ') || '—'}</div></div>
+      <div><div className="flex items-center"><div className={`${SMALLCAPS} flex-1`}>Athlete</div><button type="button" onClick={onEdit} className="h-7 px-2 rounded-md border border-[#26354B] text-[11.5px] font-semibold text-[#E3EAF6] hover:bg-[#182A43] flex items-center gap-1"><Pencil className="w-3.5 h-3.5" />Edit</button></div><div className="text-[17px] font-bold text-white">{nameOf(a)}</div><div className="text-[12px] text-[#9CB0CD]">{[a.sport, a.position].filter(Boolean).join(' · ') || '—'}</div></div>
       <div className="flex flex-col divide-y divide-[#26354B] border-y border-[#26354B]">
         <Row k="Plan" v={s ? (s.program ? 'Published plan' : 'No plan yet') : '—'} />
         <Row k="Clips to review" v={s ? String(s.toReview) : '—'} />
