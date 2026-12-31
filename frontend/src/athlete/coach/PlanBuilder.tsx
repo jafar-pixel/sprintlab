@@ -12,6 +12,11 @@ import { isOn } from '../train/adjust';
 import { DAYS, dateOf, iso, loadOf, metaOf, mondayOf, planFromWeek, typeOf, weeksToPeak, withChange } from '../train/program';
 import type { Meta, ProgramSession } from '../train/program';
 import { TYPE_COLOR } from '../train/Calendar';
+import { buildPlan, loadDb } from '../../proven/trainingdb/engine';
+import { engineMetaOf, weeksFromEngine } from '../train/fromEngine';
+import type { EngineMeta } from '../train/fromEngine';
+import { engineInputOf, levelText, loadQuestionnaire, typeOf as athleteTypeOf } from '../questionnaire';
+import type { SavedQuestionnaire } from '../questionnaire';
 
 const LBL = 'font-label text-[10px] tracking-[.08em] text-[#cfe0ff] uppercase';
 const INP = 'h-10 rounded-lg border border-[#2D7BFF]/45 bg-[#02060f] px-3 text-[14px] text-white';
@@ -27,9 +32,13 @@ export function PlanBuilder({ me, athlete }: { me: Me; athlete: AthleteRow }) {
   const [form, setForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [quest, setQuest] = useState<SavedQuestionnaire | null | undefined>(undefined);
+  useEffect(() => { let on = true; void loadQuestionnaire(athlete.id).then((q) => on && setQuest(q)).catch(() => on && setQuest(null)); return () => { on = false; }; }, [athlete.id]);
+  const adult = (quest?.answers.type ?? athleteTypeOf(athlete.level).type) === 'adult';
   useEffect(() => { let on = true; setProg(undefined); void activeProgram(athlete.id).then((p) => { if (on) { setProg(p); setWk(p ? Math.min(p.weeks, Math.max(1, Math.floor((Date.now() - new Date(p.start_date + 'T00:00').getTime()) / (7 * 864e5)) + 1)) : 1); } }); return () => { on = false; }; }, [athlete.id]);
 
   const meta: Meta = metaOf(prog);
+  const eng = (meta as Meta & { engine?: EngineMeta }).engine;
   const weekRow = (prog?.plan?.weeks ?? []).find((w) => w.week === wk) as PlanWeek | undefined;
   const load = useMemo(() => (weekRow && guides ? loadOf(weekRow.sessions, guides) : null), [weekRow, guides]);
   const prevLoad = useMemo(() => { const p = (prog?.plan?.weeks ?? []).find((w) => w.week === wk - 1); return p && guides ? loadOf(p.sessions, guides) : null; }, [prog, wk, guides]);
@@ -54,7 +63,7 @@ export function PlanBuilder({ me, athlete }: { me: Me; athlete: AthleteRow }) {
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[220px]">
           <div className="font-metric text-[20px] font-extrabold text-white">{athlete.first_name} {athlete.last_name} · {prog ? meta.title || 'Program' : 'No program yet'}</div>
-          <div className="text-[12.5px] text-[#9db0d8]">{[athlete.sport, athlete.position].filter(Boolean).join(' · ') || 'Sport not set'}{stage ? ` · Stage ${stage}` : ''}{prog ? ` · ${prog.weeks} weeks from ${new Date(prog.start_date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}{meta.peak ? ` · ${meta.peak.label || 'Peak'} ${new Date(meta.peak.date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}</div>
+          <div className="text-[12.5px] text-[#9db0d8]">{adult ? levelText('adult', quest?.needs.level ?? athleteTypeOf(athlete.level).level) : [athlete.sport, athlete.position].filter(Boolean).join(' · ') || 'Sport not set'}{!adult && stage ? ` · Stage ${stage}` : ''}{prog ? ` · ${prog.weeks} weeks from ${new Date(prog.start_date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}{meta.peak ? ` · ${meta.peak.label || 'Peak'} ${new Date(meta.peak.date + 'T00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}</div>
         </div>
         <button type="button" onClick={() => setForm((x) => !x)} className="h-10 px-4 rounded-xl border border-[#2D7BFF]/55 text-[13px] font-bold text-white">{prog ? 'New draft' : 'Draft a program'}</button>
         {prog && meta.published === false && <button type="button" disabled={busy} onClick={() => void publish()} className="h-10 px-4 rounded-xl bg-[linear-gradient(90deg,#FF7A1F,#FF4D00)] text-[13px] font-bold text-white disabled:opacity-50">Publish to athlete</button>}
@@ -62,16 +71,27 @@ export function PlanBuilder({ me, athlete }: { me: Me; athlete: AthleteRow }) {
       </div>
       {msg && <div className="text-[13px] text-[#c9f7e2]">{msg}</div>}
       {isOn(rx) && <RxBanner rx={rx} />}
-      {form && <DraftForm athlete={athlete} hasLimiters={!engine.general} onCancel={() => setForm(false)} onMake={async (o) => {
+      {form && <DraftForm athlete={athlete} adult={adult} hasQuestionnaire={!!quest} hasLimiters={!engine.general} onCancel={() => setForm(false)} onMake={async (o) => {
         setBusy(true); setMsg(null);
         try {
+          if (adult) {
+            if (!quest) throw new Error('Fill in the questionnaire first: the adult program is built from it.');
+            const db = await loadDb();
+            const plan = buildPlan(db, engineInputOf(quest.answers, quest.needs.level));
+            const weeks = weeksFromEngine(plan);
+            const m = withChange({ title: o.title || plan.programName, peak: null, published: false, testWeek: false, engine: engineMetaOf(plan) } as Meta, 'ai', `Drafted ${plan.weeks.length} weeks: ${plan.programName} (${plan.population}) from the questionnaire`);
+            const saved = await saveProgram({ athlete_id: athlete.id, start_date: o.start, weeks: weeks.length, focus: [], plan: { weeks, meta: m } });
+            setProg(saved); setWk(1); setForm(false); setMsg('Draft ready. Review the weeks, change any day, then publish.');
+            return;
+          }
           const weeks = planFromWeek(engine, o.weeks, { testWeek: o.testWeek });
           const m: Meta = withChange({ title: o.title, peak: o.peak, published: false, testWeek: o.testWeek }, 'ai', `Drafted ${o.weeks} weeks from the athlete's ${engine.general ? 'general development' : 'confirmed limiters'}${isOn(rx) ? ' and limits' : ''}`);
           const saved = await saveProgram({ athlete_id: athlete.id, start_date: o.start, weeks: o.weeks, focus: [], plan: { weeks, meta: m } });
           setProg(saved); setWk(1); setForm(false); setMsg('Draft ready. Review the weeks, change any day, then publish.');
         } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
       }} />}
-      {prog && meta.published === false && <div className="rounded-xl border border-[#00E5FF]/40 bg-[#00E5FF]/[.07] px-3 py-2.5 text-[12.5px] text-[#c8f7ff]"><b>Draft</b> from the athlete's limiters, stage, identity and limits, using approved guides and their stage doses. The athlete keeps their current plan until you publish.</div>}
+      {prog && meta.published === false && <div className="rounded-xl border border-[#00E5FF]/40 bg-[#00E5FF]/[.07] px-3 py-2.5 text-[12.5px] text-[#c8f7ff]"><b>Draft</b> {eng ? 'from the questionnaire, using the PROVEN Training Intelligence program, phases, doses and safety gates.' : "from the athlete's limiters, stage, identity and limits, using approved guides and their stage doses."} The athlete keeps their current plan until you publish.</div>}
+      {eng && <EnginePanel e={eng} />}
 
       {prog && (
         <div className="grid xl:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
@@ -125,9 +145,9 @@ export function PlanBuilder({ me, athlete }: { me: Me; athlete: AthleteRow }) {
   );
 }
 
-function DraftForm({ athlete, hasLimiters, onMake, onCancel }: { athlete: AthleteRow; hasLimiters: boolean; onMake: (o: { title: string; start: string; weeks: number; peak: Meta['peak']; testWeek: boolean }) => Promise<void>; onCancel: () => void }) {
+function DraftForm({ athlete, adult, hasQuestionnaire, hasLimiters, onMake, onCancel }: { athlete: AthleteRow; adult: boolean; hasQuestionnaire: boolean; hasLimiters: boolean; onMake: (o: { title: string; start: string; weeks: number; peak: Meta['peak']; testWeek: boolean }) => Promise<void>; onCancel: () => void }) {
   const nextMon = useMemo(() => { const m = mondayOf(); m.setDate(m.getDate() + 7); return iso(m); }, []);
-  const [title, setTitle] = useState(`${athlete.sport ? `${athlete.sport} · ` : ''}Speed & Strength`);
+  const [title, setTitle] = useState(adult ? '' : `${athlete.sport ? `${athlete.sport} · ` : ''}Speed & Strength`);
   const [start, setStart] = useState(nextMon);
   const [weeks, setWeeks] = useState(6);
   const [usePeak, setUsePeak] = useState(false);
@@ -139,24 +159,51 @@ function DraftForm({ athlete, hasLimiters, onMake, onCancel }: { athlete: Athlet
   return (
     <div className="rounded-2xl border border-[#2D7BFF]/45 bg-[#0a1534] p-3 flex flex-col gap-2.5">
       <div className={LBL}>Draft a program</div>
-      {!hasLimiters && <div className="text-[12.5px] text-[#ffe8b0]">No confirmed limiters yet: the draft covers every drill family evenly until the assessment is confirmed.</div>}
-      <label className="text-[12px] text-[#9db0d8]">Title<input className={`${INP} w-full mt-1`} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-      <div className="grid grid-cols-2 gap-2">
+      {adult && <div className="text-[12.5px] text-[#c8f7ff]">{hasQuestionnaire ? 'Built from the questionnaire: the program, weeks, phases, doses and safety gates come from PROVEN Training Intelligence.' : 'Fill in the questionnaire first: the adult program is built from it.'}</div>}
+      {!adult && !hasLimiters && <div className="text-[12.5px] text-[#ffe8b0]">No confirmed limiters yet: the draft covers every drill family evenly until the assessment is confirmed.</div>}
+      <label className="text-[12px] text-[#9db0d8]">Title<input className={`${INP} w-full mt-1`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={adult ? 'The program name' : undefined} /></label>
+      <div className={`grid gap-2 ${adult ? 'grid-cols-1' : 'grid-cols-2'}`}>
         <label className="text-[12px] text-[#9db0d8]">Starts (Monday)<input type="date" className={`${INP} w-full mt-1`} value={start} onChange={(e) => setStart(e.target.value)} /></label>
-        <label className="text-[12px] text-[#9db0d8]">Weeks<input type="number" min={1} max={16} disabled={usePeak} className={`${INP} w-full mt-1 disabled:opacity-50`} value={n} onChange={(e) => setWeeks(Math.max(1, Math.min(16, Number(e.target.value) || 1)))} /></label>
+        {!adult && <label className="text-[12px] text-[#9db0d8]">Weeks<input type="number" min={1} max={16} disabled={usePeak} className={`${INP} w-full mt-1 disabled:opacity-50`} value={n} onChange={(e) => setWeeks(Math.max(1, Math.min(16, Number(e.target.value) || 1)))} /></label>}
       </div>
-      <label className="flex items-center gap-2 text-[13.5px] text-white"><input type="checkbox" checked={usePeak} onChange={(e) => setUsePeak(e.target.checked)} className="w-4 h-4 accent-[#FFC233]" />Build toward a peak date</label>
+      {!adult && <><label className="flex items-center gap-2 text-[13.5px] text-white"><input type="checkbox" checked={usePeak} onChange={(e) => setUsePeak(e.target.checked)} className="w-4 h-4 accent-[#FFC233]" />Build toward a peak date</label>
       {usePeak && (
         <div className="grid grid-cols-2 gap-2">
           <label className="text-[12px] text-[#9db0d8]">Peak date<input type="date" className={`${INP} w-full mt-1`} value={peak} onChange={(e) => setPeak(e.target.value)} /></label>
           <label className="text-[12px] text-[#9db0d8]">What it is<input className={`${INP} w-full mt-1`} value={peakLabel} onChange={(e) => setPeakLabel(e.target.value)} placeholder="Meet, combine, opener" /></label>
         </div>
       )}
-      <label className="flex items-center gap-2 text-[13.5px] text-white"><input type="checkbox" checked={testWeek} onChange={(e) => setTestWeek(e.target.checked)} className="w-4 h-4 accent-[#FFC233]" />End with a testing week (Saturday reassessment)</label>
+      <label className="flex items-center gap-2 text-[13.5px] text-white"><input type="checkbox" checked={testWeek} onChange={(e) => setTestWeek(e.target.checked)} className="w-4 h-4 accent-[#FFC233]" />End with a testing week (Saturday reassessment)</label></>}
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className="h-10 px-4 rounded-xl border border-[#2D7BFF]/50 text-[13px] text-white">Cancel</button>
-        <button type="button" disabled={busy || (usePeak && !peak)} onClick={() => { setBusy(true); void onMake({ title: title.trim(), start: iso(mondayOf(new Date(start + 'T00:00'))), weeks: Math.min(16, n), peak: usePeak && peak ? { date: peak, label: peakLabel.trim() } : null, testWeek }).finally(() => setBusy(false)); }}
-          className="flex-1 h-10 rounded-xl bg-[#2D7BFF] text-[13px] font-bold text-white disabled:opacity-50">{busy ? 'Drafting…' : `Draft ${Math.min(16, n)} weeks`}</button>
+        <button type="button" disabled={busy || (usePeak && !peak) || (adult && !hasQuestionnaire)} onClick={() => { setBusy(true); void onMake({ title: title.trim(), start: iso(mondayOf(new Date(start + 'T00:00'))), weeks: Math.min(16, n), peak: usePeak && peak ? { date: peak, label: peakLabel.trim() } : null, testWeek }).finally(() => setBusy(false)); }}
+          className="flex-1 h-10 rounded-xl bg-[#2D7BFF] text-[13px] font-bold text-white disabled:opacity-50">{busy ? 'Drafting…' : adult ? 'Draft the program' : `Draft ${Math.min(16, n)} weeks`}</button>
+      </div>
+    </div>
+  );
+}
+
+function EnginePanel({ e }: { e: EngineMeta }) {
+  return (
+    <div className="grid lg:grid-cols-3 gap-2">
+      <div className="rounded-xl border border-[#2D7BFF]/35 bg-[#0a1534] px-3 py-2.5">
+        <div className={LBL}>Program</div>
+        <div className="text-[14px] font-bold text-white mt-0.5">{e.program}</div>
+        <div className="text-[12px] text-[#9db0d8]">{e.population} · {e.goal}</div>
+        <div className="text-[11.5px] text-[#8ea3cf] mt-1">{e.restrictions}</div>
+        {e.notes.map((n) => <div key={n} className="text-[11.5px] text-[#c8f7ff] mt-1">{n}</div>)}
+      </div>
+      <div className="rounded-xl border border-[#FFC233]/40 bg-[#0a1534] px-3 py-2.5">
+        <div className={LBL}>Safety gates on</div>
+        {!e.gates.length && <div className="text-[12px] text-[#9db0d8] mt-0.5">None</div>}
+        {e.gates.map((g) => <div key={g.id} className="text-[12px] text-[#ffe8b0] mt-1"><b>{g.name}</b> · {g.why}<div className="text-[11px] text-[#c9b98a]">{g.action}</div></div>)}
+        {e.held.length > 0 && <div className="text-[11.5px] text-[#9db0d8] mt-1.5">Held: {e.held.map((h) => `${h.exercise} (${h.reason})`).join('; ')}</div>}
+      </div>
+      <div className="rounded-xl border border-[#2D7BFF]/35 bg-[#0a1534] px-3 py-2.5">
+        <div className={LBL}>Phases · progression</div>
+        {e.phases.map((p) => <div key={p.name} className="text-[12px] text-white mt-1"><b>{p.name}</b> · {p.weeks}<div className="text-[11px] text-[#9db0d8]">{p.goal}</div></div>)}
+        <div className="text-[11px] text-[#8ea3cf] mt-1">{e.phases[0]?.progression}</div>
+        {e.assessments.length > 0 && <div className="text-[11.5px] text-[#c9d6e8] mt-1.5">Retest: {e.assessments.map((a) => a.name).join(', ')}</div>}
       </div>
     </div>
   );

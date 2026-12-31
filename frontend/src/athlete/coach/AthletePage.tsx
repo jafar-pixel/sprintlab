@@ -1,5 +1,6 @@
 // Coaches App · one athlete: Overview · Library · Chat · History · Plan. Everything about the
 // athlete is here, one tap from the roster and back.
+import { typeOf as typeOfLevel } from '../questionnaire';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { ClipboardList, MessageCircle, Radio } from 'lucide-react';
 import type { AthleteRow, Me, Video } from '../api';
@@ -50,7 +51,7 @@ export function AthletePage({ me, athlete, athletes, status, view, tab, onTab, s
         <span className="w-14 h-14 rounded-full bg-[#13214a] grid place-items-center font-metric text-[18px] font-extrabold text-white shrink-0">{initials(name)}</span>
         <div className="flex-1 min-w-[200px]">
           <div className="font-metric text-[22px] font-extrabold text-white">{name}</div>
-          <div className="text-[13px] text-[#9db0d8]">{[athlete.sport, athlete.position, athlete.school, athlete.level].filter(Boolean).join(' · ') || 'Profile not filled in yet'}</div>
+          <div className="text-[13px] text-[#9db0d8]">{(typeOfLevel(athlete.level).type === 'adult' ? [athlete.level] : [athlete.sport, athlete.position, athlete.school, athlete.level]).filter(Boolean).join(' · ') || 'Profile not filled in yet'}</div>
         </div>
         <button type="button" onClick={() => onTab('chat')} className="h-10 px-4 rounded-xl border border-[#2D7BFF]/55 text-[13px] font-bold text-white flex items-center gap-1.5"><MessageCircle className="w-4 h-4" />Message</button>
         <button type="button" onClick={() => onAssess()} className="h-10 px-4 rounded-xl border border-[#2D7BFF]/55 text-[13px] font-bold text-white flex items-center gap-1.5"><ClipboardList className="w-4 h-4" />Assessment</button>

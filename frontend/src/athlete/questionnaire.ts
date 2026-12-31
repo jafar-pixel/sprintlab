@@ -11,10 +11,10 @@ export const PARQ_URL = 'https://eparmedx.com/';
 
 export type AthleteType = 'student' | 'adult';
 export type AdultLevel = 1 | 2 | 3;
-export const ADULT_LEVELS: Record<AdultLevel, { name: string; who: string }> = {
-  1: { name: 'Beginner', who: 'New to sports-type training' },
-  2: { name: 'Athlete (out of shape)', who: 'Played or trained before, getting back in shape' },
-  3: { name: 'Mobility · on the comeback', who: 'Coming back from injury, surgery or time off; moving well comes first' },
+export const ADULT_LEVELS: Record<AdultLevel, { name: string; who: string; now: 'new' | 'returning' | 'comeback' }> = {
+  1: { name: 'Beginner', who: 'New to structured training', now: 'new' },
+  2: { name: 'Athlete (out of shape)', who: 'Played or trained before, out of shape now', now: 'returning' },
+  3: { name: 'Comeback', who: 'Back from injury or time off; moving well comes first', now: 'comeback' },
 };
 export const levelText = (type: AthleteType, lvl: AdultLevel | null) => (type === 'adult' && lvl ? `Adult · Level ${lvl} · ${ADULT_LEVELS[lvl].name}` : type === 'adult' ? 'Adult' : 'Student athlete');
 /** The athlete type and adult level from the athlete's level field. */
@@ -55,12 +55,13 @@ export interface Answers {
   focus: Focus[];
   places: Place[]; days_per_week: '1' | '2' | '3' | '4' | '5+' | ''; how: 'app' | 'private' | 'mix' | '';
   height_in: string; weight_lb: string; date_of_birth: string; sex: 'male' | 'female' | '';
+  now: 'new' | 'returning' | 'comeback' | '';
   pain: 'no' | 'yes' | ''; pain_areas: string[];
   parq: 'all_no' | 'yes' | 'not_yet' | '';
 }
 export const EMPTY: Answers = {
   type: 'student', sport: '', goals: [], focus: [], places: [], days_per_week: '', how: '',
-  height_in: '', weight_lb: '', date_of_birth: '', sex: '', pain: '', pain_areas: [], parq: '',
+  height_in: '', weight_lb: '', date_of_birth: '', sex: '', now: '', pain: '', pain_areas: [], parq: '',
 };
 
 export const ageOn = (dob: string, on = new Date()) => {
@@ -97,8 +98,12 @@ const TESTS: Record<GoalId, string[]> = {
 const LOOKS = new Set<GoalId>(['look_good', 'glutes', 'fat_loss']);
 const MAX_EFFORT = new Set(['start10', 'fly20', 'agility5105', 'accelDecel', 'drop12', 'hops']);
 
+/** Where they are now sets the adult level; without that answer, the goals decide. Pain alone never sets the level: it turns on a safety gate. */
 export function suggestLevel(a: Answers): AdultLevel {
-  if (a.goals.includes('comeback') || a.pain === 'yes') return 3;
+  if (a.now === 'new') return 1;
+  if (a.now === 'returning') return 2;
+  if (a.now === 'comeback') return 3;
+  if (a.goals.includes('comeback')) return 3;
   if (a.goals.includes('athletic') || ['3', '4', '5+'].includes(a.days_per_week)) return 2;
   return 1;
 }
@@ -177,4 +182,14 @@ export async function clipCounts(athleteId: string, tests: string[]): Promise<Re
   const { data } = await sb.from('videos').select('drill').eq('athlete_id', athleteId).in('drill', tests);
   for (const r of (data ?? []) as { drill: string }[]) out[r.drill] = (out[r.drill] ?? 0) + 1;
   return out;
+}
+
+/** The answers as the Training Intelligence engine's input. */
+export function engineInputOf(a: Answers, level: AdultLevel | null): import('../proven/trainingdb/engine').EngineInput {
+  const days = a.days_per_week === '5+' ? 5 : a.days_per_week ? Number(a.days_per_week) : null;
+  return {
+    type: a.type, level: a.type === 'adult' ? level ?? suggestLevel(a) : null, age: ageOn(a.date_of_birth),
+    goals: a.goals, focus: a.focus, places: a.places, days, how: a.how,
+    pain: a.pain === 'yes', painAreas: a.pain_areas.filter((p) => p !== 'Other'), parq: a.parq, sport: a.sport, position: '',
+  };
 }

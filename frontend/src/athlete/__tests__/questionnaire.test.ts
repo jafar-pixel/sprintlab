@@ -29,7 +29,9 @@ describe('questionnaire', () => {
   it('sets the adult level from the answers', () => {
     expect(suggestLevel(adult({ goals: ['look_good'], days_per_week: '2' }))).toBe(1);
     expect(suggestLevel(adult({ goals: ['athletic'] }))).toBe(2);
-    expect(suggestLevel(adult({ goals: ['fat_loss'], pain: 'yes' }))).toBe(3);
+    expect(suggestLevel(adult({ goals: ['fat_loss'], pain: 'yes' }))).toBe(1);
+    expect(suggestLevel(adult({ now: 'comeback' }))).toBe(3);
+    expect(suggestLevel(adult({ now: 'returning', goals: ['glutes'] }))).toBe(2);
   });
   it('keeps max-effort tests for sessions with the coach when there is a flag', () => {
     const n = needsOf(student({ parq: 'yes', goals: ['speed'] }));

@@ -44,7 +44,7 @@ function Multi({ value, options, onChange }: { value: string[]; options: [string
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <label className="block"><span className={LBL}>{label}</span>{children}</label>;
 const Q = ({ label, children }: { label: string; children: React.ReactNode }) => <div><div className={LBL}>{label}</div>{children}</div>;
 
-const STEPS = ['You', 'Goal', 'Focus', 'Training', 'Body'] as const;
+const STEPS = ['You', 'Now', 'Goal', 'Focus', 'Training', 'Body'] as const;
 
 function Big({ on, label, sub, onClick }: { on: boolean; label: string; sub?: string; onClick: () => void }) {
   return (
@@ -78,9 +78,10 @@ export function QuestionnaireForm({ me, athlete, onClose, onSaved }: { me: Me; a
   const set = (p: Partial<Answers>) => setA({ ...a, ...p });
   const age = ageOn(a.date_of_birth);
   const lvl = a.type === 'adult' ? level ?? suggestLevel(a) : null;
-  const steps = a.type === 'adult' ? STEPS : STEPS.filter((x) => x !== 'Focus');
+  const steps = a.type === 'adult' ? STEPS : STEPS.filter((x) => x !== 'Focus' && x !== 'Now');
   const name = steps[step];
-  const ready = name === 'Goal' ? a.goals.length > 0 : true;
+  const ready0 = name === 'Now' ? !!a.now : true;
+  const ready = (name === 'Goal' ? a.goals.length > 0 : true) && ready0;
 
   const save = async () => {
     setBusy(true); setErr(null);
@@ -100,6 +101,14 @@ export function QuestionnaireForm({ me, athlete, onClose, onSaved }: { me: Me; a
           <Big on={a.type === 'student'} label="Student athlete" sub="I play a sport in school or a club" onClick={() => set({ type: 'student', goals: a.goals.filter((g) => GOALS[g].for === 'student'), focus: [] })} />
           <Big on={a.type === 'adult'} label="Adult" sub="I want sports-type training to look and feel my best" onClick={() => set({ type: 'adult', goals: a.goals.filter((g) => GOALS[g].for === 'adult') })} />
           {a.type === 'student' && <Field label="Your sport"><input className={IN} value={a.sport} onChange={(e) => set({ sport: e.target.value })} placeholder="Soccer, volleyball, track…" /></Field>}
+        </div>
+      )}
+      {name === 'Now' && (
+        <div className="flex flex-col gap-2.5">
+          <div className="text-[20px] font-bold text-white mb-1">Where are you now?</div>
+          {([1, 2, 3] as AdultLevel[]).map((n) => (
+            <Big key={n} on={a.now === ADULT_LEVELS[n].now} label={`${ADULT_LEVELS[n].who}`} sub={`Level ${n} · ${ADULT_LEVELS[n].name}`} onClick={() => { set({ now: ADULT_LEVELS[n].now }); setLevel(n); }} />
+          ))}
         </div>
       )}
       {name === 'Goal' && (
@@ -139,12 +148,6 @@ export function QuestionnaireForm({ me, athlete, onClose, onSaved }: { me: Me; a
             <a href={PARQ_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#37C9FF] mb-2"><ExternalLink className="w-4 h-4" />Open the PAR-Q+</a>
             <Pick value={a.parq} onChange={(parq) => set({ parq })} options={[['all_no', 'All NO'], ['yes', 'A YES'], ['not_yet', 'Later']]} />
           </Q>
-          {a.type === 'adult' && (
-            <Q label="Level">
-              <Pick value={lvl ? String(lvl) as '1' | '2' | '3' : ''} onChange={(v) => setLevel(Number(v) as AdultLevel)}
-                options={([1, 2, 3] as AdultLevel[]).map((n) => [String(n) as '1' | '2' | '3', `${n} · ${ADULT_LEVELS[n].name}`])} />
-            </Q>
-          )}
         </div>
       )}
       {err && <div className="mt-3 text-[13px] text-[#E3B85F]">{err}</div>}
