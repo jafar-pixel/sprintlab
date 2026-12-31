@@ -7,7 +7,7 @@
 import { createPortal } from 'react-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { YARD as LANE_YARD, implausible, laneChecks, laneDefault, levelLane, onLane } from './lane';
-import { BASE_DRILLS, drillName, loadGrids, seedGrids, type RefGrid, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
+import { BASE_DRILLS, clipName, drillName, isRunningClip, loadGrids, seedGrids, type RefGrid, listVideos, loadPose, savePhoneAnalysis, updateVideo, videoUrl } from './api';
 import { athleteVideos } from './profile';
 
 const LabView = lazy(() => import('./LabView'));
@@ -32,6 +32,7 @@ import { saveHeight } from './studio';
 import { createAthlete } from './admin';
 import { YARD, aiCalibrate, describe as describeCand, drawCone, grabFrame, standOnLine, virtualCones, xPerMeter } from './calibrate';
 import type { CalCandidate, Pt as CalPt } from './calibrate';
+import { armsAt, recognize, type Movement } from './movement';
 import { anglesOf, drawPose, measure, poseAt, repick, trackClip } from './pose';
 import type { Seed } from './pose';
 import { addLock, drawBones, drawTag, isLock, loadPeople, numberPeople, personAt, removeLock, savePeople, updatePerson } from './people';
@@ -51,7 +52,7 @@ const SEV: Record<string, string> = { priority: 'bg-red-500/20 text-red-300 bord
 /** `embedded`: drawn inside the Performance Workspace (Analysis tab) instead of over the whole screen. `onPickClip`: the clip menu. */
 /** The analysis screen in named parts, for the Command Center to place in its docks. */
 export type StudioParts = Record<'titleEl' | 'actionsEl' | 'labEl' | 'newAthEl' | 'toolsRail' | 'clipHeader' | 'drawBar' | 'moreBar' | 'stageEl' | 'compareBar' | 'poseMsgEl' | 'playbackEl' | 'timelineEl' | 'choicesEl' | 'errEl' | 'summaryCards' | 'peopleEl' | 'noTrackMeasure' | 'zonesEl' | 'numbersEl' | 'testEl' | 'strideEl' | 'stepsTableEl' | 'findingsEl' | 'aiEl' | 'notesEl' | 'sprintTimingCard' | 'metricsCard' | 'aiCard' | 'nextSteps', React.ReactNode> & {
-  hasTrack: boolean; runPose: () => void; findingsCount: number; notesCount: number; fps: number; poseModel: string | null; calibrated: boolean; laneGrade: string | null; scaleSource: string | null;
+  hasTrack: boolean; running: boolean; movement: Movement; runPose: () => void; findingsCount: number; notesCount: number; fps: number; poseModel: string | null; calibrated: boolean; laneGrade: string | null; scaleSource: string | null;
   url: string | null; t: number; dur: number; steps: Step[]; allSteps: Step[]; jump: (s: number) => void; numbers: Record<string, number>; stride: StrideSummary | null; playing: boolean; title: string; athleteId: string | null; lanes: number; follows: boolean; heightM: number | null; manualSteps: boolean;
 };
 export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreated, embedded = false, onPickClip, workspace }: { me: Me; video: Video; athletes: AthleteRow[]; onClose: () => void; onChanged?: () => void; onAthleteCreated?: () => void; embedded?: boolean; onPickClip?: () => void; workspace?: (p: StudioParts) => React.ReactNode }) {
@@ -70,7 +71,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(video.title ?? '');
   const [drillDraft, setDrillDraft] = useState(video.drill ?? BASE_DRILLS[0].key);
-  const [shownName, setShownName] = useState(video.title || drillName(video.drill));
+  const [shownName, setShownName] = useState(clipName(video.title, video.drill));
   const saveName = async () => {
     try {
       await updateVideo(video.id, { title: nameDraft.trim() || null, drill: drillDraft });
@@ -89,12 +90,14 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   useEffect(() => { void heightFor(athleteId).then(setHeightM); }, [athleteId]);
   const m = useMemo(() => (track ? measure(track, heightM) : null), [track, heightM]);
   // Everything measured on the ground: the pose with the camera's pan taken out (a still camera changes nothing).
+  const mv: Movement = useMemo(() => recognize(track), [track]);
+  const running = mv.kind === 'unknown' ? isRunningClip(video.drill) : mv.kind === 'run';
   const gtrack = useMemo(() => (track ? groundTrack(track) : null), [track]);
-  const ca = useMemo(() => (gtrack && m ? analyzeClip(gtrack, m) : null), [gtrack, m]);
+  const ca = useMemo(() => (running && gtrack && m ? analyzeClip(gtrack, m) : null), [running, gtrack, m]);
   // Follow the camera once per clip: how far the background slides each frame (people masked out).
   const [camP, setCamP] = useState<number | null>(null);
   useEffect(() => {
-    if (!track || !url || track.camera?.x || camP != null) return;
+    if (!running || !track || !url || track.camera?.x || camP != null) return;
     let live3 = true;
     setCamP(0);
     void trackCamera(url, track, (p) => live3 && setCamP(p))
@@ -530,7 +533,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
     return virtualCones({ x: ox, y: groundY }, perM, dir, coneStep);
   }, [showCones, calib, aspect, timingRes?.dir, coneX, timing.startX, coneStep, track]);
   const S = useRef({ legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people, focusNo, names: new Map<number, string>() });
-  S.current = { legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps: testSteps, showSteps, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
+  S.current = { legacyLane, setup, laneFit, track, poseOn, notes, shapes, stride, steps: testSteps, showSteps: showSteps && running, calib, follows, viewMode, showGrid, showCoM, timing, timingRes, calLine, cones, people: shownPeople, focusNo, names: new Map(people.map((p) => [p.no, nameOf(p)])) };
   useEffect(() => {
     let raf = 0;
     let lastT = -1;
@@ -963,10 +966,10 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
   };
 
   const markers = useMemo(() => {
-    const s = (ca?.steps ?? []).map((x) => ({ t: x.t, c: x.side === 'L' ? '#FF7A00' : '#2D9BFF' }));
+    const s = (running ? ca?.steps ?? [] : []).map((x) => ({ t: x.t, c: x.side === 'L' ? '#FF7A00' : '#2D9BFF' }));
     const f = (report?.findings ?? []).flatMap((x) => x.times_s.map((tt) => ({ t: tt, c: '#FF3B30' })));
     return [...s, ...f];
-  }, [ca, report]);
+  }, [ca, report, running]);
 
   const canAssign = isCoach;
   /** Full screen: the video with its drawings and figure. */
@@ -1371,7 +1374,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
               </div>
             );
           })()}
-          {camP != null && <div className="absolute bottom-2 right-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-amber-400 text-[11px] font-bold text-amber-200">Following the camera… {Math.round(camP * 100)}%</div>}
+          {camP != null && <div className="absolute top-2 left-2 z-[4] px-2.5 py-1 rounded-full bg-black/80 border border-amber-400 text-[11px] font-bold text-amber-200">Following the camera… {Math.round(camP * 100)}%</div>}
           {placing && <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-[4] px-3 py-1 rounded-full bg-black/80 border border-proven text-[11px] font-bold">Click where the {placing} line is</div>}
           {counting && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[3] flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/80 border border-proven text-[11px] font-bold">
@@ -1382,13 +1385,18 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           )}
           {recording && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600 text-[11px] font-bold animate-pulse">REC voice-over</div>}
           {replaying && <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-sky-600 text-[11px] font-bold">Playing voice-over</div>}
-          {showSteps && steps.length > 0 && (
+          {showSteps && running && steps.length > 0 && (
             <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-2.5 py-1 text-center leading-tight">
               <div className="text-[9px] uppercase tracking-wider text-zinc-400">Steps</div>
               <div className="text-xl font-extrabold">{testSteps.filter((st) => st.t <= t + 0.02).length}<span className="text-xs text-[#8A9AB5]">/{testSteps.length}</span></div>
             </div>
           )}
-          {cur && poseOn && (
+          {poseOn && track && mv.kind === 'upper' && (() => { const a = armsAt(poseAt(track, t), track.w, track.h); return (
+            <div className="absolute top-2 right-2 z-[3] rounded-lg bg-black/75 px-3 py-1.5 leading-tight">
+              <div className="text-[11px] font-semibold text-[#C9D4E5]">Arm angle</div>
+              <div className="text-[18px] font-extrabold tabular-nums"><span className="text-orange-400">L</span> {a ? Math.round(a.left) : '—'}° <span className="text-sky-400 ml-1">R</span> {a ? Math.round(a.right) : '—'}°</div>
+            </div>); })()}
+          {cur && poseOn && mv.kind !== 'upper' && (
             <div className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-[10px] leading-tight font-mono">
               <div><span className="text-orange-400">L</span> knee {Math.round(cur.lKnee)}° hip {Math.round(cur.lHip)}°</div>
               <div><span className="text-sky-400">R</span> knee {Math.round(cur.rKnee)}° hip {Math.round(cur.rHip)}°</div>
@@ -1453,11 +1461,11 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
           <button type="button" onClick={() => void fullScreen()} aria-label="Full screen" className="w-9 h-9 grid place-items-center text-[#C9D4E5] hover:text-white"><Maximize className="w-5 h-5" /></button>
         </div>
         <div className="flex justify-between px-2 text-[10px] font-mono text-[#5F7396]">
-          <span>frame {Math.round(t * fps)} / {Math.max(0, Math.round(dur * fps) - 1)}</span><span>{fps} fps · {(1 / fps).toFixed(4)} s/frame</span>
+          <span>Frame {Math.round(t * fps)} of {Math.max(0, Math.round(dur * fps) - 1)}</span><span>{Math.round(fps)} fps</span>
         </div>
   </>);
   const timelineEl = (<>
-        {track ? <Tracks dur={dur} t={t} steps={steps} speeds={speeds} findings={(report?.findings ?? []).flatMap((f) => f.times_s)} timing={timingRes} onJump={jump} unit={scale && !follows ? 'm/s' : 'ht/s'} />
+        {track ? <Tracks dur={dur} t={t} steps={running ? steps : []} speeds={speeds} findings={(report?.findings ?? []).flatMap((f) => f.times_s)} timing={timingRes} onJump={jump} unit={scale && !follows ? 'm/s' : 'ht/s'} />
           : <div className="rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 px-4 py-3 text-[13px] text-[#8A9AB5] flex items-center gap-3">Run pose to see ground contacts, events and speed on the timeline. <Btn className="ml-auto h-9 px-4" onClick={() => void runPose()}>Run pose</Btn></div>}
   </>);
   const choicesEl = (<>
@@ -1843,7 +1851,7 @@ export function Studio({ me, video, athletes, onClose, onChanged, onAthleteCreat
             ))}
           </div>
   </>);
-  const parts = { titleEl, actionsEl, labEl, newAthEl, toolsRail, clipHeader, drawBar, moreBar, stageEl, compareBar, poseMsgEl, playbackEl, timelineEl, choicesEl, errEl, summaryCards, peopleEl, noTrackMeasure, zonesEl, numbersEl, testEl, strideEl, stepsTableEl, findingsEl, aiEl, notesEl, sprintTimingCard, hasTrack: !!track, runPose: () => void runPose(), metricsCard: <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />, aiCard: <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />, nextSteps: <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />, findingsCount: ca?.findings.length ?? 0, notesCount: visibleNotes.length, fps: track?.fps ?? fps, poseModel: track?.model ?? null, calibrated: !!calib, laneGrade: laneFit?.grade ?? null, scaleSource: scale?.source ?? null, url, t, dur, steps: testSteps, allSteps: steps, jump, numbers: allNumbers, stride, playing, title: shownName, athleteId, lanes: laneFit?.n ?? 0, follows: !!follows, heightM, manualSteps: !!stepEdits.manualOnly };
+  const parts = { titleEl, actionsEl, labEl, newAthEl, toolsRail, clipHeader, drawBar, moreBar, stageEl, compareBar, poseMsgEl, playbackEl, timelineEl, choicesEl, errEl, summaryCards, peopleEl, noTrackMeasure, zonesEl, numbersEl, testEl, strideEl, stepsTableEl, findingsEl, aiEl, notesEl, sprintTimingCard, hasTrack: !!track, runPose: () => void runPose(), metricsCard: <MetricsCard n={allNumbers} stepCount={stride?.count ?? null} hasTrack={!!track} />, aiCard: <AiCoachingCard report={report} findings={ca?.findings ?? []} hasTrack={!!track} onJump={jump} onAnalyze={() => setPanel('ai')} />, nextSteps: <NextStepsCard videoId={video.id} findings={ca?.findings ?? []} report={report} />, findingsCount: ca?.findings.length ?? 0, notesCount: visibleNotes.length, fps: track?.fps ?? fps, poseModel: track?.model ?? null, calibrated: !!calib, laneGrade: laneFit?.grade ?? null, scaleSource: scale?.source ?? null, url, t, dur, steps: testSteps, allSteps: running ? steps : [], running, movement: mv, jump, numbers: allNumbers, stride, playing, title: shownName, athleteId, lanes: laneFit?.n ?? 0, follows: !!follows, heightM, manualSteps: !!stepEdits.manualOnly };
   if (workspace) return <div ref={rootRef} className="flex flex-col flex-1 min-h-0 min-w-0 bg-[#091321]">{workspace(parts)}</div>;
   return (
     <div ref={rootRef} className={embedded ? 'relative text-zinc-100 flex flex-col [--stage-h:56vh] xl:[--stage-h:calc(100dvh-420px)]' : 'fixed inset-0 z-30 bg-[#070E1A] text-zinc-100 flex flex-col overflow-y-auto xl:overflow-hidden [--stage-h:56vh] xl:[--stage-h:calc(100dvh-360px)]'}>

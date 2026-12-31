@@ -91,7 +91,7 @@ function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, o
 
   const bottomTitle = (
     <>
-      <span>{bottomView === 'frames' ? 'Frame timeline · foot contacts' : 'Events · speed'}</span>
+      <span>{bottomView === 'frames' ? (p.running ? 'Frames · foot contacts' : 'Frames') : (p.running ? 'Events · speed' : 'Events')}</span>
       <span className="flex gap-1 normal-case tracking-normal">
         {(['frames', 'events'] as const).map((v) => (
           <button key={v} type="button" onClick={() => setBottomView(v)} className={`h-6 px-2 rounded text-[11px] font-semibold ${bottomView === v ? 'bg-[#35281E] text-[#FFAB6B]' : 'text-[#9CB0CD] hover:bg-[#182A43]'}`}>{v === 'frames' ? 'Frames' : 'Events'}</button>
@@ -107,7 +107,7 @@ function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, o
   return (
     <DockLayout dock={dock} set={set} narrow={narrow} focus={focus} left={left} right={right} bottom={bottom} bottomTitle={bottomTitle}>
       {p.labEl}
-      <div className="h-full flex flex-col min-h-0 gap-2.5 p-3 md:p-4">
+      <div className={`h-full flex flex-col min-h-0 gap-2.5 p-3 md:p-4 ${narrow ? 'overflow-y-auto' : ''}`}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] leading-tight font-bold text-white truncate">{nameOf(who) || 'No athlete on this clip'}</h1>
@@ -118,7 +118,9 @@ function Placed({ p, owner, athletes, dock, set, narrow, focus, onFocus, left, o
         {p.newAthEl}
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">{p.toolsRail}<span className="flex-1" /><div className="flex items-center gap-1.5">{p.actionsEl}<button type="button" onClick={onDelete} title={deleteLabel(clip)} aria-label={deleteLabel(clip)} className="h-9 w-9 rounded-md border border-[#26354B] grid place-items-center text-[#C8D6EA] hover:bg-[#3A1F24] hover:border-[#8A3B45] hover:text-[#FF9AA5]"><Trash2 className="w-4 h-4" /></button></div></div>
         {p.drawBar}{p.moreBar}
-        <div ref={stageBox} className="flex-1 min-h-[180px] min-w-0 flex items-center [&>div]:w-full" style={{ ['--stage-h' as string]: `${stageH}px` }}>{p.stageEl}</div>
+        {narrow
+          ? <div className="shrink-0 min-w-0 flex items-center [&>div]:w-full" style={{ ['--stage-h' as string]: dock.bottom ? 'max(240px, calc(100dvh - 550px))' : 'max(320px, calc(100dvh - 380px))' }}>{p.stageEl}</div>
+          : <div ref={stageBox} className="flex-1 min-h-[180px] min-w-0 flex items-center [&>div]:w-full" style={{ ['--stage-h' as string]: `${stageH}px` }}>{p.stageEl}</div>}
         {p.compareBar}{p.poseMsgEl}
         <div className="rounded-md bg-[#14233A] px-2 py-1">{p.playbackEl}</div>
         {p.choicesEl}{p.errEl}
@@ -145,6 +147,19 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
       if (v == null) return { label, value: null, unit, status: 'Unavailable' as Status, why: p.follows ? 'Camera follows the runner' : 'Needs the lane set' };
       return { label, value: v, unit, status: (laneOk ? 'Verified' : 'Estimated') as Status, why: laneOk ? `Lane: ${p.lanes} cones` : p.scaleSource === 'height' ? 'Scaled from height' : 'Lane not checked' };
     };
+    const mv = p.movement;
+    if (mv.kind === 'upper' && mv.shoulder) {
+      const sh = mv.shoulder, est = 'Estimated' as Status;
+      const plane = sh.view === 'front' ? 'Filmed from the front: arm raised out to the side' : 'Filmed from the side: arm raised forward';
+      return [
+        { label: 'Left arm, highest', value: String(Math.round(sh.left)), unit: '°', status: est, why: plane },
+        { label: 'Right arm, highest', value: String(Math.round(sh.right)), unit: '°', status: est },
+        { label: 'Left-right difference', value: String(Math.round(sh.diff)), unit: '°', status: est },
+        { label: 'Trunk lean at the top', value: sh.trunkAtPeak.toFixed(1), unit: '°', status: est, why: 'Leaning the trunk adds range the shoulder did not make' },
+        { label: 'Raises', value: String(sh.raises), unit: '', status: est },
+      ];
+    }
+    if (!p.running) return [pose('Trunk lean', n.trunk_lean_deg, '°', 1), pose('L-R knee difference', n.knee_asym_pct, '%', 1)];
     return [
       pose('Step rate', n.step_rate_hz, '/s', 2),
       pose('Ground contact', n.contact_ms, 'ms', 0, `Each frame is ${frameMs.toFixed(0)} ms at ${p.fps} fps: can be off by a frame at touchdown and at toe-off`),
@@ -154,12 +169,12 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
       dist('Step length', n.step_length_m, 'm'),
       dist('Speed (step × rate)', n.speed_from_steps_ms, 'm/s'),
     ];
-  }, [n, p.hasTrack, p.stride, p.manualSteps, p.fps, frameMs, laneOk, p.lanes, p.follows, p.scaleSource]);
+  }, [p.movement, p.running, n, p.hasTrack, p.stride, p.manualSteps, p.fps, frameMs, laneOk, p.lanes, p.follows, p.scaleSource]);
 
   const contacts = p.steps.filter((s) => s.contactMs != null);
   const maxC = Math.max(1, ...contacts.map((s) => s.contactMs!));
   const tracked = fmt(n.tracked_pct, 0);
-  const calText = p.calibrated && p.laneGrade ? `Lane · ${GRADE_TEXT[p.laneGrade as keyof typeof GRADE_TEXT] ?? p.laneGrade}` : p.scaleSource === 'height' && p.heightM ? `Scaled from height ${p.heightM.toFixed(2)} m (estimate)` : 'Calibration not set';
+  const calText = !p.running ? '' : p.calibrated && p.laneGrade ? `Lane · ${GRADE_TEXT[p.laneGrade as keyof typeof GRADE_TEXT] ?? p.laneGrade}` : p.scaleSource === 'height' && p.heightM ? `Scaled from height ${p.heightM.toFixed(2)} m (estimate)` : 'Calibration not set';
   return (
     <div className="flex flex-col">
       {rows.map((r) => (
@@ -172,7 +187,8 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
           {r.why && <div className="text-[11px] text-[#9CB0CD] leading-snug">{r.why}</div>}
         </div>
       ))}
-      <div className={`${SMALLCAPS} mt-4`}>Contact time by step</div>
+      {p.hasTrack && <div className="pt-2.5 text-[12px] text-[#C8D6EA]">Movement seen: <b className="text-white">{p.movement.label}</b></div>}
+      {p.running && <><div className={`${SMALLCAPS} mt-4`}>Contact time by step</div>
       {contacts.length ? (
         <div className="flex items-end gap-1 h-24 mt-2 border-b border-[#26354B]" aria-label="Contact time for each step">
           {contacts.map((s) => (
@@ -181,11 +197,11 @@ function MetricsPanel({ p, onFindings, onPlan }: { p: StudioParts; onFindings: (
           ))}
         </div>
       ) : <div className="text-[12px] text-[#9CB0CD] mt-1">{p.hasTrack ? 'No contacts measured in this clip.' : 'Run pose to measure contacts.'}</div>}
-      {contacts.length > 0 && <div className="flex gap-3 mt-1 text-[11px] text-[#9CB0CD]"><span><i className="inline-block w-2 h-2 rounded-full bg-[#FF842B] mr-1" />Left</span><span><i className="inline-block w-2 h-2 rounded-full bg-[#37C9FF] mr-1" />Right</span></div>}
+      {contacts.length > 0 && <div className="flex gap-3 mt-1 text-[11px] text-[#9CB0CD]"><span><i className="inline-block w-2 h-2 rounded-full bg-[#FF842B] mr-1" />Left</span><span><i className="inline-block w-2 h-2 rounded-full bg-[#37C9FF] mr-1" />Right</span></div>}</>}
       <div className="mt-4 text-[12px] leading-relaxed">
         <div style={{ color: tracked != null && +tracked >= 90 ? '#3CE8B2' : '#E3B85F' }}>{p.hasTrack ? `Tracking: ${tracked ?? '—'}% of frames` : 'Tracking: pose not run'}</div>
         <div className="text-[#9CB0CD]">{calText}</div>
-        <div className="text-[#9CB0CD]">{p.fps} fps · pose {p.poseModel ?? '—'}</div>
+        <div className="text-[#9CB0CD]">{Math.round(p.fps)} fps · pose {p.poseModel ?? '—'}</div>
       </div>
       {!p.hasTrack && <button type="button" onClick={p.runPose} className="mt-3 h-10 rounded-md bg-[#37C9FF] text-[#06121F] text-[13px] font-bold">Run pose</button>}
       <button type="button" onClick={onFindings} className="mt-3 h-10 rounded-md border border-[#26354B] text-[13px] font-semibold text-[#E3EAF6] hover:bg-[#182A43]">Review findings</button>

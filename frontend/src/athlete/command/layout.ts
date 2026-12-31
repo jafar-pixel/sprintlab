@@ -34,10 +34,10 @@ export function useNarrow() {
   return narrow;
 }
 
-/** The dock state of one workspace. On narrow screens the side docks start closed and open as overlays. */
+/** The dock state of one workspace. On narrow screens all docks start closed and open as overlays. */
 export function useDock(coach: string, ws: WorkspaceId, narrow: boolean) {
   const [dock, setDock] = useState<Dock>(() => read(coach, ws));
-  useEffect(() => { const d = read(coach, ws); setDock(narrow ? { ...d, left: false, right: false } : d); }, [coach, ws, narrow]);
+  useEffect(() => { const d = read(coach, ws); setDock(narrow ? { ...d, left: false, right: false, bottom: false } : d); }, [coach, ws, narrow]);
   const set = useCallback((patch: Partial<Dock>) => {
     setDock((cur) => {
       const next = clampDock({ ...cur, ...patch });
@@ -47,7 +47,7 @@ export function useDock(coach: string, ws: WorkspaceId, narrow: boolean) {
   }, [coach, ws, narrow]);
   const reset = useCallback(() => {
     try { localStorage.removeItem(key(coach, ws)); } catch { /* storage unavailable */ }
-    setDock(narrow ? { ...DEFAULT_DOCK, left: false, right: false } : DEFAULT_DOCK);
+    setDock(narrow ? { ...DEFAULT_DOCK, left: false, right: false, bottom: false } : DEFAULT_DOCK);
   }, [coach, ws, narrow]);
   return { dock, set, reset };
 }

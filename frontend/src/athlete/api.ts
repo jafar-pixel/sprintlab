@@ -115,6 +115,12 @@ export const BASE_DRILLS: Drill[] = [
 ];
 export const drillName = (key: string | null | undefined, extra: { key: string; name: string }[] = []) =>
   [...extra, ...BASE_DRILLS].find((d) => d.key === key)?.name ?? (key ? niceKey(key) : 'Drill');
+/** Clips that are not runs: body/posture/mobility tests and strength lifts. Steps, foot contacts and camera following are for runs only. */
+const NOT_RUNNING = new Set(['body', 'Body Check', 'split_squat', 'rdl']);
+export const isRunningClip = (drill: string | null | undefined) => !drill || !(NOT_RUNNING.has(drill) || /^(assess_|mob_|str_)/.test(drill));
+/** A clip's display name: its own title unless that is just a phone file name. */
+export const clipName = (title: string | null | undefined, drill: string | null | undefined) =>
+  title && !/^(downloaded ?video|img_?\d+|vid_?\d+|movie|video|training-clip|\d+)(\.\w+)?$/i.test(title.trim()) ? title : drillName(drill);
 const niceKey = (k: string) => { const s = k.replace(/^(plan|ex)_/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 export function usePrescribed(athleteId: string | null | undefined) {
