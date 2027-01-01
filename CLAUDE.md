@@ -57,7 +57,7 @@ Source: jl-pulse PR #79 (`proven/intelligence-rules-v1`, `docs/proven-intelligen
 ## Code map
 - `frontend/` React + TypeScript + Vite + Tailwind v4, lucide-react. Supabase client `src/proven/cloud.ts` (`sb`).
   - `src/athlete/App.tsx` → `Workspace.tsx` (current shell for everyone), `WorkspaceTabs.tsx`
-  - Training: `TrainingPlayer.tsx` (session player), `SetCamera.tsx` (set recorder/player), `CompareStudio.tsx`, `trainingData.ts` (every set saved; clip queue in IndexedDB), `trainingPlan.ts`, `videoReps.ts` (AI rep count from pose), `trainingReps.ts` (10 sensor detectors), `SensorBar.tsx`, `sensors.ts` (BLE: HR, WitMotion, Holyiot, phone)
+  - Training: `TrainingPlayer.tsx` (session player, Ladder layout: `workout/Stage.tsx` demo + set on the video + coach bubble, `workout/SetLog.tsx` Log · Effort · Reps · Weight · Rest; the count follows the athlete: `workout/liveCount.ts` live camera pose or sensor reps, else confirm after the set; `workout/voice.ts` Joe voice clips in `public/voice/joe/`), `SetCamera.tsx` (set recorder/player), `CompareStudio.tsx`, `trainingData.ts` (every set saved; clip queue in IndexedDB), `trainingPlan.ts`, `videoReps.ts` (AI rep count from pose), `trainingReps.ts` (10 sensor detectors), `SensorBar.tsx`, `sensors.ts` (BLE: HR, WitMotion, Holyiot, phone)
   - Programs: `Today.tsx`, `SelfGuided.tsx` + `selfGuided.ts`, `Prescribe.tsx`, `PlanEditor.tsx`, `training.ts`
   - Drill cards: `DrillCard.tsx`, `DrillTracker.tsx` (My tracking + How it's measured), `drillLibrary.json` (307 drills), `drillArt.ts`, `figureRegions.ts`, `../proven/muscleStatus.ts`
   - Video: `Studio.tsx`, `AnalysisCards.tsx`, `pose.ts`, `Record.tsx`, `Library.tsx`, `api.ts`

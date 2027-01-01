@@ -1,13 +1,16 @@
 // The set's camera and player, inside the training session: record or upload the set, watch it
 // back with the skeleton, step frame by frame, slow it down, compare it with an earlier clip.
 // Pose runs as soon as there's a clip and the AI counts the reps for the drill.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { Camera, ChevronLeft, ChevronRight, Columns2, Maximize, Pause, Play, RotateCcw, SwitchCamera, Trash2, Upload, User } from 'lucide-react';
-import { drawPose, measure, poseAt, trackClip } from './pose';
+import { detectLive, drawPose, measure, poseAt, trackClip } from './pose';
 import type { PoseTrack } from './pose';
 import { countVideoReps } from './videoReps';
 import type { VideoReps } from './videoReps';
 import type { Mode } from './trainingReps';
+import { LiveTrack } from './workout/liveCount';
+import type { LiveCount } from './workout/liveCount';
 
 export interface SetClip { blob: Blob; url: string; recorded: boolean }
 export interface SetAnalysis { vr: VideoReps; track: PoseTrack; measurements: Record<string, number> }
@@ -18,9 +21,16 @@ const SPEEDS = [1, 0.5, 0.25];
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const ctl = 'h-10 min-w-10 px-2 rounded-lg grid place-items-center text-[#D6DEEB] hover:bg-[#111E33]';
 
-export function SetCamera({ mode, clip, onClip, onAnalysis, onCompare, heightM = null }: {
+export interface SetCameraHandle { record: () => void; stop: () => void }
+
+export function SetCamera({ mode, clip, onClip, onAnalysis, onCompare, heightM = null, onLive, onRecording, ref }: {
   mode: Mode | null; clip: SetClip | null; onClip: (c: SetClip | null) => void; onAnalysis: (a: SetAnalysis | null) => void;
   onCompare?: (c: SetClip, track: PoseTrack | null) => void; heightM?: number | null;
+  /** the live rep count while recording (the voice counts from this) */
+  onLive?: (c: LiveCount, track: PoseTrack) => void;
+  onRecording?: (on: boolean) => void;
+  /** record(): open the camera and start recording (the next set, hands-free); stop(): the set is done */
+  ref?: Ref<SetCameraHandle>;
 }) {
   const live = useRef<HTMLVideoElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
@@ -44,8 +54,12 @@ export function SetCamera({ mode, clip, onClip, onAnalysis, onCompare, heightM =
   const [speed, setSpeed] = useState(1);
   const [skeleton, setSkeleton] = useState(true);
 
+  const liveOn = useRef(false);
+  const modeRef = useRef(mode);
+  const onLiveRef = useRef(onLive);
+  useEffect(() => { modeRef.current = mode; onLiveRef.current = onLive; });
   const stopCam = () => { stream.current?.getTracks().forEach((x) => x.stop()); stream.current = null; setCam(false); };
-  useEffect(() => stopCam, []);
+  useEffect(() => () => { liveOn.current = false; stopCam(); }, []);
   useEffect(() => {
     if (!recording) return;
     const t0 = Date.now(); const id = setInterval(() => setSecs((Date.now() - t0) / 1000), 100);
@@ -89,13 +103,29 @@ export function SetCamera({ mode, clip, onClip, onAnalysis, onCompare, heightM =
     return () => cancelAnimationFrame(raf);
   }, [track, skeleton]);
 
-  async function openCam(f = facing) {
-    setErr(null); stopCam();
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } });
-      stream.current = s; setCam(true);
-      requestAnimationFrame(() => { if (live.current) { live.current.srcObject = s; void live.current.play().catch(() => {}); } });
-    } catch (e) { setErr(`Camera not available: ${(e as Error).message}. Upload a clip instead.`); }
+  // Live pose while recording: about 15 frames a second, counted twice a second.
+  function liveLoop() {
+    const v = live.current; if (!v) return;
+    const lt = new LiveTrack(v.videoWidth || 1280, v.videoHeight || 720);
+    const t0 = performance.now(); let lastCount = 0, last = 0, busy = false, best = -1;
+    liveOn.current = true;
+    const tick = () => {
+      if (!liveOn.current) return;
+      const now = performance.now();
+      if (!busy && now - last >= 66 && live.current) {
+        busy = true; last = now;
+        void detectLive(live.current).then((people) => {
+          lt.add((now - t0) / 1000, people);
+          if (now - lastCount >= 500) {
+            lastCount = now;
+            const c = lt.count(modeRef.current);
+            if (c.reps > best) { best = c.reps; onLiveRef.current?.(c, lt.track()); }
+          }
+        }).catch(() => undefined).finally(() => { busy = false; });
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
   function startRec() {
     if (!stream.current) return;
@@ -104,8 +134,23 @@ export function SetCamera({ mode, clip, onClip, onAnalysis, onCompare, heightM =
     r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     r.onstop = () => { const blob = new Blob(chunks.current, { type: r.mimeType || mime || 'video/webm' }); stopCam(); onClip({ blob, url: URL.createObjectURL(blob), recorded: true }); };
     r.start(500); rec.current = r; setSecs(0); setRecording(true);
+    if (onLiveRef.current) liveLoop();
   }
-  function stopRec() { rec.current?.stop(); setRecording(false); }
+  function stopRec() { liveOn.current = false; if (rec.current?.state === 'recording') rec.current.stop(); setRecording(false); }
+  async function openCam(f = facing, thenRecord = false) {
+    setErr(null); stopCam();
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } });
+      stream.current = s; setCam(true);
+      requestAnimationFrame(() => { if (live.current) { live.current.srcObject = s; void live.current.play().catch(() => {}).then(() => { if (thenRecord) startRec(); }); } });
+    } catch (e) { setErr(`Camera not available: ${(e as Error).message}. Upload a clip instead.`); }
+  }
+  const recRef = useRef(false);
+  useImperativeHandle(ref, () => ({
+    record: () => { if (!recRef.current) void openCam(facing, true); },
+    stop: () => { if (recRef.current) stopRec(); },
+  }));
+  useEffect(() => { recRef.current = recording; onRecording?.(recording); }, [recording]); // eslint-disable-line react-hooks/exhaustive-deps
   function pick(f: File | undefined) { if (!f) return; stopCam(); onClip({ blob: f, url: URL.createObjectURL(f), recorded: false }); }
   const step = (d: number) => { const v = vid.current; if (!v) return; v.pause(); setPlaying(false); v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d / (track?.fps || 30))); };
   const toggle = () => { const v = vid.current; if (!v) return; if (v.paused) { void v.play(); setPlaying(true); } else { v.pause(); setPlaying(false); } };

@@ -15,7 +15,7 @@ def sharp(f):
     al = cv2.resize(a[..., 3], None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR)
     return Image.fromarray(np.dstack([cv2.cvtColor(rgb, cv2.COLOR_BGR2RGB), al]), 'RGBA')
 
-def make(src, dst):
+def make(src, dst, logo_on=True):
     im = Image.open(src)
     frames = [sharp(f) for f in ImageSequence.Iterator(im)]
     dur = (im.info.get('duration') or 100) * SLOW / 1000
@@ -47,11 +47,11 @@ def make(src, dst):
         for k, m in enumerate(mids):
             fr = Image.open(f'{tmp}/{m}').convert('RGBA')
             fr.alpha_composite(gym.rings(W, H, (k / FPS) / period, gym.ORANGE))
-            fr.alpha_composite(logo, (int(W * .035), int(H * .035)))
+            if logo_on: fr.alpha_composite(logo, (int(W * .035), int(H * .035)))
             enc.stdin.write(fr.convert('RGB').tobytes())
         enc.stdin.close(); enc.wait()
     finally:
         shutil.rmtree(tmp)
 
 if __name__ == '__main__':
-    make(sys.argv[1], sys.argv[2])
+    make(sys.argv[1], sys.argv[2], logo_on='--no-logo' not in sys.argv)

@@ -28,6 +28,18 @@ export interface SetRecord {
   effort?: 'easy' | 'good' | 'hard' | 'max' | null;
   video: SetVideo | null; sensor: SetSensor | null;
   started_at: string; ended_at: string;
+  /** who counted the reps: the camera (pose), a sensor, or the athlete confirming after the set */
+  counted_by?: 'camera' | 'sensor' | 'athlete';
+  /** when each rep was counted, seconds from the start of the set (slowing reps show here) */
+  rep_times?: number[];
+  /** the set ended before the target (the athlete said it was done) */
+  ended_early?: boolean;
+  /** the equipment used, when the exercise can be done with more than one */
+  equipment?: string | null;
+  /** the athlete's note on this exercise */
+  note?: string | null;
+  /** rest taken after this set: planned and actual seconds, and whether the athlete changed it */
+  rest_planned_s?: number | null; rest_s?: number | null; rest_change?: 'skipped' | 'added' | null;
 }
 export interface TrainingRecord {
   source: 'self_guided' | 'program'; key: string; title: string; week: number | null;

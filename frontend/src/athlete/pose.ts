@@ -240,6 +240,23 @@ export function trackClip(src: Blob | string, onProgress?: (p: number) => void, 
   return run;
 }
 
+/** One frame of a live camera (the set camera while recording): every person the engine sees, flat [x, y, v] × 33. */
+export async function detectLive(video: HTMLVideoElement): Promise<number[][]> {
+  const lm = await getLandmarker();
+  if (!video.videoWidth || video.readyState < 2) return [];
+  const ts = Math.max(clock + 1, Math.round(performance.now()));
+  clock = ts;
+  const res = lm.detectForVideo(video, ts);
+  return ((res.landmarks ?? []) as Pt[][]).map((p) => p.flatMap((q) => [+q.x.toFixed(4), +q.y.toFixed(4), +(q.visibility ?? 1).toFixed(2)]));
+}
+/** The athlete among a live frame's people: the biggest at first, then the one nearest where they were. */
+export function liveAthlete(people: number[][], prev: { x: number; y: number } | null): number[] | null {
+  const pts = people.map((k) => Array.from({ length: 33 }, (_, i) => ({ x: k[i * 3], y: k[i * 3 + 1], visibility: k[i * 3 + 2] })));
+  const i = choosePerson(pts, prev);
+  return i < 0 ? null : people[i];
+}
+export const hipOfK = (k: number[]) => ({ x: (k[69] + k[72]) / 2, y: (k[70] + k[73]) / 2 });
+
 async function trackOne(src: Blob | string, onProgress?: (p: number) => void, seed?: Seed | null): Promise<PoseTrack> {
   try {
     return await trackOnce(src, onProgress, seed);

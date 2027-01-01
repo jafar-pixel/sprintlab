@@ -1,18 +1,20 @@
-// The Training Lab session player: one exercise at a time, sets, rest timer and voice, with the
-// set's camera / player (AI rep count) and the sensors. Every set is saved with the athlete's
-// count, the AI's count, the sensor reps and heart rate, and its clip.
+// The Training Lab session player (Ladder layout): the exercise demo fills the top with the set on it,
+// the set log sits under it, then what's next. The count follows the athlete: the voice says a number
+// only when the camera (pose) or a sensor counts a rep; with neither, the set is logged after it with one
+// tap, pre-filled from the plan. Every set is saved with who counted it, each rep's time, the clip, the
+// sensor data, the load, effort, notes and the rest taken.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Repeat, SkipForward, Video as VideoIcon, Volume2, VolumeX } from 'lucide-react';
+import { Plus, Repeat, Video as VideoIcon } from 'lucide-react';
 import LIB from './drillLibrary.json';
 import type { AthleteRow, Me, Video } from './api';
 import { CompareStudio } from './CompareStudio';
 import { DrillLink, findDrill } from './DrillCard';
-import { ExerciseDemo } from './lab/ExerciseDemo';
+import { measure } from './pose';
 import type { PoseTrack } from './pose';
 import { SensorBar } from './SensorBar';
 import type { SensorSummary } from './sensors';
 import { SetCamera } from './SetCamera';
-import type { SetAnalysis, SetClip } from './SetCamera';
+import type { SetAnalysis, SetCameraHandle, SetClip } from './SetCamera';
 import { drillHistory, keepClip, saveTrainingSession, sensorForSet } from './trainingData';
 import type { PlannedExercise, PlannedSession, SetRecord, TrainingRecord } from './trainingData';
 import { defaultDose, modeOfDrill } from './trainingReps';
@@ -25,17 +27,28 @@ import { allowed, loadRestrictions, NONE } from './train/adjust';
 import type { Restrictions } from './train/adjust';
 import { lastLoad, nextLoad } from './progressData';
 import type { Effort } from './progressData';
+import { Stage } from './workout/Stage';
+import { SetLog } from './workout/SetLog';
+import { useExerciseInfo } from './workout/exerciseInfo';
+import { repCue } from './workout/liveCount';
+import type { LiveCount } from './workout/liveCount';
+import { cueParts, introParts, restParts, say1, voice } from './workout/voice';
+import type { Part } from './workout/voice';
 
 const CARD = 'rounded-2xl border border-[#1C2A42] bg-[#0B1526]/90 p-4';
 const H = 'text-[20px] font-bold text-white';
 const DRILLS = [...new Set((LIB as { name: string }[]).map((d) => d.name))];
+/** Seconds without a new rep before the screen asks whether the set is done. */
+const STALL_S = 12;
+const VOICE_KEY = 'proven.voice';
+const voicePref = () => { try { return localStorage.getItem(VOICE_KEY) !== 'off'; } catch { return true; } };
+const counted = (e: PlannedExercise | undefined) => !!e && (e.unit === 'reps' || e.unit === 'contacts');
 
-function say(text: string, on: boolean) {
-  const ss = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  if (!ss || !on) return;
-  ss.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; ss.speak(u);
+/** Sensor reps inside the set so far, as seconds from the set's start. */
+function sensorRepTimes(s: SensorSummary | null, fromMs: number): number[] {
+  if (!s || s.t0 == null) return [];
+  return (s.motion?.reps ?? []).map((r) => (s.t0! + r.start * 1000 - fromMs) / 1000).filter((t) => t >= 0).map((t) => +t.toFixed(2));
 }
-const unitWord = (e: PlannedExercise) => (e.unit === 'reps' ? 'reps' : e.unit === 'contacts' ? 'contacts' : e.unit === 's' ? 'seconds' : 'metres');
 
 export function TrainingPlayer({ me, athlete, session: planned, source, programId = null, backLabel = 'Back', onClose, onSaved }: {
   me: Me; athlete: AthleteRow; session: PlannedSession; source: TrainingRecord['source']; programId?: string | null; backLabel?: string;
@@ -46,7 +59,7 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
   const [set, setSet] = useState(1);
   const [phase, setPhase] = useState<'work' | 'rest' | 'finish'>('work');
   const [left, setLeft] = useState(0);
-  const [voice, setVoice] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(voicePref);
   const [runTime, setRunTime] = useState('');
   const [load, setLoad] = useState('');
   const [effort, setEffort] = useState<Effort | null>(null);
@@ -70,24 +83,80 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
   const [ai, setAi] = useState<SetAnalysis | null>(null);
   const [compare, setCompare] = useState<{ clip: SetClip; track: PoseTrack | null; clips: Video[] } | null>(null);
   const [adding, setAdding] = useState('');
+  // live count (camera or sensor), the camera's state, the "set done?" prompt
+  const [live, setLive] = useState<LiveCount | null>(null);
+  const liveRef = useRef<LiveCount | null>(null);
+  const liveTrack = useRef<PoseTrack | null>(null);
+  const lastRepAt = useRef(0);
+  const [prompt, setPrompt] = useState<{ done: number } | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const usedCamera = useRef(false);
+  const cam = useRef<SetCameraHandle>(null);
+  const awaitClip = useRef<{ idx: number; title: string; drill: string } | null>(null);
+  const [equip, setEquip] = useState<Record<string, string>>({});
+  const [exNotes, setExNotes] = useState<Record<string, string>>({});
+  const restFrom = useRef<{ at: number; change: SetRecord['rest_change'] } | null>(null);
   const uploads = useRef<Promise<void>[]>([]);
   const started = useRef(new Date().toISOString());
-  const voiceRef = useRef(voice); voiceRef.current = voice;
   const E = exercises[ex];
+  const info = useExerciseInfo(E?.name);
+  const nextE = exercises[ex + 1];
+  const nextInfo = useExerciseInfo(nextE?.name);
   const mode = useMemo(() => (E ? modeOfDrill(E.name, findDrill(E.name)?.cat) : null), [E]);
-  const announce = (i: number, list = exercises) => { const e = list[i]; if (e) say(`${e.name}. ${e.sets} sets of ${e.target} ${unitWord(e)}${e.perSide ? ' each side' : ''}.`, voiceRef.current); };
-  useEffect(() => { announce(0); return () => window.speechSynthesis?.cancel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { voice.on = voiceOn; try { localStorage.setItem(VOICE_KEY, voiceOn ? 'on' : 'off'); } catch { /* private mode */ } if (!voiceOn) voice.stop(); }, [voiceOn]);
+  const say = (parts: Part[]) => voice.say(parts);
+  useEffect(() => { if (E) say(introParts(E, 1)); return () => voice.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const resetLive = () => { liveRef.current = null; liveTrack.current = null; setLive(null); setPrompt(null); };
+  /** The rest just taken goes on the set before it. */
+  const endRest = (skipped: boolean) => {
+    const r = restFrom.current; restFrom.current = null;
+    if (!r) return;
+    const secs = Math.round((Date.now() - r.at) / 1000);
+    const change = skipped ? 'skipped' : r.change;
+    setLogs((l) => l.map((x, i) => (i === l.length - 1 ? { ...x, rest_s: secs, rest_change: change ?? null } : x)));
+  };
+  const go = (list = exercises, i = ex, s = set) => {
+    setPhase('work'); setSetAt(Date.now()); resetLive(); setClip(null); setAi(null);
+    const e = list[i]; if (e) say(introParts(e, s));
+    if (usedCamera.current && cameraOpen && counted(e)) setTimeout(() => cam.current?.record(), 0);
+  };
   useEffect(() => {
     if (phase !== 'rest') return;
     const id = setInterval(() => setLeft((s) => {
-      if (s <= 1) { clearInterval(id); setPhase('work'); setSetAt(Date.now()); say('Go.', voiceRef.current); return 0; }
-      if (s === 11) say('Ten seconds.', voiceRef.current);
+      if (s <= 1) { clearInterval(id); endRest(false); go(); return 0; }
+      if (s === 11) say(say1('ten-seconds', 'Ten seconds.'));
       return s - 1;
     }), 1000);
     return () => clearInterval(id);
-  }, [phase]);
-  // The AI's count fills the counter; the athlete can still correct it.
-  useEffect(() => { if (ai && phase === 'work' && aiTrusted(ai)) setCount(ai.vr.reps); }, [ai]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A clip's AI count (after the set is filmed) fills the counter; the athlete can still correct it.
+  useEffect(() => { if (ai && phase === 'work' && aiTrusted(ai) && !liveRef.current) setCount(ai.vr.reps); }, [ai]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** A new rep was counted: say it, and end the set at the target. */
+  const onRep = (c: LiveCount) => {
+    if (phase !== 'work' || !counted(E)) return;
+    if (c.reps <= (liveRef.current?.reps ?? 0)) return;
+    liveRef.current = c; setLive(c); setCount(c.reps); lastRepAt.current = Date.now(); setPrompt(null);
+    const cue = cueParts(repCue(c.reps, E.target));
+    if (c.reps >= E.target) doneRef.current({ done: c.reps, lead: cue });
+    else say(cue);
+  };
+  const onRepRef = useRef(onRep); onRepRef.current = onRep;
+  // Sensor reps count live when the camera isn't filming the set.
+  useEffect(() => {
+    if (phase !== 'work' || recording || !counted(E)) return;
+    const times = sensorRepTimes(sensors, setAt);
+    if (times.length) onRepRef.current({ reps: times.length, times, tracked_pct: 100, source: 'sensor' });
+  }, [sensors]); // eslint-disable-line react-hooks/exhaustive-deps
+  // No new rep for a while: ask (quietly) whether the set is done.
+  useEffect(() => {
+    if (phase !== 'work' || !live || live.reps >= (E?.target ?? 0)) return;
+    const id = setInterval(() => { if (Date.now() - lastRepAt.current > STALL_S * 1000 && liveRef.current) setPrompt({ done: liveRef.current.reps }); }, 1000);
+    return () => clearInterval(id);
+  }, [phase, live, E]);
 
   useEffect(() => { let on = true; void loadRestrictions(athlete.id).then((r) => on && setRx(r)).catch(() => undefined); return () => { on = false; }; }, [athlete.id]);
   // The suggested load for an exercise starts from the last load the athlete used for it.
@@ -109,40 +178,67 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
     const list = exercises.map((e, i) => (i === ex ? { ...exerciseFrom(g.name, d), slot: e.slot } : e));
     setExercises(list); setSwapping(false); jump(ex, list);
   };
-  const go = () => { setPhase('work'); setSetAt(Date.now()); };
-  const setDone = () => {
+
+  const onClip = (c: SetClip | null) => {
+    setClip(c);
+    const w = awaitClip.current;
+    if (!c || !w) return;
+    // The set already ended at its last rep: keep its clip with the live pose.
+    awaitClip.current = null; setClip(null);
+    const tr = liveTrack.current;
+    uploads.current.push(keepClip(me, { athleteId: athlete.id, drill: w.drill, title: w.title, recorded: c.recorded, blob: c.blob, track: tr, measurements: tr ? measure(tr, me.heightM ?? null) : {} })
+      .then((id) => setLogs((l) => l.map((x, i) => (i === w.idx && x.video ? { ...x, video: { ...x.video, id, queued: !id } } : x)))));
+  };
+
+  const setDone = (o: { done?: number; lead?: Part[]; early?: boolean } = {}) => {
     const now = Date.now();
+    const lv = liveRef.current;
+    const done = o.done ?? count;
     const rec: SetRecord = {
-      exercise: E.name, set, target: E.target, unit: E.unit, done: count,
+      exercise: E.name, set, target: E.target, unit: E.unit, done,
       time_s: E.unit === 'm' && runTime.trim() && Number.isFinite(Number(runTime)) ? Number(runTime) : null,
       load: E.unit === 'reps' && load.trim() ? load.trim() : null,
       effort: E.unit === 'reps' ? effort : null,
-      video: ai ? { id: null, queued: true, reps: ai.vr.reps, unit: ai.vr.unit, signal: ai.vr.signal, tracked_pct: ai.vr.tracked_pct } : clip ? { id: null, queued: true, reps: null, unit: 'reps', signal: '', tracked_pct: 0 } : null,
+      video: ai ? { id: null, queued: true, reps: ai.vr.reps, unit: ai.vr.unit, signal: ai.vr.signal, tracked_pct: ai.vr.tracked_pct }
+        : recording && lv?.source === 'camera' ? { id: null, queued: true, reps: lv.reps, unit: 'reps', signal: 'live camera', tracked_pct: lv.tracked_pct }
+          : clip ? { id: null, queued: true, reps: null, unit: 'reps', signal: '', tracked_pct: 0 } : null,
       sensor: sensorForSet(sensors, setAt, now),
       started_at: new Date(setAt).toISOString(), ended_at: new Date(now).toISOString(),
+      counted_by: lv ? lv.source : 'athlete',
+      ...(lv?.times.length ? { rep_times: lv.times } : {}),
+      ...(counted(E) && done < E.target ? { ended_early: true } : {}),
+      equipment: equip[E.name] ?? null, note: exNotes[E.name]?.trim() || null,
+      rest_planned_s: set < E.sets ? E.restS : ex + 1 < exercises.length ? Math.min(120, E.restS) : null,
     };
-    const idx = logs.length;
+    const idx = logsRef.current.length;
     setLogs((l) => [...l, rec]);
-    if (clip) {
+    if (recording) { awaitClip.current = { idx, drill: E.name, title: `${E.name} · set ${set}` }; cam.current?.stop(); }
+    else if (clip) {
       const c = clip, a = ai;
       uploads.current.push(keepClip(me, { athleteId: athlete.id, drill: E.name, title: `${E.name} · set ${set}`, recorded: c.recorded, blob: c.blob, track: a?.track ?? null, measurements: a?.measurements ?? {} })
         .then((id) => setLogs((l) => l.map((x, i) => (i === idx && x.video ? { ...x, video: { ...x.video, id, queued: !id } } : x)))));
     }
-    setClip(null); setAi(null); setRunTime('');
+    setClip(null); setAi(null); setRunTime(''); setPrompt(null);
     const up = E.unit === 'reps' && set < E.sets ? nextLoad(load, effort) : null;
     setLoadNote(up ? `Set ${set} felt easy, so set ${set + 1} goes up to ${up}.` : null);
     if (up) setLoad(up);
     setEffort(null);
-    if (set < E.sets) { setSet(set + 1); setCount(E.target); setLeft(E.restS); setPhase('rest'); say(`Rest ${E.restS} seconds.`, voice); return; }
-    nextExercise();
+    restFrom.current = { at: now, change: null };
+    if (set < E.sets) { setSet(set + 1); setCount(E.target); setLeft(E.restS); setPhase('rest'); say([...(o.lead ?? []), ...restParts(E.restS)]); return; }
+    nextExercise(o.lead);
   };
+  const doneRef = useRef(setDone); doneRef.current = setDone;
   const jump = (n: number, list = exercises) => {
-    setEx(n); setSet(1); setCount(list[n].target); setDrillAt(Date.now()); setClip(null); setAi(null); go(); announce(n, list);
+    if (recording) cam.current?.stop();
+    restFrom.current = null;
+    setEx(n); setSet(1); setCount(list[n].target); setDrillAt(Date.now()); go(list, n, 1);
   };
-  const nextExercise = () => {
-    if (ex + 1 >= exercises.length) { setPhase('finish'); say('Session done. How hard was it?', voice); return; }
-    const n = ex + 1; setEx(n); setSet(1); setCount(exercises[n].target); setDrillAt(Date.now()); setClip(null); setAi(null);
-    setLeft(Math.min(120, exercises[ex].restS)); setPhase('rest'); announce(n);
+  const nextExercise = (lead: Part[] = []) => {
+    resetLive();
+    if (ex + 1 >= exercises.length) { setPhase('finish'); say([...lead, ...say1('session-done', 'Session done. How hard was it?')]); return; }
+    const n = ex + 1, r = Math.min(120, exercises[ex].restS);
+    setEx(n); setSet(1); setCount(exercises[n].target); setDrillAt(Date.now()); setClip(null); setAi(null);
+    setLeft(r); setPhase('rest'); say([...lead, ...restParts(r)]);
   };
   const addExercise = (name: string) => {
     const d = findDrill(name); if (!d) return;
@@ -168,90 +264,53 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
   };
   const doneOf = (name: string) => logs.filter((l) => l.exercise === name).length;
   const queued = logs.filter((l) => l.video?.queued && l.video.id == null).length;
+  const counting: 'camera' | 'sensor' | null = recording && counted(E) ? 'camera' : live?.source === 'sensor' ? 'sensor' : null;
+  const restNext = E ? (set === 1 && logs.length ? `Next: ${E.name}` : `Next: ${E.unit === 'm' ? 'run' : 'set'} ${set} of ${E.sets}`) : '';
 
   return (
-    <div className="grid xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start max-w-7xl">
+    <div className="grid xl:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start max-w-7xl" onPointerDown={() => voice.unlock()}>
       <div className="flex flex-col gap-3 min-w-0">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onClose} className="shrink-0 whitespace-nowrap text-sm text-[#FF9A4A] font-semibold">‹ {backLabel}</button>
           <span className="min-w-0 text-[13px] text-[#8A9AB5] truncate">{planned.title}</span>
-          <button type="button" onClick={() => { setVoice((v) => !v); window.speechSynthesis?.cancel(); }} className="ml-auto shrink-0 whitespace-nowrap h-9 px-3 rounded-lg border border-[#2A3A56] flex items-center gap-1.5 text-[13px]">{voice ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}Voice {voice ? 'on' : 'off'}</button>
+          {E && phase !== 'finish' && <span className="ml-auto shrink-0 text-[13px] text-[#8A9AB5]">Exercise {ex + 1} of {exercises.length}{E.slot ? ` · ${E.slot}` : ''}</span>}
         </div>
 
         {phase !== 'finish' && E && (
-          <div className={`${CARD} flex flex-col gap-4`}>
-            <div className="flex items-center gap-2 text-[13px] text-[#8A9AB5]">Exercise {ex + 1} of {exercises.length}{E.slot ? ` · ${E.slot}` : ''}</div>
-            <div className="flex flex-wrap items-baseline gap-3">
-              <DrillLink name={E.name} className="text-[28px] font-black text-white text-left leading-tight" />
-              <span className="text-[18px] font-bold text-[#FF9A4A]">{E.dose}</span>
-            </div>
-            {phase !== 'rest' && <ExerciseDemo name={E.name} dose={E.dose} />}
-            <div className="flex gap-1.5">
-              {Array.from({ length: E.sets }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i + 1 < set || (i + 1 === set && phase === 'rest') ? 'bg-[#2BFF88]' : i + 1 === set ? 'bg-[#FF7A1A]' : 'bg-[#1C2A42]'}`} />)}
-            </div>
-
-            {phase === 'rest' ? (
-              <div className="rounded-2xl bg-[#0D1728] border border-[#1C2A42] p-6 flex flex-col items-center gap-3">
-                <div className="text-[14px] text-[#8A9AB5]">Rest, then set {set}{set === 1 ? ` of ${E.name}` : ''}</div>
-                <div className="text-[64px] font-black tabular-nums text-white leading-none">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</div>
-                {logs.length > 0 && <LastSet r={logs[logs.length - 1]} />}
-                <button type="button" onClick={() => { setLeft(0); go(); say('Go.', voice); }} className="h-10 px-4 rounded-xl border border-[#2A3A56] flex items-center gap-2 text-sm"><SkipForward className="w-4 h-4" />Skip rest</button>
-              </div>
-            ) : (
-              <>
-                <SetCamera mode={mode} clip={clip} onClip={setClip} onAnalysis={setAi} heightM={me.heightM} onCompare={(c, tr) => void openCompare(c, tr)} />
-                <div className="rounded-2xl bg-[#0D1728] border border-[#1C2A42] p-5 flex flex-col items-center gap-4">
-                  {E.unit === 'm' ? (
-                    // A sprint: each set is one run. Record the run and its time, not metres.
-                    <>
-                      <div className="text-[15px] text-[#C9D4E5]">Run {set} of {E.sets}{E.target ? ` · ${E.target} m` : ''}</div>
-                      <label className="flex flex-col items-center gap-1">
-                        <span className="text-[13px] text-[#8A9AB5]">Time (s)</span>
-                        <input value={runTime} onChange={(e) => setRunTime(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" placeholder="–.––" aria-label="Run time in seconds"
-                          className="w-40 h-14 rounded-xl bg-[#111E33] border border-[#2A3A56] text-center text-[32px] font-black tabular-nums" />
-                      </label>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-[15px] text-[#C9D4E5]">Set {set} of {E.sets}{E.perSide ? ' · each side' : ''}</div>
-                      <div className="flex items-center gap-5">
-                        <button type="button" aria-label="One less" onClick={() => setCount((c) => Math.max(0, c - (E.unit === 's' ? 5 : 1)))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">−</button>
-                        <div className="text-center"><div className="text-[56px] font-black tabular-nums leading-none">{count}</div><div className="text-[13px] text-[#8A9AB5]">{E.unit === 's' ? 'seconds held' : E.unit === 'contacts' ? 'contacts' : 'reps'}{ai && aiTrusted(ai) ? ' · counted by video' : ''}</div></div>
-                        <button type="button" aria-label="One more" onClick={() => setCount((c) => c + (E.unit === 's' ? 5 : 1))} className="w-12 h-12 rounded-full border border-[#2A3A56] text-2xl">+</button>
-                      </div>
-                      {E.unit === 'reps' && (
-                        <>
-                          <label className="flex items-center gap-2 text-[13px] text-[#8A9AB5]">Load
-                            <input value={load} onChange={(e) => setLoad(e.target.value)} placeholder="BW, 20 kg, red band" aria-label="Load"
-                              className="w-40 h-10 rounded-lg bg-[#111E33] border border-[#2A3A56] px-2 text-[15px] text-white" />
-                          </label>
-                          {loadNote && <div className="text-[12.5px] text-[#8ff0b8]">{loadNote}</div>}
-                          <div className="w-full">
-                            <div className="text-center text-[12px] text-[#8A9AB5] mb-1.5">How hard was this set?</div>
-                            <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="How hard was this set">
-                              {([['easy', 'Easy', '#3DDC97'], ['good', 'Good', '#2D7BFF'], ['hard', 'Hard', '#FF7A1F'], ['max', 'Max', '#ff4d6d']] as const).map(([k, l, c]) => (
-                                <button key={k} type="button" role="radio" aria-checked={effort === k} onClick={() => setEffort(k)}
-                                  className="h-11 rounded-xl border text-[13.5px] font-bold text-white" style={{ borderColor: `${c}${effort === k ? '' : '77'}`, background: effort === k ? `${c}40` : `${c}12` }}>{l}</button>
-                              ))}
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </>
-                  )}
-                  {(ai || sensorForSet(sensors, setAt, Date.now())) && (
-                    <div className="flex flex-wrap justify-center gap-2 text-[12px]">
-                      {ai && (aiTrusted(ai) ? <span className="rounded-full border border-[#2BFF88]/40 px-2.5 py-1 text-[#2BFF88]">Video: {ai.vr.reps} {ai.vr.unit === 's' ? 's' : ai.vr.unit}</span> : <span className="rounded-full border border-[#FF9A4A]/40 px-2.5 py-1 text-[#FF9A4A]">Video: athlete not seen clearly, count yours</span>)}
-                      <SensorChip s={sensorForSet(sensors, setAt, Date.now())} />
-                    </div>
-                  )}
-                  <button type="button" onClick={setDone} className="h-12 px-8 rounded-xl bg-[#FF7A1A] text-black text-[16px] font-black shadow-[0_0_18px_#FF7A1A55]">{E.unit === 'm' ? 'Run done' : 'Set done'}</button>
-                </div>
-              </>
+          <>
+            <Stage e={E} set={set} rest={phase === 'rest'} restLeft={left} restNext={restNext} prompt={prompt} counting={counting}
+              voiceOn={voiceOn} onVoice={() => setVoiceOn((v) => !v)}
+              onSkipRest={() => { setLeft(0); endRest(true); go(); }}
+              onAddRest={() => { setLeft((l) => l + 15); if (restFrom.current) restFrom.current.change = 'added'; }}
+              onPromptDone={() => setDone({ done: liveRef.current?.reps ?? count, early: true })}
+              onPromptMore={() => { lastRepAt.current = Date.now(); setPrompt(null); }} />
+            <SetLog e={E} set={set} resting={phase === 'rest'} done={logs.filter((l) => l.exercise === E.name)} count={count} live={!!live} onCount={setCount}
+              load={load} onLoad={setLoad} loadNote={loadNote} effort={effort} onEffort={setEffort} runTime={runTime} onRunTime={setRunTime}
+              onLog={() => setDone()} info={info} equipment={equip[E.name] ?? null} onEquipment={(v) => setEquip((m) => ({ ...m, [E.name]: v }))}
+              note={exNotes[E.name] ?? ''} onNote={(v) => setExNotes((m) => ({ ...m, [E.name]: v }))} athleteId={athlete.id} coach={me.role !== 'athlete'}
+              camera={cameraOpen} onCamera={() => setCameraOpen((x) => !x)} />
+            {cameraOpen && (
+              <SetCamera mode={mode} clip={clip} onClip={onClip} onAnalysis={setAi} heightM={me.heightM} onCompare={(c, tr) => void openCompare(c, tr)}
+                onLive={(c, tr) => { liveTrack.current = tr; onRepRef.current(c); }} onRecording={(r) => { setRecording(r); if (r) usedCamera.current = true; }} ref={cam} />
             )}
+            {(ai || sensorForSet(sensors, setAt, Date.now())) && (
+              <div className="flex flex-wrap gap-2 text-[12px]">
+                {ai && (aiTrusted(ai) ? <span className="rounded-full border border-[#2BFF88]/40 px-2.5 py-1 text-[#2BFF88]">Video: {ai.vr.reps} {ai.vr.unit === 's' ? 's' : ai.vr.unit}</span> : <span className="rounded-full border border-[#FF9A4A]/40 px-2.5 py-1 text-[#FF9A4A]">Video: athlete not seen clearly, count yours</span>)}
+                <SensorChip s={sensorForSet(sensors, setAt, Date.now())} />
+              </div>
+            )}
+            {nextE ? (
+              <button type="button" onClick={() => jump(ex + 1)} className={`${CARD} text-left flex items-center gap-3`}>
+                <span className="text-[13px] font-bold text-[#8A9AB5]">Next</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-black text-white truncate">{nextE.name}</span>
+                  <span className="block text-[13px] text-[#8A9AB5] truncate">{[nextInfo?.equipment, nextE.dose].filter(Boolean).join(' · ')}</span>
+                </span>
+              </button>
+            ) : <div className={`${CARD} text-[13px] text-[#8A9AB5]`}>Last exercise of the session</div>}
             <div className="flex flex-wrap items-center gap-3">
               {swaps.length > 0 && <button type="button" onClick={() => setSwapping((x) => !x)} className="h-9 px-3 rounded-lg border border-[#2D7BFF]/60 flex items-center gap-1.5 text-[13px] font-semibold text-white"><Repeat className="w-4 h-4" />Swap</button>}
-              <button type="button" onClick={nextExercise} className="text-[13px] text-[#8A9AB5] underline">Skip to the next exercise</button>
+              <button type="button" onClick={() => nextExercise()} className="text-[13px] text-[#8A9AB5] underline">Skip to the next exercise</button>
             </div>
             {swapping && (
               <div className="flex flex-col gap-1.5" aria-label="Swap for">
@@ -263,7 +322,7 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
                 ))}
               </div>
             )}
-          </div>
+          </>
         )}
 
         {phase === 'finish' && (
@@ -319,13 +378,4 @@ export const aiTrusted = (a: SetAnalysis) => a.vr.tracked_pct >= 50 && (a.vr.rep
 function SensorChip({ s }: { s: ReturnType<typeof sensorForSet> }) {
   if (!s) return null;
   return <span className="rounded-full border border-[#22D3EE]/40 px-2.5 py-1 text-[#22D3EE]">Sensor: {s.reps ? `${s.reps} reps` : ''}{s.reps && s.hr_peak ? ' · ' : ''}{s.hr_peak ? `HR ${s.hr_avg}–${s.hr_peak}` : ''}</span>;
-}
-function LastSet({ r }: { r: SetRecord }) {
-  return (
-    <div className="flex flex-wrap justify-center gap-2 text-[12px] text-[#C9D4E5]">
-      <span>Last set: {r.done} {r.unit === 's' ? 's' : r.unit}</span>
-      {r.video?.reps != null && <span className="text-[#2BFF88]">video {r.video.reps}</span>}
-      {r.sensor && <span className="text-[#22D3EE]">sensor {r.sensor.reps || ''}{r.sensor.hr_peak ? ` HR ${r.sensor.hr_peak}` : ''}</span>}
-    </div>
-  );
 }

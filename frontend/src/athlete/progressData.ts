@@ -63,6 +63,19 @@ export async function lastLoad(athleteId: string, exercise: string): Promise<str
   return null;
 }
 
+/** The athlete's earlier sessions of one exercise, newest first: the date and that day's sets. */
+export async function exerciseHistory(athleteId: string, exercise: string, limit = 8): Promise<{ date: string; sets: TrainingRecord['sets'] }[]> {
+  if (!sb) return [];
+  const { data } = await sb.from('proven_sensor_sessions').select('created_at, motion').eq('athlete_id', athleteId).order('created_at', { ascending: false }).limit(120);
+  const out: { date: string; sets: TrainingRecord['sets'] }[] = [];
+  for (const r of (data ?? []) as { created_at: string; motion: { training?: TrainingRecord } | null }[]) {
+    const sets = (r.motion?.training?.sets ?? []).filter((s) => s.exercise.toLowerCase() === exercise.toLowerCase());
+    if (sets.length) out.push({ date: r.created_at, sets });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /**
  * Next set's load from how the last set felt. Easy → up the smallest step (2.5% rounded to
  * 5 lb / 2.5 kg, the NSCA progression of 2.5–5% for upper body and 5–10% for lower body uses
