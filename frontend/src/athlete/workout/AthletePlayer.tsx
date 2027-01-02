@@ -11,7 +11,8 @@ import type { Guide } from '../lab/labData';
 import { useGuides } from '../lab/useGuides';
 import { useAthleteContext } from '../../proven/context';
 import { findDrill } from '../DrillCard';
-import { measure } from '../pose';
+import { drawPose, measure, poseAt } from '../pose';
+import type { PoseTrack } from '../pose';
 import { keepClip, saveTrainingSession } from '../trainingData';
 import type { PlannedExercise, PlannedSession, SetRecord, TrainingRecord } from '../trainingData';
 import { modeOfDrill } from '../trainingReps';
@@ -40,6 +41,7 @@ const counted = (e: PlannedExercise | undefined) => !!e && (e.unit === 'reps' ||
 const shadow = { textShadow: '0 2px 12px rgba(0,0,0,.85)' };
 const H1 = 'font-display font-extrabold text-white leading-[1.05] tracking-[-0.01em]';
 
+interface Replay { url: string; set: number; summary: string; by: string; state: 'sending' | 'sent' | 'saved'; track?: PoseTrack | null }
 type Phase = 'ready' | 'camera' | 'log' | 'rest' | 'done';
 
 export function AthletePlayer({ me, athlete, session: planned, source, programId = null, onClose, onSaved }: {
@@ -71,7 +73,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
   const [recount, setRecount] = useState(false);
   const setAt = useRef(Date.now());
   const cam = useRef<CameraHandle>(null);
-  const [replay, setReplay] = useState<{ url: string; set: number; summary: string; by: string; state: 'sending' | 'sent' | 'saved' } | null>(null);
+  const [replay, setReplay] = useState<Replay | null>(null);
   const restFrom = useRef<{ at: number; change: SetRecord['rest_change'] } | null>(null);
   const uploads = useRef<Promise<void>[]>([]);
   const started = useRef(new Date().toISOString());
@@ -168,7 +170,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
     setLogs((l) => [...l, rec]);
     const summary = run ? (t ? `${t} s` : `run ${set}`) : `${done}${E.unit === 's' ? ' s' : ''}${rec.load ? ` × ${rec.load}` : ''}`;
     if (clip) {
-      setReplay({ url: clip.url, set, summary, by: lv ? 'counted by camera' : 'filmed', state: 'sending' });
+      setReplay({ url: clip.url, set, summary, by: lv ? 'counted by camera' : 'filmed', state: 'sending', track: clip.track });
       const tr = clip.track;
       uploads.current.push(keepClip(me, { athleteId: athlete.id, drill: E.name, title: `${E.name} · ${run ? 'run' : 'set'} ${set}`, recorded: true, blob: clip.blob, track: tr, measurements: tr ? measure(tr, me.heightM ?? null) : {} })
         .then((id) => {
@@ -452,11 +454,31 @@ function CameraScreen({ e, set, count, live, load, countdown, prompt, seen, cam,
 }
 
 function RestScreen({ e, left, next, replay, nextE, onAdd, onSkip, onList }: {
-  e: PlannedExercise; left: number; next: string; replay: { url: string; set: number; summary: string; by: string; state: 'sending' | 'sent' | 'saved' } | null;
+  e: PlannedExercise; left: number; next: string; replay: Replay | null;
   nextE: PlannedExercise; onAdd: () => void; onSkip: () => void; onList: () => void;
 }) {
   const vid = useRef<HTMLVideoElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
   const [paused, setPaused] = useState(false);
+  const track = replay?.track ?? null;
+  // The skeleton the camera saw, over the replay.
+  useEffect(() => {
+    if (!track) return;
+    let raf = 0;
+    const draw = () => {
+      const v = vid.current, c = cv.current;
+      if (v && c && v.videoWidth) {
+        if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+        const ctx = c.getContext('2d')!;
+        ctx.clearRect(0, 0, c.width, c.height);
+        const k = poseAt(track, v.currentTime);
+        if (k) drawPose(ctx, k, c.width, c.height, track, v.currentTime);
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [track]);
   const [pos, setPos] = useState(0);
   const thumb = useDemo(nextE.name, nextE.dose);
   const [total] = useState(() => Math.max(left, 1));
@@ -466,6 +488,7 @@ function RestScreen({ e, left, next, replay, nextE, onAdd, onSkip, onList }: {
       {replay?.url && (
         <div className="mx-5 rounded-[22px] overflow-hidden relative bg-black border border-[#1C2A42]" style={{ height: 250 }}>
           <video ref={vid} src={replay.url} autoPlay muted loop playsInline onTimeUpdate={(x) => { const v = x.currentTarget; if (v.duration) setPos(v.currentTime / v.duration); }} className="absolute inset-0 w-full h-full object-cover" />
+          {track && <canvas ref={cv} aria-hidden="true" className="absolute inset-0 w-full h-full object-cover pointer-events-none" />}
           <div className="absolute left-3 top-3 px-3 py-1.5 rounded-full bg-black/60 text-[12.5px] font-bold">Your {e.unit === 'm' ? 'run' : 'set'} {replay.set} · replay</div>
           <div className="absolute inset-x-3 bottom-3 flex items-center gap-2.5">
             <button type="button" aria-label={paused ? 'Play replay' : 'Pause replay'} onClick={() => { const v = vid.current; if (!v) return; if (v.paused) { void v.play(); setPaused(false); } else { v.pause(); setPaused(true); } }} className="w-10 h-10 rounded-full bg-black/60 grid place-items-center">

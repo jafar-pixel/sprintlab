@@ -4,7 +4,7 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { SwitchCamera } from 'lucide-react';
-import { detectLive } from '../pose';
+import { detectLive, drawPose, hipOfK, liveAthlete } from '../pose';
 import type { PoseTrack } from '../pose';
 import type { Mode } from '../trainingReps';
 import { LiveTrack } from './liveCount';
@@ -48,6 +48,8 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
 
   // Pose from the moment the camera opens (to check the framing); the track starts with the recording.
   const recT0 = useRef<number | null>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const lastK = useRef<{ k: number[] | null; prev: { x: number; y: number } | null }>({ k: null, prev: null });
   function liveLoop() {
     if (liveOn.current) return;
     liveOn.current = true;
@@ -60,6 +62,8 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
         void detectLive(v).then((people) => {
           // Framing: the body is seen when hips, knees and ankles are found (3 frames in a row either way).
           const body = people.some((k) => [23, 24, 25, 26, 27, 28].filter((i) => k[i * 3 + 2] > 0.5).length >= 4);
+          const k = liveAthlete(people, lastK.current.prev);
+          lastK.current = { k, prev: k ? hipOfK(k) : lastK.current.prev };
           seenRun = body === (seenRun > 0) ? seenRun + (body ? 1 : -1) : body ? 1 : -1;
           if (Math.abs(seenRun) >= 3 && seenNow !== body) { seenNow = body; setOk(body); cb.current.onSeen?.(body); }
           const t0 = recT0.current;
@@ -119,6 +123,24 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
     return () => clearTimeout(id);
   }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The skeleton the AI sees, drawn over the live picture.
+  useEffect(() => {
+    let raf = 0;
+    const draw = () => {
+      const v = vid.current, c = cv.current;
+      if (v && c && v.videoWidth) {
+        if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
+        const ctx = c.getContext('2d')!;
+        ctx.clearRect(0, 0, c.width, c.height);
+        const k = lastK.current.k;
+        if (k) drawPose(ctx, k, c.width, c.height);
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   useImperativeHandle(ref, () => ({
     stop: () => new Promise<CameraClip | null>((res) => {
       liveOn.current = false;
@@ -131,6 +153,7 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
   return (
     <div className="absolute inset-0 bg-black">
       <video ref={vid} muted playsInline className="absolute inset-0 w-full h-full object-cover" style={facing === 'user' ? { transform: 'scaleX(-1)' } : undefined} />
+      <canvas ref={cv} aria-hidden="true" className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={facing === 'user' ? { transform: 'scaleX(-1)' } : undefined} />
       {left != null && left > 0 && (
         <div className="absolute inset-0 bg-black/45 grid place-items-center">
           <div className="flex flex-col items-center gap-3 text-center px-6">
