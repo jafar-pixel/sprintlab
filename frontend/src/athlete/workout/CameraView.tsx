@@ -1,0 +1,135 @@
+// Full-screen camera for one set: the live picture fills its box, a countdown gives the athlete time
+// to get in place, then it records and (for counted work) counts each rep from pose as it happens.
+// stop() ends the recording and hands back the clip with the live pose track.
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
+import { SwitchCamera } from 'lucide-react';
+import { detectLive } from '../pose';
+import type { PoseTrack } from '../pose';
+import type { Mode } from '../trainingReps';
+import { LiveTrack } from './liveCount';
+import type { LiveCount } from './liveCount';
+
+const MIME = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+const pickMime = () => (typeof MediaRecorder !== 'undefined' ? MIME.find((m) => MediaRecorder.isTypeSupported(m)) ?? '' : '');
+
+export interface CameraClip { blob: Blob; url: string; track: PoseTrack | null }
+export interface CameraHandle { stop: () => Promise<CameraClip | null> }
+
+/** Seconds between opening the camera and recording: time to put the phone down and step back. */
+export const COUNTDOWN_S = 5;
+
+export function CameraView({ mode, count, onLive, onRecording, onError, onCountdown, ref }: {
+  mode: Mode | null;
+  /** count reps live (lifts, contacts); off for runs and holds */
+  count: boolean;
+  onLive?: (c: LiveCount) => void;
+  onRecording?: (startedAt: number) => void;
+  onError?: (msg: string) => void;
+  onCountdown?: (s: number) => void;
+  ref?: Ref<CameraHandle>;
+}) {
+  const vid = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const rec = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const lt = useRef<LiveTrack | null>(null);
+  const liveOn = useRef(false);
+  const cb = useRef({ onLive, onRecording, onError, onCountdown, mode });
+  useEffect(() => { cb.current = { onLive, onRecording, onError, onCountdown, mode }; });
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [left, setLeft] = useState<number | null>(COUNTDOWN_S);
+  const stopped = useRef<((c: CameraClip | null) => void) | null>(null);
+
+  const stopStream = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
+
+  function liveLoop() {
+    const v = vid.current; if (!v) return;
+    const track = new LiveTrack(v.videoWidth || 1280, v.videoHeight || 720);
+    lt.current = track;
+    const t0 = performance.now(); let lastCount = 0, last = 0, busy = false, best = 0;
+    liveOn.current = true;
+    const tick = () => {
+      if (!liveOn.current) return;
+      const now = performance.now();
+      if (!busy && now - last >= 66 && vid.current) {
+        busy = true; last = now;
+        void detectLive(vid.current).then((people) => {
+          track.add((now - t0) / 1000, people);
+          if (count && now - lastCount >= 500) {
+            lastCount = now;
+            const c = track.count(cb.current.mode);
+            if (c.reps > best) { best = c.reps; cb.current.onLive?.(c); }
+          }
+        }).catch(() => undefined).finally(() => { busy = false; });
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function startRec() {
+    const s = stream.current; if (!s) return;
+    const mime = pickMime(); chunks.current = [];
+    const r = new MediaRecorder(s, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 8_000_000 });
+    r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+    r.onstop = () => {
+      const blob = new Blob(chunks.current, { type: r.mimeType || mime || 'video/webm' });
+      stopStream();
+      stopped.current?.(blob.size ? { blob, url: URL.createObjectURL(blob), track: lt.current?.track() ?? null } : null);
+      stopped.current = null;
+    };
+    r.start(500); rec.current = r;
+    cb.current.onRecording?.(Date.now());
+    liveLoop();
+  }
+
+  async function open(f: 'user' | 'environment') {
+    stopStream();
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } });
+      stream.current = s;
+      if (vid.current) { vid.current.srcObject = s; await vid.current.play().catch(() => undefined); }
+    } catch (e) { cb.current.onError?.(`The camera isn't available: ${(e as Error).message}`); }
+  }
+
+  useEffect(() => {
+    void open(facing);
+    return () => { liveOn.current = false; if (rec.current?.state === 'recording') { rec.current.onstop = null; rec.current.stop(); } stopStream(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Countdown, then record.
+  useEffect(() => {
+    if (left == null) return;
+    cb.current.onCountdown?.(left);
+    const id = setTimeout(() => {
+      if (left <= 1) { setLeft(null); cb.current.onCountdown?.(0); startRec(); } else setLeft(left - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useImperativeHandle(ref, () => ({
+    stop: () => new Promise<CameraClip | null>((res) => {
+      liveOn.current = false;
+      const r = rec.current;
+      if (!r || r.state !== 'recording') { stopStream(); res(null); return; }
+      stopped.current = res; r.stop();
+    }),
+  }));
+
+  return (
+    <div className="absolute inset-0 bg-black">
+      <video ref={vid} muted playsInline className="absolute inset-0 w-full h-full object-cover" style={facing === 'user' ? { transform: 'scaleX(-1)' } : undefined} />
+      {left != null && left > 0 && (
+        <div className="absolute inset-0 bg-black/45 grid place-items-center">
+          <div className="flex flex-col items-center gap-3 text-center px-6">
+            <div className="font-black text-[120px] leading-none text-white tabular-nums">{left}</div>
+            <div className="text-[16px] font-semibold text-[#E6ECF5]">Put the phone down, side view, and step into place</div>
+            <button type="button" onClick={() => { const f = facing === 'user' ? 'environment' : 'user'; setFacing(f); void open(f); }}
+              className="mt-2 h-11 px-4 rounded-full bg-black/60 border border-white/30 text-white text-[14px] font-semibold flex items-center gap-2"><SwitchCamera className="w-4 h-4" />Switch camera</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

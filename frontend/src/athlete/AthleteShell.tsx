@@ -10,9 +10,9 @@ import { signOut } from './api';
 import type { Me } from './api';
 import { Ask } from './Ask';
 import { MyClips } from './MyClips';
-import { MyProgress } from './MyProgress';
 import { Record } from './Record';
-import { TrainingHome } from './train/TrainingHome';
+import { AthleteToday } from './workout/AthleteToday';
+import { AthleteProgress } from './workout/AthleteProgress';
 import { QuestionnaireCard } from './Questionnaire';
 const LabView = lazy(() => import('./LabView'));
 
@@ -39,8 +39,8 @@ export function AthleteShell({ me }: { me: Me }) {
 
   const body = (
     <>
-      {tab === 'training' && <><QuestionnaireCard me={me} athlete={athlete} refreshKey={clipsKey} onFilm={(t) => setRec(t)} promptOnly /><TrainingHome me={me} athlete={athlete} /></>}
-      {tab === 'progress' && <MyProgress me={me} athlete={athlete} onAssess={(plan) => setAssess({ plan })} />}
+      {tab === 'training' && <><QuestionnaireCard me={me} athlete={athlete} refreshKey={clipsKey} onFilm={(t) => setRec(t)} promptOnly /><AthleteToday me={me} athlete={athlete} /></>}
+      {tab === 'progress' && <AthleteProgress me={me} athlete={athlete} onAssess={(plan) => setAssess({ plan })} />}
       {tab === 'profile' && (
         <div className="mx-auto w-full max-w-[640px] flex flex-col gap-4">
           <div className="rounded-2xl border border-[#2D7BFF]/30 bg-[#0a1534] p-4 flex items-center gap-3">

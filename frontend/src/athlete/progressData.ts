@@ -63,6 +63,67 @@ export async function lastLoad(athleteId: string, exercise: string): Promise<str
   return null;
 }
 
+/** The heaviest load ever lifted for each exercise (lower-case name), from every saved set. */
+export async function topLoads(athleteId: string): Promise<Record<string, number>> {
+  if (!sb) return {};
+  const { data } = await sb.from('proven_sensor_sessions').select('motion').eq('athlete_id', athleteId).order('created_at', { ascending: false }).limit(500);
+  const out: Record<string, number> = {};
+  for (const r of (data ?? []) as { motion: { training?: TrainingRecord } | null }[]) {
+    for (const s of r.motion?.training?.sets ?? []) {
+      const L = s.unit === 'reps' && s.done ? parseLoad(s.load) : null;
+      if (!L) continue;
+      const k = s.exercise.toLowerCase();
+      if (out[k] == null || L.value > out[k]) out[k] = L.value;
+    }
+  }
+  return out;
+}
+
+/** Every saved workout, oldest first, with its sets. */
+export async function loadWorkouts(athleteId: string): Promise<{ date: string; rec: TrainingRecord }[]> {
+  if (!sb) return [];
+  const { data } = await sb.from('proven_sensor_sessions').select('created_at, motion').eq('athlete_id', athleteId).order('created_at', { ascending: true }).limit(500);
+  return ((data ?? []) as { created_at: string; motion: { training?: TrainingRecord } | null }[]).filter((r) => r.motion?.training).map((r) => ({ date: r.created_at, rec: r.motion!.training! }));
+}
+
+export interface TopSet { date: string; value: number; unit: 'lb' | 'kg'; reps: number; load: string; best: boolean; was: number | null }
+/** Each lift's heaviest set per workout, and whether it beat every earlier workout. */
+export function liftHistory(ws: { date: string; rec: TrainingRecord }[]): Map<string, TopSet[]> {
+  const out = new Map<string, TopSet[]>();
+  for (const { date, rec } of ws) {
+    const top = new Map<string, TopSet>();
+    for (const s of rec.sets as SetRecord[]) {
+      const L = s.unit === 'reps' && s.done ? parseLoad(s.load) : null;
+      if (!L || L.value <= 0) continue;
+      const t = top.get(s.exercise);
+      if (!t || L.value > t.value) top.set(s.exercise, { date, value: L.value, unit: L.unit, reps: s.done!, load: s.load!, best: false, was: null });
+    }
+    for (const [k, t] of top) {
+      const list = out.get(k) ?? [];
+      const before = list.length ? Math.max(...list.map((x) => x.value)) : null;
+      list.push({ ...t, best: before != null && t.value > before, was: before });
+      out.set(k, list);
+    }
+  }
+  return out;
+}
+
+/** Each sprint drill's best time per workout. */
+export function sprintHistory(ws: { date: string; rec: TrainingRecord }[]): Map<string, { date: string; value: number; best: boolean; was: number | null }[]> {
+  const out = new Map<string, { date: string; value: number; best: boolean; was: number | null }[]>();
+  for (const { date, rec } of ws) {
+    const top = new Map<string, number>();
+    for (const s of rec.sets as SetRecord[]) if (s.unit === 'm' && typeof s.time_s === 'number' && s.time_s > 0) top.set(s.exercise, Math.min(top.get(s.exercise) ?? Infinity, s.time_s));
+    for (const [k, v] of top) {
+      const list = out.get(k) ?? [];
+      const before = list.length ? Math.min(...list.map((x) => x.value)) : null;
+      list.push({ date, value: v, best: before != null && v < before, was: before });
+      out.set(k, list);
+    }
+  }
+  return out;
+}
+
 /** The athlete's earlier sessions of one exercise, newest first: the date and that day's sets. */
 export async function exerciseHistory(athleteId: string, exercise: string, limit = 8): Promise<{ date: string; sets: TrainingRecord['sets'] }[]> {
   if (!sb) return [];

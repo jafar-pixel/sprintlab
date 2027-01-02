@@ -12,7 +12,7 @@ import type { Venue, Week } from './week';
 import EQUIPMENT from './equipment.json';
 import { allowed, loadRestrictions, NONE } from './adjust';
 import type { Restrictions } from './adjust';
-import { identityOf } from './MyWeek';
+import { identityOf } from './useWeekPlan';
 
 const EQ = EQUIPMENT as Record<string, Record<Venue, boolean>>;
 const canDo = (drill: string, venue: Venue) => EQ[drill]?.[venue] ?? true;

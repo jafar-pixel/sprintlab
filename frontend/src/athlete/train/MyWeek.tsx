@@ -2,91 +2,35 @@
 // The week comes from buildWeek(): research-spaced days around the coach's Saturday sprint and
 // Sunday strength & conditioning sessions, each own day filled from the athlete's confirmed
 // limiters with drills from approved guides, dosed for their stage, where the equipment is.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DemoImg } from '../lab/DemoImg';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import type { AthleteRow, Me } from '../api';
-import { useAthleteContext } from '../../proven/context';
 import { TrainingPlayer } from '../TrainingPlayer';
 import { exerciseFrom } from '../trainingPlan';
-import { sessionsSince } from '../trainingData';
 import { LabCard } from '../lab/LabCard';
-import { faultName, guideByName, limitersOf, loadFaultMuscles, loadGuides } from '../lab/labData';
-import type { FaultMuscles, Guide } from '../lab/labData';
-import { loadScanData } from '../lab/scan';
-import type { ScanData } from '../lab/scan';
-import { buildWeek, FIELD } from './week';
-import type { Day, Identity, Venue } from './week';
-import EQUIPMENT from './equipment.json';
-import { activeProgram, drillNames } from '../profile';
+import { faultName, guideByName } from '../lab/labData';
+import type { Guide } from '../lab/labData';
+import { FIELD } from './week';
+import type { Day, Venue } from './week';
+import { drillNames } from '../profile';
 import type { Program } from '../training';
-import { allowed, coachDays, isOn, loadRestrictions, NONE, RULES, saveCoachDay, saveRestrictions } from './adjust';
+import { isOn, RULES, saveCoachDay, saveRestrictions } from './adjust';
 import type { Restrictions } from './adjust';
+import { dateOfDow, EQ, keyOf, useWeekPlan } from './useWeekPlan';
 
 const LBL = 'font-label text-[10px] tracking-[.08em] text-[#8ea3cf] uppercase';
-const EQ = EQUIPMENT as Record<string, { equipment: string; track: boolean; gym: boolean; own: boolean; light_at_track: boolean }>;
-const canDo = (drill: string, venue: Venue) => EQ[drill]?.[venue] ?? true;
 const VENUE: Record<Venue, string> = { track: 'Track', gym: 'Box gym', own: 'On my own' };
 
-/** PROVEN identity from the profile: track sprinters and jumpers run straight; field sports also cut and decelerate. */
-export function identityOf(a: AthleteRow): Identity {
-  const sport = (a.sport ?? '').toLowerCase(), pos = (a.position ?? '').toLowerCase();
-  if (/track/.test(sport)) return /jump|vault/.test(pos) ? 'jumper' : 'sprinter';
-  if (/basketball|volleyball/.test(sport)) return 'movement';
-  return sport ? 'runs_with_speed' : 'sprinter';
-}
-const ageOf = (dob: string | null | undefined) => (dob ? Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 864e5)) : null);
-const mondayOf = (d = new Date()) => { const x = new Date(d); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); x.setHours(0, 0, 0, 0); return x; };
-const dateOfDow = (mon: Date, dow: number) => { const x = new Date(mon); x.setDate(mon.getDate() + ((dow + 6) % 7)); return x; };
-const keyOf = (mon: Date, dow: number) => `week-${dateOfDow(mon, dow).toISOString().slice(0, 10)}`;
-
 export function MyWeek({ me, athlete, isCoach, startToday = false }: { me: Me; athlete: AthleteRow; isCoach: boolean; startToday?: boolean }) {
-  const { ctx, err: ctxErr } = useAthleteContext(athlete.id);
-  const [scan, setScan] = useState<ScanData | null>(null);
-  const [guides, setGuides] = useState<Guide[] | null>(null);
-  const [fm, setFm] = useState<FaultMuscles>({});
-  const [err, setErr] = useState<string | null>(null);
+  const { ctx, err, scan, guides, done, mon, rx, setRx, setProg, coach, limiters, identity, week, titleOf, reloadDone } = useWeekPlan(me, athlete, isCoach);
   const [open, setOpen] = useState<number | null>(startToday ? new Date().getDay() : null);
   const [card, setCard] = useState<Guide | null>(null);
   const [play, setPlay] = useState<Day | null>(null);
-  const [done, setDone] = useState<Set<string>>(new Set());
-  const mon = useMemo(() => mondayOf(), []);
-  const [rx, setRx] = useState<Restrictions>(NONE);
-  const [prog, setProg] = useState<Program | null>(null);
   const [editRx, setEditRx] = useState(false);
   const [editDay, setEditDay] = useState<number | null>(null);
-  useEffect(() => {
-    let on = true;
-    void loadRestrictions(athlete.id).then((r) => on && setRx(r)).catch(() => undefined);
-    void activeProgram(athlete.id, { publishedOnly: !isCoach }).then((p) => on && setProg(p)).catch(() => undefined);
-    return () => { on = false; };
-  }, [athlete.id, isCoach]);
-  const coach = useMemo(() => coachDays(prog, mon), [prog, mon]);
-  /** What the day is called once coach plans and restrictions are applied. */
-  const titleOf = (d: Day) => {
-    const cs = coach[d.dow];
-    if (cs) return cs.title;
-    if (!isOn(rx) || d.kind === 'rest') return d.title;
-    if (d.kind === 'coach_sprint' || d.kind === 'coach_sc') return 'Session with Coach Jafar · adjusted';
-    return d.blocks.length ? d.title : isCoach ? 'Build this day' : "Coach Jafar's plan";
-  };
 
-  useEffect(() => {
-    let on = true;
-    Promise.all([loadScanData(), loadGuides(), loadFaultMuscles()]).then(([s, g, f]) => { if (on) { setScan(s); setGuides(g); setFm(f); } }).catch((e) => on && setErr((e as Error).message));
-    return () => { on = false; };
-  }, []);
-  const reloadDone = () => void sessionsSince(athlete.id, mon.toISOString()).then((r) => setDone(new Set(r.map((x) => x.key))));
-  useEffect(reloadDone, [athlete.id, mon]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const limiters = useMemo(() => (ctx && scan ? limitersOf(ctx.findings, fm, scan).filter((l) => l.confirmed) : []), [ctx, scan, fm]);
-  const identity = identityOf(athlete);
-  const week = useMemo(() => (guides && scan ? buildWeek({
-    stage: ctx?.athlete?.stage ?? null, limiters: limiters.map((l) => l.fault), strengths: [], guides: guides.filter((g) => allowed(rx, g)), scan,
-    age: ctx?.athlete?.age ?? ageOf(athlete.date_of_birth), identity, canDo,
-  }) : null), [guides, scan, ctx, limiters, identity, athlete.date_of_birth, rx]);
-
-  if (err || ctxErr) return <div className="text-sm text-orange-400">{err ?? ctxErr}</div>;
+  if (err) return <div className="text-sm text-orange-400">{err}</div>;
   if (!week || !guides || !scan) return <div className="text-[13px] text-[#8ea3cf]">Building your week…</div>;
 
   const today = new Date().getDay();
