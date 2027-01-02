@@ -17,7 +17,7 @@ export interface CameraClip { blob: Blob; url: string; track: PoseTrack | null }
 export interface CameraHandle { stop: () => Promise<CameraClip | null> }
 
 /** Seconds between opening the camera and recording: time to put the phone down and step back. */
-export const COUNTDOWN_S = 5;
+export const COUNTDOWN_S = 10;
 
 export function CameraView({ mode, exercise, count, onLive, onRecording, onError, onCountdown, onSeen, ref }: {
   mode: Mode | null;
