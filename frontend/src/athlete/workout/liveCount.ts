@@ -28,10 +28,10 @@ export class LiveTrack {
   }
 }
 
-/** What the voice says for a newly counted rep: the number, "last rep" before the final one, "good work" at the end. */
+/** What the voice says for a newly counted rep: the number, then "target reached" when it reaches the target.
+ *  Counting goes on past the target; the athlete or coach ends the set. */
 export function repCue(n: number, target: number): string[] {
   const out = [`n${n}`];
-  if (target > 1 && n === target - 1) out.push('last-rep');
-  if (n >= target) out.push('good-work');
+  if (n === target) out.push('target-reached');
   return out;
 }

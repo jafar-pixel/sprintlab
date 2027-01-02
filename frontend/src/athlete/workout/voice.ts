@@ -24,7 +24,7 @@ export function hasClip(key: string): boolean {
   const s = key.match(SETOF); if (s) return Number(s[3]) <= 8 && Number(s[2]) <= Number(s[3]);
   const sec = key.match(/^secs-(\d+)$/); if (sec) return SECS.includes(Number(sec[1]));
   const r = key.match(/^rest-(\d+)$/); if (r) return RESTS.includes(Number(r[1]));
-  return ['each-side', 'last-rep', 'good-work', 'go', 'ten-seconds', 'session-done', 'next'].includes(key);
+  return ['each-side', 'last-rep', 'good-work', 'target-reached', 'go', 'ten-seconds', 'session-done', 'next'].includes(key);
 }
 
 const unitPart = (e: PlannedExercise): Part | null => {
@@ -44,7 +44,7 @@ export function introParts(e: PlannedExercise, set: number): Part[] {
 export function restParts(s: number): Part[] {
   return [{ key: `rest-${s}`, text: s >= 60 && s % 60 === 0 ? `Rest ${s / 60} minute${s > 60 ? 's' : ''}.` : `Rest ${s} seconds.` }];
 }
-export const cueParts = (keys: string[]): Part[] => keys.map((k) => ({ key: k, text: k === 'last-rep' ? 'Last rep.' : k === 'good-work' ? 'Good work.' : `${k.replace(/^n/, '')}.` }));
+export const cueParts = (keys: string[]): Part[] => keys.map((k) => ({ key: k, text: k === 'last-rep' ? 'Last rep.' : k === 'good-work' ? 'Good work.' : k === 'target-reached' ? 'Target reached.' : `${k.replace(/^n/, '')}.` }));
 export const say1 = (key: string, text: string): Part[] => [{ key, text }];
 
 type Listener = (speaking: boolean) => void;

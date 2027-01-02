@@ -31,6 +31,7 @@ import { Stage } from './workout/Stage';
 import { SetLog } from './workout/SetLog';
 import { useExerciseInfo } from './workout/exerciseInfo';
 import { repCue } from './workout/liveCount';
+import { cameraCounts, countingLabel } from './workout/contracts';
 import type { LiveCount } from './workout/liveCount';
 import { cueParts, introParts, restParts, say1, voice } from './workout/voice';
 import type { Part } from './workout/voice';
@@ -133,16 +134,15 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
     return () => clearInterval(id);
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   // A clip's AI count (after the set is filmed) fills the counter; the athlete can still correct it.
-  useEffect(() => { if (ai && phase === 'work' && aiTrusted(ai) && !liveRef.current) setCount(ai.vr.reps); }, [ai]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ai && phase === 'work' && aiTrusted(ai) && !liveRef.current && cameraCounts(E?.name)) setCount(ai.vr.reps); }, [ai]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** A new rep was counted: say it, and end the set at the target. */
   const onRep = (c: LiveCount) => {
-    if (phase !== 'work' || !counted(E)) return;
+    if (phase !== 'work' || !counted(E) || !cameraCounts(E.name)) return;
     if (c.reps <= (liveRef.current?.reps ?? 0)) return;
     liveRef.current = c; setLive(c); setCount(c.reps); lastRepAt.current = Date.now(); setPrompt(null);
     const cue = cueParts(repCue(c.reps, E.target));
-    if (c.reps >= E.target) doneRef.current({ done: c.reps, lead: cue });
-    else say(cue);
+    say(cue);
   };
   const onRepRef = useRef(onRep); onRepRef.current = onRep;
   // Sensor reps count live when the camera isn't filming the set.
@@ -291,11 +291,11 @@ export function TrainingPlayer({ me, athlete, session: planned, source, programI
               camera={cameraOpen} onCamera={() => setCameraOpen((x) => !x)} />
             {cameraOpen && (
               <SetCamera mode={mode} clip={clip} onClip={onClip} onAnalysis={setAi} heightM={me.heightM} onCompare={(c, tr) => void openCompare(c, tr)}
-                onLive={(c, tr) => { liveTrack.current = tr; onRepRef.current(c); }} onRecording={(r) => { setRecording(r); if (r) usedCamera.current = true; }} ref={cam} />
+                onLive={cameraCounts(E.name) ? (c, tr) => { liveTrack.current = tr; onRepRef.current(c); } : undefined} onRecording={(r) => { setRecording(r); if (r) usedCamera.current = true; }} ref={cam} />
             )}
             {(ai || sensorForSet(sensors, setAt, Date.now())) && (
               <div className="flex flex-wrap gap-2 text-[12px]">
-                {ai && (aiTrusted(ai) ? <span className="rounded-full border border-[#2BFF88]/40 px-2.5 py-1 text-[#2BFF88]">Video: {ai.vr.reps} {ai.vr.unit === 's' ? 's' : ai.vr.unit}</span> : <span className="rounded-full border border-[#FF9A4A]/40 px-2.5 py-1 text-[#FF9A4A]">Video: athlete not seen clearly, count yours</span>)}
+                {ai && cameraCounts(E.name) && (aiTrusted(ai) ? <span className="rounded-full border border-[#2BFF88]/40 px-2.5 py-1 text-[#2BFF88]">{countingLabel(E.name)}: {ai.vr.reps} {ai.vr.unit === 's' ? 's' : ai.vr.unit}</span> : <span className="rounded-full border border-[#FF9A4A]/40 px-2.5 py-1 text-[#FF9A4A]">Video: athlete not seen clearly, count yours</span>)}
                 <SensorChip s={sensorForSet(sensors, setAt, Date.now())} />
               </div>
             )}

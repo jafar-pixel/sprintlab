@@ -30,6 +30,8 @@ export interface SetRecord {
   started_at: string; ended_at: string;
   /** who counted the reps: the camera (pose), a sensor, or the athlete confirming after the set */
   counted_by?: 'camera' | 'sensor' | 'athlete';
+  /** the camera's own count when the athlete changed it, and the counting rule it ran under */
+  camera_reps?: number | null; count_rule?: string | null;
   /** when each rep was counted, seconds from the start of the set (slowing reps show here) */
   rep_times?: number[];
   /** the set ended before the target (the athlete said it was done) */

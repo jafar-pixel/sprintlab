@@ -8,11 +8,11 @@ import { exerciseFrom } from '../trainingPlan';
 const clip = (k: string) => existsSync(`public/voice/joe/${k}.mp3`);
 
 describe('count voice', () => {
-  it('says the number for each rep, "last rep" before the final one, "good work" at the end', () => {
+  it('says the number for each rep, "target reached" at the target, and keeps counting past it', () => {
     expect(repCue(1, 8)).toEqual(['n1']);
-    expect(repCue(7, 8)).toEqual(['n7', 'last-rep']);
-    expect(repCue(8, 8)).toEqual(['n8', 'good-work']);
-    expect(repCue(1, 1)).toEqual(['n1', 'good-work']);
+    expect(repCue(7, 8)).toEqual(['n7']);
+    expect(repCue(8, 8)).toEqual(['n8', 'target-reached']);
+    expect(repCue(9, 8)).toEqual(['n9']);
   });
   it('introduces a set: exercise, set of sets, reps, each side', () => {
     const e = { ...exerciseFrom('Romanian deadlift', '3 × 8'), perSide: false };
@@ -21,7 +21,7 @@ describe('count voice', () => {
     expect(introParts(s, 2).map((p) => p.key)).toEqual(['x-split-squat', 'set-2-of-3', 'reps-8', 'each-side']);
   });
   it('has a recorded clip for the numbers, sets, rests and cues it uses', () => {
-    for (const k of ['n1', 'n30', 'set-1-of-3', 'run-4-of-6', 'reps-8', 'rest-90', 'rest-120', 'last-rep', 'good-work', 'ten-seconds', 'session-done', 'each-side', 'go']) expect(clip(k), k).toBe(true);
+    for (const k of ['target-reached', 'n1', 'n30', 'set-1-of-3', 'run-4-of-6', 'reps-8', 'rest-90', 'rest-120', 'last-rep', 'good-work', 'ten-seconds', 'session-done', 'each-side', 'go']) expect(clip(k), k).toBe(true);
     expect(restParts(90)[0].key).toBe('rest-90');
   });
   it('has a recorded name for every Training Intelligence exercise', () => {
