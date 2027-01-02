@@ -44,6 +44,7 @@ export function CameraView({ mode, exercise, count, onLive, onRecording, onError
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [left, setLeft] = useState<number | null>(COUNTDOWN_S);
   const [ok, setOk] = useState<boolean | null>(null);
+  const [poseErr, setPoseErr] = useState<string | null>(null);
   const stopped = useRef<((c: CameraClip | null) => void) | null>(null);
 
   const stopStream = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
@@ -55,13 +56,14 @@ export function CameraView({ mode, exercise, count, onLive, onRecording, onError
   function liveLoop() {
     if (liveOn.current) return;
     liveOn.current = true;
-    let lastCount = 0, last = 0, busy = false, best = 0, seenRun = 0, seenNow: boolean | null = null;
+    let lastCount = 0, last = 0, busy = false, best = 0, seenRun = 0, seenNow: boolean | null = null, fails = 0;
     const tick = () => {
       if (!liveOn.current) return;
       const now = performance.now(), v = vid.current;
       if (!busy && now - last >= 66 && v && v.videoWidth) {
         busy = true; last = now;
         void detectLive(v).then((people) => {
+          if (fails) { fails = 0; setPoseErr(null); }
           // Framing: the body is seen when hips, knees and ankles are found (3 frames in a row either way).
           const body = people.some((k) => [23, 24, 25, 26, 27, 28].filter((i) => k[i * 3 + 2] > 0.5).length >= 4);
           const k = liveAthlete(people, lastK.current.prev);
@@ -77,7 +79,7 @@ export function CameraView({ mode, exercise, count, onLive, onRecording, onError
             const c = lt.current.count(cb.current.mode, cb.current.exercise);
             if (c.reps > best) { best = c.reps; cb.current.onLive?.(c); }
           }
-        }).catch(() => undefined).finally(() => { busy = false; });
+        }).catch((e) => { if (++fails === 10) setPoseErr((e as Error).message || 'unknown error'); }).finally(() => { busy = false; });
       }
       requestAnimationFrame(tick);
     };
@@ -97,6 +99,7 @@ export function CameraView({ mode, exercise, count, onLive, onRecording, onError
     };
     r.start(500); rec.current = r;
     recT0.current = performance.now();
+    liveLoop();
     cb.current.onRecording?.(Date.now());
   }
 
@@ -105,8 +108,9 @@ export function CameraView({ mode, exercise, count, onLive, onRecording, onError
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } });
       stream.current = s;
-      if (vid.current) { vid.current.srcObject = s; await vid.current.play().catch(() => undefined); }
+      // Start the pose loop right away: on iPhone the play() promise can stay pending while the picture runs.
       liveLoop();
+      if (vid.current) { vid.current.srcObject = s; void vid.current.play().catch(() => undefined); }
     } catch (e) { cb.current.onError?.(`The camera isn't available: ${(e as Error).message}`); }
   }
 
@@ -154,8 +158,9 @@ export function CameraView({ mode, exercise, count, onLive, onRecording, onError
 
   return (
     <div className="absolute inset-0 bg-black">
-      <video ref={vid} muted playsInline className="absolute inset-0 w-full h-full object-cover" style={facing === 'user' ? { transform: 'scaleX(-1)' } : undefined} />
+      <video ref={vid} autoPlay muted playsInline className="absolute inset-0 w-full h-full object-cover" style={facing === 'user' ? { transform: 'scaleX(-1)' } : undefined} />
       <canvas ref={cv} aria-hidden="true" className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={facing === 'user' ? { transform: 'scaleX(-1)' } : undefined} />
+      {poseErr && <div className="absolute inset-x-4 bottom-[190px] z-10 rounded-2xl bg-black/80 border border-[#FF7A1A]/60 px-4 py-3 text-[14px] text-white">Pose tracking didn't start on this phone ({poseErr}). Keep going: you'll confirm the reps after the set.</div>}
       {left != null && left > 0 && (
         <div className="absolute inset-0 bg-black/45 grid place-items-center">
           <div className="flex flex-col items-center gap-3 text-center px-6">

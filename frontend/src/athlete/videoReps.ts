@@ -47,17 +47,29 @@ function bodyRise(tr: PoseTrack): (number | null)[] {
     return x - w.reduce((a, b) => a + b, 0) / w.length;
   });
 }
-/** Cycles of each side's series, merged; a rep seen on both sides at once counts once. */
+/** Pearson correlation of two series over the frames where both are seen. */
+function corr(a: (number | null)[], b: (number | null)[]): number {
+  const p = a.map((x, i) => [x, b[i]] as const).filter((q): q is readonly [number, number] => q[0] != null && q[1] != null);
+  if (p.length < 10) return 1;
+  const ma = p.reduce((s, q) => s + q[0], 0) / p.length, mb = p.reduce((s, q) => s + q[1], 0) / p.length;
+  let sab = 0, saa = 0, sbb = 0;
+  for (const [x, y] of p) { sab += (x - ma) * (y - mb); saa += (x - ma) ** 2; sbb += (y - mb) ** 2; }
+  return saa && sbb ? sab / Math.sqrt(saa * sbb) : 1;
+}
+/** Reps from the two sides. Sides that move together (squats, presses) are one rep each time: the clearer side counts.
+ *  Sides that take turns (dead bugs, alternating lunges) each add their own reps. */
 function bothSides(tr: PoseTrack, sides: (number | null)[][], minRange: number): { times: number[]; r: number } {
-  const all: number[] = []; let r = 0;
-  for (const s of sides) {
+  const per = sides.map((s) => {
     const sr = range(s);
-    if (sr < minRange || s.filter((x) => x != null).length < s.length * 0.4) continue;
-    r = Math.max(r, sr);
+    if (sr < minRange || s.filter((x) => x != null).length < s.length * 0.4) return { r: sr, times: null as number[] | null };
     const rise = Math.max(minRange, sr * 0.5);
-    all.push(...cycles(s, tr.fps, rise, Math.min(15, rise / 3)).map((i) => tr.frames[i]?.t ?? 0));
-  }
-  all.sort((a, b) => a - b);
+    return { r: sr, times: cycles(s, tr.fps, rise, Math.min(15, rise / 3)).map((i) => tr.frames[i]?.t ?? 0) };
+  });
+  const ok = per.filter((p) => p.times);
+  const r = Math.max(0, ...per.map((p) => p.r));
+  if (!ok.length) return { times: [], r };
+  if (ok.length === 1 || corr(sides[0], sides[1]) > -0.2) return { times: ok.sort((x, y) => y.r - x.r)[0].times!, r };
+  const all = ok.flatMap((p) => p.times!).sort((x, y) => x - y);
   return { times: all.filter((t, i) => i === 0 || t - all[i - 1] > 0.35), r };
 }
 /** Height of a body point in body-heights (up = bigger), so the rise threshold works at any zoom. */
