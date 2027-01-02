@@ -19,8 +19,10 @@ export interface CameraHandle { stop: () => Promise<CameraClip | null> }
 /** Seconds between opening the camera and recording: time to put the phone down and step back. */
 export const COUNTDOWN_S = 5;
 
-export function CameraView({ mode, count, onLive, onRecording, onError, onCountdown, onSeen, ref }: {
+export function CameraView({ mode, exercise, count, onLive, onRecording, onError, onCountdown, onSeen, ref }: {
   mode: Mode | null;
+  /** the exercise, for movements the mode alone doesn't tell apart (calf raises) */
+  exercise?: string;
   /** count reps live (lifts, contacts); off for runs and holds */
   count: boolean;
   onLive?: (c: LiveCount) => void;
@@ -37,8 +39,8 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
   const chunks = useRef<Blob[]>([]);
   const lt = useRef<LiveTrack | null>(null);
   const liveOn = useRef(false);
-  const cb = useRef({ onLive, onRecording, onError, onCountdown, onSeen, mode });
-  useEffect(() => { cb.current = { onLive, onRecording, onError, onCountdown, onSeen, mode }; });
+  const cb = useRef({ onLive, onRecording, onError, onCountdown, onSeen, mode, exercise });
+  useEffect(() => { cb.current = { onLive, onRecording, onError, onCountdown, onSeen, mode, exercise }; });
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [left, setLeft] = useState<number | null>(COUNTDOWN_S);
   const [ok, setOk] = useState<boolean | null>(null);
@@ -70,9 +72,9 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
           if (t0 == null) return;
           if (!lt.current) lt.current = new LiveTrack(v.videoWidth || 1280, v.videoHeight || 720);
           lt.current.add((now - t0) / 1000, people);
-          if (count && now - lastCount >= 500) {
+          if (count && now - lastCount >= 250) {
             lastCount = now;
-            const c = lt.current.count(cb.current.mode);
+            const c = lt.current.count(cb.current.mode, cb.current.exercise);
             if (c.reps > best) { best = c.reps; cb.current.onLive?.(c); }
           }
         }).catch(() => undefined).finally(() => { busy = false; });

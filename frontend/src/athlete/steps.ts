@@ -40,7 +40,8 @@ function swapLegs(k: number[]): number[] {
 }
 
 /** A pose track with bad frames removed and leg labels made continuous. */
-export function cleanTrack(tr: PoseTrack): { tr: PoseTrack; report: CleanReport } {
+/** upright: false for lifts and floor work (lying, legs up, only part of the body in view), where the running checks would throw good frames away. */
+export function cleanTrack(tr: PoseTrack, { upright = true }: { upright?: boolean } = {}): { tr: PoseTrack; report: CleanReport } {
   const { w, h } = tr;
   const n = tr.frames.length;
   const ks: (number[] | null)[] = tr.frames.map((f) => (f.k && f.k.length >= 99 ? f.k : null));
@@ -59,7 +60,7 @@ export function cleanTrack(tr: PoseTrack): { tr: PoseTrack; report: CleanReport 
     return Math.max(fl?.y ?? -Infinity, fr?.y ?? -Infinity) - hp.y;
   });
   const legMed = med(legs.filter((x) => x > 0));
-  ks.forEach((k, i) => {
+  if (upright) ks.forEach((k, i) => {
     if (!k) return;
     const L = legs[i];
     const hp = hipPx(k, w, h);

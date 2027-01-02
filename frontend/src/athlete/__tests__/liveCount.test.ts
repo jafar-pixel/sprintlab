@@ -33,18 +33,37 @@ describe('live rep count', () => {
       for (const g of gaps) expect(Math.abs(g - period)).toBeLessThan(period * 0.5);
     }
   });
-  it('counts calf raises from the heel, with only hips to feet in view', () => {
+  it('counts calf raises from the body rising, with only hips to feet in view', () => {
     const lt = new LiveTrack(720, 1280);
     let best = 0;
     for (let t = 0; t <= 2.5 * 8 + 0.5; t += 1 / 15) {
       const k = new Array(99).fill(0);
       const put = (i: number, x: number, y: number) => { k[i * 3] = x; k[i * 3 + 1] = y; k[i * 3 + 2] = 0.95; };
-      const up = (1 - Math.cos((2 * Math.PI * t) / 2.5)) / 2 * 0.03; // the whole body rises a little
+      const up = (1 - Math.cos((2 * Math.PI * t) / 2.5)) / 2 * 0.05; // the whole body rises onto the toes
       for (const s of [0, 1]) { put(23 + s, 0.5, 0.1 - up); put(25 + s, 0.5, 0.45 - up); put(27 + s, 0.5, 0.82 - up); put(29 + s, 0.47, 0.86 - up * 1.6); put(31 + s, 0.56, 0.86); }
       lt.add(t, [k]);
-      best = Math.max(best, lt.count('lift').reps);
+      best = Math.max(best, lt.count('lift', 'Single Leg Calf Raise').reps);
     }
     expect(best).toBeGreaterThanOrEqual(7);
     expect(best).toBeLessThanOrEqual(8);
+  });
+  it('counts both sides of alternating work (dead bug)', () => {
+    const lt = new LiveTrack(1280, 720);
+    let best = 0;
+    for (let t = 0; t <= 2 * 5 + 0.6; t += 1 / 15) {
+      const k = new Array(99).fill(0);
+      const put = (i: number, x: number, y: number) => { k[i * 3] = x; k[i * 3 + 1] = y; k[i * 3 + 2] = 0.95; };
+      // lying on the back: one knee straightens while the other stays bent, then they swap
+      for (const s of [0, 1]) {
+        const ext = Math.max(0, Math.sin((2 * Math.PI * t) / 2 + (s ? Math.PI : 0)));
+        put(11 + s, 0.2, 0.7); put(23 + s, 0.5, 0.7); put(25 + s, 0.55, 0.45);
+        put(27 + s, 0.55 + 0.25 * (1 - ext) + 0.05 * ext, 0.45 - 0.25 * ext); // shin level when bent, in line with the thigh when straight
+        put(13 + s, 0.2, 0.5); put(15 + s, 0.2, 0.35);
+      }
+      lt.add(t, [k]);
+      best = Math.max(best, lt.count('lift').reps);
+    }
+    expect(best).toBeGreaterThanOrEqual(9);
+    expect(best).toBeLessThanOrEqual(10);
   });
 });

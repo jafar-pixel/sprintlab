@@ -22,8 +22,8 @@ export class LiveTrack {
     const n = this.frames.length, dur = n > 1 ? this.frames[n - 1].t - this.frames[0].t : 0;
     return { fps: dur > 0 ? Math.round((n - 1) / dur) : 15, w: this.w, h: this.h, frames: this.frames, model: 'mediapipe-pose-full@live' };
   }
-  count(mode: Mode | null): LiveCount {
-    const vr = countVideoReps(this.track(), mode);
+  count(mode: Mode | null, exercise?: string | null): LiveCount {
+    const vr = countVideoReps(this.track(), mode, exercise);
     return { reps: vr.unit === 's' ? 0 : vr.reps, times: vr.times, tracked_pct: vr.tracked_pct, source: 'camera' };
   }
 }

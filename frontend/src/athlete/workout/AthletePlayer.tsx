@@ -250,7 +250,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
           <>
             {phase === 'camera' && (
               <CameraScreen e={E} set={set} count={count} live={!!live} load={load} countdown={countdown} prompt={prompt} seen={seen}
-                cam={<CameraView ref={cam} mode={mode} count={counted(E)} onLive={(c) => onRepRef.current(c)}
+                cam={<CameraView ref={cam} mode={mode} exercise={E.name} count={counted(E)} onLive={(c) => onRepRef.current(c)}
                   onCountdown={(s) => { setCountdown(s); if (s === COUNTDOWN_S) say(introParts(E, set)); if (s === 0) say(say1('go', 'Go.')); }}
                   onRecording={(at) => { setAt.current = at; lastRepAt.current = Date.now(); }} onSeen={setSeen}
                   onError={(m) => { setErr(m); setFilming(false); setPhase('log'); }} />}
