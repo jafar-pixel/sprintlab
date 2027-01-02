@@ -28,6 +28,7 @@ const FIXED: Record<string, MetricInfo> = {
   stride_left_m: { label: 'Stride left', unit: 'm', better: null, order: 23 },
   stride_right_m: { label: 'Stride right', unit: 'm', better: null, order: 24 },
   speed_from_steps_ms: { label: 'Speed (step × rate)', unit: 'm/s', better: 'higher', order: 25 },
+  reps: { label: 'Reps (camera)', unit: '', better: null, order: 0 },
   duration_s: { label: 'Clip length', unit: 's', better: null, order: 90 },
   tracked_pct: { label: 'Athlete tracked', unit: '%', better: null, order: 91 },
 };

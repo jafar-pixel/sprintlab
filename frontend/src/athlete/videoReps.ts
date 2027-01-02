@@ -19,6 +19,30 @@ type Pt = { x: number; y: number; v: number };
 const P = (k: number[], i: number, w: number, h: number): Pt => ({ x: k[i * 3] * w, y: k[i * 3 + 1] * h, v: k[i * 3 + 2] });
 const ang = (a: Pt, b: Pt, c: Pt) => { const v1 = [a.x - b.x, a.y - b.y], v2 = [c.x - b.x, c.y - b.y]; const d = Math.hypot(...v1) * Math.hypot(...v2); return d ? (Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) * 180) / Math.PI : NaN; };
 const seen = (k: number[] | null, ids: number[]): k is number[] => !!k && ids.every((i) => k[i * 3 + 2] > 0.3);
+/** Full cycles of a series: it climbs at least amp above its last low, then drops at least amp below that high.
+ *  Each turn is measured from the last turn, so a deeper or shallower rep than the one before still counts.
+ *  Returns the frame index of each cycle's high point. */
+export function swings(xs: (number | null)[], fps: number, amp: number): number[] {
+  const sm = xs.map((_, i) => { const w = xs.slice(Math.max(0, i - 2), i + 3).filter((v): v is number => v != null && Number.isFinite(v)); return xs[i] == null || !w.length ? null : w.reduce((a, b) => a + b, 0) / w.length; });
+  const out: number[] = [];
+  let lo: number | null = null, hi = -Infinity, hiI = -1, up = false;
+  for (let i = 0; i < sm.length; i++) {
+    const v = sm[i];
+    if (v == null) continue;
+    if (lo == null) { lo = v; continue; }
+    if (!up) {
+      if (v < lo) lo = v;
+      else if (v - lo >= amp) { up = true; hi = v; hiI = i; }
+    } else if (v > hi) { hi = v; hiI = i; }
+    else if (hi - v >= amp) {
+      if (!out.length || hiI - out[out.length - 1] > fps * 0.6) out.push(hiI);
+      up = false; lo = v;
+    }
+  }
+  return out;
+}
+/** Spread of the middle 80% of a series: picks the joint that really moves, not a few odd frames. */
+const spread = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null && Number.isFinite(x)).sort((a, b) => a - b); return v.length < 6 ? 0 : v[Math.floor(v.length * 0.9)] - v[Math.floor(v.length * 0.1)]; };
 const range = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null && Number.isFinite(x)).sort((a, b) => a - b); return v.length < 6 ? 0 : v[Math.floor(v.length * 0.95)] - v[Math.floor(v.length * 0.05)]; };
 
 /** Bend of a joint on one side (0 = straight). */
@@ -60,10 +84,9 @@ function corr(a: (number | null)[], b: (number | null)[]): number {
  *  Sides that take turns (dead bugs, alternating lunges) each add their own reps. */
 function bothSides(tr: PoseTrack, sides: (number | null)[][], minRange: number): { times: number[]; r: number } {
   const per = sides.map((s) => {
-    const sr = range(s);
+    const sr = spread(s);
     if (sr < minRange || s.filter((x) => x != null).length < s.length * 0.4) return { r: sr, times: null as number[] | null };
-    const rise = Math.max(minRange, sr * 0.5);
-    return { r: sr, times: cycles(s, tr.fps, rise, Math.min(15, rise / 3)).map((i) => tr.frames[i]?.t ?? 0) };
+    return { r: sr, times: swings(s, tr.fps, Math.max(minRange, sr * 0.5)).map((i) => tr.frames[i]?.t ?? 0) };
   });
   const ok = per.filter((p) => p.times);
   const r = Math.max(0, ...per.map((p) => p.r));
@@ -79,10 +102,33 @@ function riseSeries(tr: PoseTrack, ids: number[]): (number | null)[] {
   return tr.frames.map((f) => (seen(f.k, ids) ? (-ids.reduce((s, i) => s + P(f.k!, i, tr.w, tr.h).y, 0) / ids.length / body) * 100 : null));
 }
 
+/** The longest stretch of the clip in one position (lying or upright), or the latest one when live; frames outside it
+ *  are dropped. Short breaks (up to a second) in the stretch are kept. */
+function mainPosition(tr: PoseTrack, latest = false): PoseTrack {
+  const pos = tr.frames.map((f) => {
+    const k = f.k;
+    if (!seen(k, [11, 12, 23, 24])) return null;
+    const sx = (k![33] + k![36]) / 2 * tr.w, sy = (k![34] + k![37]) / 2 * tr.h, hx = (k![69] + k![72]) / 2 * tr.w, hy = (k![70] + k![73]) / 2 * tr.h;
+    return Math.abs(sx - hx) > Math.abs(sy - hy) ? 'lying' : 'upright';
+  });
+  const gap = Math.max(3, Math.round(tr.fps));
+  let best = { a: 0, b: -1 }, cur: { p: string; a: number; b: number; miss: number } | null = null;
+  pos.forEach((p, i) => {
+    if (p && cur && p === cur.p) { cur.b = i; cur.miss = 0; }
+    else if (!p && cur && cur.miss < gap) cur.miss++;
+    else if (p) cur = { p, a: i, b: i, miss: 0 };
+    else cur = null;
+    if (cur && (latest ? cur.b >= best.b : cur.b - cur.a > best.b - best.a)) best = { a: cur.a, b: cur.b };
+  });
+  if (best.b < best.a || best.b - best.a < tr.fps * 2) return latest && best.b >= best.a ? { ...tr, frames: tr.frames.map((f) => ({ ...f, k: null })) } : tr;
+  return { ...tr, frames: tr.frames.map((f, i) => (i >= best.a && i <= best.b ? f : { ...f, k: null })) };
+}
+
 /** Exercises where the legs and arms stay straight and the body rises onto the toes. */
 const ON_TOES = /calf raise|heel raise|heel rise/i;
 
-export function countVideoReps(tr0: PoseTrack, mode: Mode | null, exercise?: string | null): VideoReps {
+/** live: counting while the set is filmed, in the position the athlete is in now (set-up before it doesn't count). */
+export function countVideoReps(tr0: PoseTrack, mode: Mode | null, exercise?: string | null, { live = false }: { live?: boolean } = {}): VideoReps {
   const running = mode === 'sprint' || mode === 'rhythm' || mode === 'carry' || mode === 'agility' || mode === 'conditioning' || mode === 'plyo' || mode === 'landing';
   const tr = cleanTrack(tr0, { upright: running }).tr;
   const tracked = tr.frames.length ? (100 * tr.frames.filter((f) => f.k).length) / tr.frames.length : 0;
@@ -106,13 +152,17 @@ export function countVideoReps(tr0: PoseTrack, mode: Mode | null, exercise?: str
   if (mode === 'throw') {
     return done(cycles(riseSeries(tr, [15, 16]), tr.fps, 25, 10).map(tAt), 'reps', 'arms travel up and through');
   }
+  // Work only in the main position of the set (lying for floor work, upright for standing lifts), so sitting
+  // down, getting up or walking to the phone doesn't pick the joint or add reps.
+  const main = mainPosition(tr, live);
+  if (main.frames.some((f, i) => f.k !== tr.frames[i].k)) return countVideoReps({ ...tr0, frames: main.frames }, mode, exercise);
   if (exercise && ON_TOES.test(exercise)) return onToes(tr, tAt, done);
   // Lifts (and anything unknown): whichever joint moves most drives the rep, each side counted.
   const joints = [
     { sides: [sideBend(tr, 23, 25, 27), sideBend(tr, 24, 26, 28)], name: 'knee bend' },
     { sides: [sideBend(tr, 11, 23, 25), sideBend(tr, 12, 24, 26)], name: 'hip bend' },
     { sides: [sideBend(tr, 11, 13, 15), sideBend(tr, 12, 14, 16)], name: 'elbow bend' },
-  ].map((j) => ({ ...j, r: Math.max(...j.sides.map(range)) })).sort((a, b) => b.r - a.r);
+  ].map((j) => ({ ...j, r: Math.max(...j.sides.map(range)), pick: Math.max(...j.sides.map(spread)) })).sort((a, b) => b.pick - a.pick);
   const best = joints[0];
   if (best.r >= 25) return done(bothSides(tr, best.sides, 25).times, 'reps', best.name);
   return onToes(tr, tAt, done, best.name);
@@ -122,6 +172,5 @@ export function countVideoReps(tr0: PoseTrack, mode: Mode | null, exercise?: str
 function onToes(tr: PoseTrack, tAt: (i: number) => number, done: (t: number[], u: VideoReps['unit'], s: string) => VideoReps, none = 'body rises onto the toes'): VideoReps {
   const rise = bodyRise(tr), rr = range(rise);
   if (rr < 5) return done([], 'reps', none);
-  const up = Math.max(3, rr * 0.45);
-  return done(cycles(rise, tr.fps, up, up / 3).map(tAt), 'reps', 'body rises onto the toes');
+  return done(swings(rise, tr.fps, Math.max(3, rr * 0.45)).map(tAt), 'reps', 'body rises onto the toes');
 }

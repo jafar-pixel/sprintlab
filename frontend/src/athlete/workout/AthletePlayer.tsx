@@ -12,6 +12,7 @@ import { useGuides } from '../lab/useGuides';
 import { useAthleteContext } from '../../proven/context';
 import { findDrill } from '../DrillCard';
 import { drawPose, measure, poseAt } from '../pose';
+import { countVideoReps } from '../videoReps';
 import type { PoseTrack } from '../pose';
 import { keepClip, saveTrainingSession } from '../trainingData';
 import type { PlannedExercise, PlannedSession, SetRecord, TrainingRecord } from '../trainingData';
@@ -42,6 +43,15 @@ const shadow = { textShadow: '0 2px 12px rgba(0,0,0,.85)' };
 const H1 = 'font-display font-extrabold text-white leading-[1.05] tracking-[-0.01em]';
 
 interface Replay { url: string; set: number; summary: string; by: string; state: 'sending' | 'sent' | 'saved'; track?: PoseTrack | null }
+const RUNNING = new Set(['sprint', 'rhythm', 'agility', 'conditioning', 'carry', 'plyo', 'landing']);
+/** The numbers saved with a clip: running numbers (steps, knee drive…) only for running and jumping work; reps for the rest. */
+function clipNumbers(tr: PoseTrack | null, mode: string | null, exercise: string, heightM: number | null): Record<string, number> {
+  if (!tr) return {};
+  if (mode && RUNNING.has(mode)) return measure(tr, heightM);
+  const vr = countVideoReps(tr, mode as Parameters<typeof countVideoReps>[1], exercise);
+  const n = tr.frames.length, dur = n > 1 ? tr.frames[n - 1].t - tr.frames[0].t : 0;
+  return { reps: vr.reps, duration_s: +dur.toFixed(2), tracked_pct: vr.tracked_pct };
+}
 type Phase = 'ready' | 'camera' | 'log' | 'rest' | 'done';
 
 export function AthletePlayer({ me, athlete, session: planned, source, programId = null, onClose, onSaved }: {
@@ -172,7 +182,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
     if (clip) {
       setReplay({ url: clip.url, set, summary, by: lv ? 'counted by camera' : 'filmed', state: 'sending', track: clip.track });
       const tr = clip.track;
-      uploads.current.push(keepClip(me, { athleteId: athlete.id, drill: E.name, title: `${E.name} · ${run ? 'run' : 'set'} ${set}`, recorded: true, blob: clip.blob, track: tr, measurements: tr ? measure(tr, me.heightM ?? null) : {} })
+      uploads.current.push(keepClip(me, { athleteId: athlete.id, drill: E.name, title: `${E.name} · ${run ? 'run' : 'set'} ${set}`, recorded: true, blob: clip.blob, track: tr, measurements: clipNumbers(tr, mode, E.name, me.heightM ?? null) })
         .then((id) => {
           setLogs((l) => l.map((x, i) => (i === idx && x.video ? { ...x, video: { ...x.video, id, queued: !id } } : x)));
           setReplay((r) => (r && r.url === clip.url ? { ...r, state: id ? 'sent' : 'saved' } : r));
