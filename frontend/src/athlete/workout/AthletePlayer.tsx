@@ -66,6 +66,9 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
   const lastRepAt = useRef(0);
   const [prompt, setPrompt] = useState<number | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [seen, setSeen] = useState<boolean | null>(null);
+  const pendingClip = useRef<CameraClip | null>(null);
+  const [recount, setRecount] = useState(false);
   const setAt = useRef(Date.now());
   const cam = useRef<CameraHandle>(null);
   const [replay, setReplay] = useState<{ url: string; set: number; summary: string; by: string; state: 'sending' | 'sent' | 'saved' } | null>(null);
@@ -120,7 +123,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
   const beginSet = (withCamera: boolean) => {
     liveRef.current = null; setLive(null); setPrompt(null); setRunTime('');
     setCount(withCamera && counted(E) ? 0 : E.target);
-    setFilming(withCamera); setAt.current = Date.now();
+    setFilming(withCamera); setAt.current = Date.now(); setSeen(null); setRecount(false); pendingClip.current = null;
     setPhase(withCamera ? 'camera' : 'log');
   };
   const onRep = (c: LiveCount) => {
@@ -140,10 +143,15 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
 
   const endCamera = async (done: number, lead: Part[] = []) => {
     const clip = await cam.current?.stop() ?? null;
+    if (counted(E) && !liveRef.current) {
+      // The camera counted nothing: the athlete confirms the reps, and the clip still goes with the set.
+      pendingClip.current = clip; setCount(E.target); setRecount(true); setPhase('log'); return;
+    }
     finishSet({ done, lead, clip });
   };
 
-  const finishSet = ({ done, lead = [], clip = null }: { done: number; lead?: Part[]; clip?: CameraClip | null }) => {
+  const finishSet = ({ done, lead = [], clip: given = null }: { done: number; lead?: Part[]; clip?: CameraClip | null }) => {
+    const clip = given ?? pendingClip.current; pendingClip.current = null; setRecount(false);
     const now = Date.now(), lv = liveRef.current;
     const t = run && runTime.trim() && Number.isFinite(Number(runTime)) ? Number(runTime) : null;
     const rec: SetRecord = {
@@ -173,7 +181,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
     setEffort(null); setPrompt(null); liveRef.current = null; setLive(null);
     restFrom.current = { at: now, change: null };
     if (set < E.sets) {
-      setSet(set + 1); setLeft(E.restS); setRestNext(`${run ? 'Run' : 'Set'} ${set + 1} of ${E.sets}${E.unit === 'reps' ? ` · ${E.target}${up || load ? ` × ${up || load}` : ''}` : ''}`);
+      setSet(set + 1); setLeft(E.restS); setRestNext(`${run ? 'Run' : 'Set'} ${set + 1} of ${E.sets}${E.unit === 'reps' ? ` · ${E.target} reps${up || load ? ` × ${up || load}` : ''}` : ''}`);
       setPhase('rest'); say([...lead, ...restParts(E.restS)]); return;
     }
     if (!nextE) { setPhase('done'); say([...lead, ...say1('session-done', 'Session done. How hard was it?')]); return; }
@@ -239,10 +247,10 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
         ) : E && (
           <>
             {phase === 'camera' && (
-              <CameraScreen e={E} set={set} count={count} live={!!live} load={load} countdown={countdown} prompt={prompt}
+              <CameraScreen e={E} set={set} count={count} live={!!live} load={load} countdown={countdown} prompt={prompt} seen={seen}
                 cam={<CameraView ref={cam} mode={mode} count={counted(E)} onLive={(c) => onRepRef.current(c)}
                   onCountdown={(s) => { setCountdown(s); if (s === COUNTDOWN_S) say(introParts(E, set)); if (s === 0) say(say1('go', 'Go.')); }}
-                  onRecording={(at) => { setAt.current = at; lastRepAt.current = Date.now(); }}
+                  onRecording={(at) => { setAt.current = at; lastRepAt.current = Date.now(); }} onSeen={setSeen}
                   onError={(m) => { setErr(m); setFilming(false); setPhase('log'); }} />}
                 onEnd={() => void endCamera(counted(E) ? count : E.target)}
                 onPromptMore={() => { lastRepAt.current = Date.now(); setPrompt(null); }} />
@@ -253,7 +261,7 @@ export function AthletePlayer({ me, athlete, session: planned, source, programId
               ? <SprintScreen e={E} set={set} runTime={runTime} setRunTime={setRunTime} onFilm={() => beginSet(true)} onDone={() => finishSet({ done: E.target })} onList={() => setSheet(true)} />
               : phase === 'ready'
                 ? <ReadyScreen e={E} ex={ex} total={exercises.length} load={load} last={last} next={nextE} onFilm={() => beginSet(true)} onStart={() => beginSet(false)} onList={() => setSheet(true)} />
-                : <LogScreen e={E} set={set} count={count} setCount={setCount} load={load} setLoad={setLoad} effort={effort} setEffort={setEffort} next={nextE}
+                : <LogScreen e={E} set={set} recount={recount} count={count} setCount={setCount} load={load} setLoad={setLoad} effort={effort} setEffort={setEffort} next={nextE}
                     onFilm={() => beginSet(true)} onDone={() => finishSet({ done: count })} onList={() => setSheet(true)} />)}
             {phase !== 'camera' && top}
             {phase === 'camera' && (
@@ -353,8 +361,8 @@ function Stepper({ label, value, onMinus, onPlus }: { label: string; value: stri
   );
 }
 
-function LogScreen({ e, set, count, setCount, load, setLoad, effort, setEffort, next, onFilm, onDone, onList }: {
-  e: PlannedExercise; set: number; count: number; setCount: (n: number) => void; load: string; setLoad: (s: string) => void;
+function LogScreen({ e, set, recount, count, setCount, load, setLoad, effort, setEffort, next, onFilm, onDone, onList }: {
+  e: PlannedExercise; set: number; recount: boolean; count: number; setCount: (n: number) => void; load: string; setLoad: (s: string) => void;
   effort: Effort | null; setEffort: (x: Effort | null) => void; next?: PlannedExercise; onFilm: () => void; onDone: () => void; onList: () => void;
 }) {
   const n = loadNum(load);
@@ -370,7 +378,7 @@ function LogScreen({ e, set, count, setCount, load, setLoad, effort, setEffort, 
       {counted(e) && <button type="button" onClick={onFilm} aria-label="Film this set" className="absolute right-4 top-[76px] z-20 w-11 h-11 rounded-full bg-[#050B16]/65 grid place-items-center"><Camera className="w-5 h-5" /></button>}
       <div className="absolute right-[18px] top-[calc(47%-78px)] z-10"><CoachBubble size={60} /></div>
       <div className="absolute inset-x-0 bottom-0 top-[47%] px-5 flex flex-col gap-3">
-        <div className="text-[14px] font-medium text-[#C9D4E5]">{e.unit === 'reps' ? `Do your ${e.target}, then put the weight down and tap Done.` : `Do your ${e.target}${unitWord ? ` ${unitWord}` : ''}, then tap Done.`}</div>
+        {recount ? <div className="text-[14px] font-semibold text-[#FFB877]">The camera couldn't count this set. Check your reps, then tap Done.</div> : <div className="text-[14px] font-medium text-[#C9D4E5]">{e.unit === 'reps' ? `Do your ${e.target}, then put the weight down and tap Done.` : `Do your ${e.target}${unitWord ? ` ${unitWord}` : ''}, then tap Done.`}</div>}
         <div className={`grid gap-2.5 ${e.unit === 'reps' ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <Stepper label={e.unit === 's' ? 'Seconds' : e.unit === 'contacts' ? 'Contacts' : 'Reps'} value={String(count)} onMinus={() => setCount(Math.max(0, count - step))} onPlus={() => setCount(count + step)} />
           {e.unit === 'reps' && <Stepper label={`Weight · ${n?.unit ?? 'lb'}`} value={n ? String(n.v) : load ? load : '–'} onMinus={() => setLoad(stepLoad(load, -1))} onPlus={() => setLoad(stepLoad(load, 1))} />}
@@ -393,8 +401,8 @@ function LogScreen({ e, set, count, setCount, load, setLoad, effort, setEffort, 
   );
 }
 
-function CameraScreen({ e, set, count, live, load, countdown, prompt, cam, onEnd, onPromptMore }: {
-  e: PlannedExercise; set: number; count: number; live: boolean; load: string; countdown: number | null; prompt: number | null;
+function CameraScreen({ e, set, count, live, load, countdown, prompt, seen, cam, onEnd, onPromptMore }: {
+  e: PlannedExercise; set: number; count: number; live: boolean; load: string; countdown: number | null; prompt: number | null; seen: boolean | null;
   cam: React.ReactNode; onEnd: () => void; onPromptMore: () => void;
 }) {
   const src = useDemo(e.name, e.dose);
@@ -422,7 +430,7 @@ function CameraScreen({ e, set, count, live, load, countdown, prompt, cam, onEnd
           <div className="flex gap-2" aria-label={`${count} of ${e.target}`}>
             {Array.from({ length: Math.min(e.target, 20) }, (_, i) => <span key={i} className="h-1.5 rounded-full" style={{ width: e.target > 12 ? 12 : 26, background: i < count ? OR : 'rgba(255,255,255,.3)' }} />)}
           </div>
-          <div className="text-[13px] text-[#C9D4E5] px-3 py-1.5 rounded-full bg-black/50">{live ? `The camera is counting · ends itself at ${e.target}` : 'Start when you are ready · the camera counts each rep'}</div>
+          <div className={`text-[13px] px-3 py-1.5 rounded-full ${seen === false ? 'bg-[#FF7A1A] text-[#050B16] font-bold' : 'bg-black/50 text-[#C9D4E5]'}`}>{seen === false ? 'Step back: the camera needs your hips to your feet in view' : live ? `The camera is counting · ends itself at ${e.target}` : 'Start when you are ready · the camera counts each rep'}</div>
         </div>
       )}
       {prompt != null && (

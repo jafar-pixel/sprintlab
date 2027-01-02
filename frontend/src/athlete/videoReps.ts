@@ -1,6 +1,7 @@
 // Reps from a training clip's pose track, for every kind of drill (same modes as the sensor
 // detectors). A rep is one full cycle of the joint or body point that drives the movement:
-//   lift:   knee / hip bend (squats, hinges, lunges) or elbow bend (presses, pulls), whichever moves most
+//   lift:   knee / hip bend (squats, hinges, lunges) or elbow bend (presses, pulls), whichever moves most;
+//           with straight legs and arms (calf raises) the heel rising off the floor
 //   plyo / landing: the hips rise and come back down (jumps, hops, bounds)
 //   sprint / rhythm / carry / agility / conditioning: foot strikes (steps)
 //   throw:  the wrists travel up and through
@@ -26,6 +27,17 @@ function bendSeries(tr: PoseTrack, a: [number, number], b: [number, number], c: 
     for (const s of [0, 1] as const) if (seen(k, [a[s], b[s], c[s]])) out.push(180 - ang(P(k!, a[s], tr.w, tr.h), P(k!, b[s], tr.w, tr.h), P(k!, c[s], tr.w, tr.h)));
     return out.length ? out.reduce((x, y) => x + y, 0) / out.length : null;
   });
+}
+/** Heel height above the toes in % of shin length (up = bigger), for the side that moves most. */
+function heelSeries(tr: PoseTrack): (number | null)[] {
+  const side = (s: 0 | 1) => tr.frames.map((f) => {
+    const k = f.k, heel = 29 + s, toe = 31 + s, knee = 25 + s, ankle = 27 + s;
+    if (!seen(k, [heel, toe, knee, ankle])) return null;
+    const shin = Math.hypot(P(k!, knee, tr.w, tr.h).x - P(k!, ankle, tr.w, tr.h).x, P(k!, knee, tr.w, tr.h).y - P(k!, ankle, tr.w, tr.h).y);
+    return shin ? ((P(k!, toe, tr.w, tr.h).y - P(k!, heel, tr.w, tr.h).y) / shin) * 100 : null;
+  });
+  const a = side(0), b = side(1);
+  return range(a) >= range(b) ? a : b;
 }
 /** Height of a body point in body-heights (up = bigger), so the rise threshold works at any zoom. */
 function riseSeries(tr: PoseTrack, ids: number[]): (number | null)[] {
@@ -64,7 +76,13 @@ export function countVideoReps(tr0: PoseTrack, mode: Mode | null): VideoReps {
     { s: bendSeries(tr, [11, 12], [13, 14], [15, 16]), name: 'elbow bend' },
   ].map((o) => ({ ...o, r: range(o.s) })).sort((a, b) => b.r - a.r);
   const best = opts[0];
-  if (best.r < 25) return done([], 'reps', best.name);
+  if (best.r < 25) {
+    // Legs and arms stay straight (calf raises): count the heel rising off the floor.
+    const heel = heelSeries(tr), hr = range(heel);
+    if (hr < 6) return done([], 'reps', best.name);
+    const up = Math.max(6, hr * 0.5);
+    return done(cycles(heel, tr.fps, up, up / 3).map(tAt), 'reps', 'heel rise');
+  }
   const rise = Math.max(25, best.r * 0.5);
   return done(cycles(best.s, tr.fps, rise, Math.min(15, rise / 3)).map(tAt), 'reps', best.name);
 }

@@ -33,4 +33,18 @@ describe('live rep count', () => {
       for (const g of gaps) expect(Math.abs(g - period)).toBeLessThan(period * 0.5);
     }
   });
+  it('counts calf raises from the heel, with only hips to feet in view', () => {
+    const lt = new LiveTrack(720, 1280);
+    let best = 0;
+    for (let t = 0; t <= 2.5 * 8 + 0.5; t += 1 / 15) {
+      const k = new Array(99).fill(0);
+      const put = (i: number, x: number, y: number) => { k[i * 3] = x; k[i * 3 + 1] = y; k[i * 3 + 2] = 0.95; };
+      const up = (1 - Math.cos((2 * Math.PI * t) / 2.5)) / 2 * 0.03; // the whole body rises a little
+      for (const s of [0, 1]) { put(23 + s, 0.5, 0.1 - up); put(25 + s, 0.5, 0.45 - up); put(27 + s, 0.5, 0.82 - up); put(29 + s, 0.47, 0.86 - up * 1.6); put(31 + s, 0.56, 0.86); }
+      lt.add(t, [k]);
+      best = Math.max(best, lt.count('lift').reps);
+    }
+    expect(best).toBeGreaterThanOrEqual(7);
+    expect(best).toBeLessThanOrEqual(8);
+  });
 });

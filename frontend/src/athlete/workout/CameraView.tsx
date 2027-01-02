@@ -19,7 +19,7 @@ export interface CameraHandle { stop: () => Promise<CameraClip | null> }
 /** Seconds between opening the camera and recording: time to put the phone down and step back. */
 export const COUNTDOWN_S = 5;
 
-export function CameraView({ mode, count, onLive, onRecording, onError, onCountdown, ref }: {
+export function CameraView({ mode, count, onLive, onRecording, onError, onCountdown, onSeen, ref }: {
   mode: Mode | null;
   /** count reps live (lifts, contacts); off for runs and holds */
   count: boolean;
@@ -27,6 +27,8 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
   onRecording?: (startedAt: number) => void;
   onError?: (msg: string) => void;
   onCountdown?: (s: number) => void;
+  /** whether the camera can see the athlete's body (for framing the shot) */
+  onSeen?: (seen: boolean) => void;
   ref?: Ref<CameraHandle>;
 }) {
   const vid = useRef<HTMLVideoElement>(null);
@@ -35,30 +37,38 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
   const chunks = useRef<Blob[]>([]);
   const lt = useRef<LiveTrack | null>(null);
   const liveOn = useRef(false);
-  const cb = useRef({ onLive, onRecording, onError, onCountdown, mode });
-  useEffect(() => { cb.current = { onLive, onRecording, onError, onCountdown, mode }; });
+  const cb = useRef({ onLive, onRecording, onError, onCountdown, onSeen, mode });
+  useEffect(() => { cb.current = { onLive, onRecording, onError, onCountdown, onSeen, mode }; });
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [left, setLeft] = useState<number | null>(COUNTDOWN_S);
+  const [ok, setOk] = useState<boolean | null>(null);
   const stopped = useRef<((c: CameraClip | null) => void) | null>(null);
 
   const stopStream = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
 
+  // Pose from the moment the camera opens (to check the framing); the track starts with the recording.
+  const recT0 = useRef<number | null>(null);
   function liveLoop() {
-    const v = vid.current; if (!v) return;
-    const track = new LiveTrack(v.videoWidth || 1280, v.videoHeight || 720);
-    lt.current = track;
-    const t0 = performance.now(); let lastCount = 0, last = 0, busy = false, best = 0;
+    if (liveOn.current) return;
     liveOn.current = true;
+    let lastCount = 0, last = 0, busy = false, best = 0, seenRun = 0, seenNow: boolean | null = null;
     const tick = () => {
       if (!liveOn.current) return;
-      const now = performance.now();
-      if (!busy && now - last >= 66 && vid.current) {
+      const now = performance.now(), v = vid.current;
+      if (!busy && now - last >= 66 && v && v.videoWidth) {
         busy = true; last = now;
-        void detectLive(vid.current).then((people) => {
-          track.add((now - t0) / 1000, people);
+        void detectLive(v).then((people) => {
+          // Framing: the body is seen when hips, knees and ankles are found (3 frames in a row either way).
+          const body = people.some((k) => [23, 24, 25, 26, 27, 28].filter((i) => k[i * 3 + 2] > 0.5).length >= 4);
+          seenRun = body === (seenRun > 0) ? seenRun + (body ? 1 : -1) : body ? 1 : -1;
+          if (Math.abs(seenRun) >= 3 && seenNow !== body) { seenNow = body; setOk(body); cb.current.onSeen?.(body); }
+          const t0 = recT0.current;
+          if (t0 == null) return;
+          if (!lt.current) lt.current = new LiveTrack(v.videoWidth || 1280, v.videoHeight || 720);
+          lt.current.add((now - t0) / 1000, people);
           if (count && now - lastCount >= 500) {
             lastCount = now;
-            const c = track.count(cb.current.mode);
+            const c = lt.current.count(cb.current.mode);
             if (c.reps > best) { best = c.reps; cb.current.onLive?.(c); }
           }
         }).catch(() => undefined).finally(() => { busy = false; });
@@ -80,8 +90,8 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
       stopped.current = null;
     };
     r.start(500); rec.current = r;
+    recT0.current = performance.now();
     cb.current.onRecording?.(Date.now());
-    liveLoop();
   }
 
   async function open(f: 'user' | 'environment') {
@@ -90,6 +100,7 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: f, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } });
       stream.current = s;
       if (vid.current) { vid.current.srcObject = s; await vid.current.play().catch(() => undefined); }
+      liveLoop();
     } catch (e) { cb.current.onError?.(`The camera isn't available: ${(e as Error).message}`); }
   }
 
@@ -125,6 +136,7 @@ export function CameraView({ mode, count, onLive, onRecording, onError, onCountd
           <div className="flex flex-col items-center gap-3 text-center px-6">
             <div className="font-black text-[120px] leading-none text-white tabular-nums">{left}</div>
             <div className="text-[16px] font-semibold text-[#E6ECF5]">Put the phone down, side view, and step into place</div>
+            {ok != null && <div className={`px-3.5 py-2 rounded-full text-[14px] font-bold ${ok ? 'bg-[#3DDC97] text-[#04140c]' : 'bg-[#FF7A1A] text-[#050B16]'}`}>{ok ? 'The camera can see you' : 'Step back: hips to feet in view'}</div>}
             <button type="button" onClick={() => { const f = facing === 'user' ? 'environment' : 'user'; setFacing(f); void open(f); }}
               className="mt-2 h-11 px-4 rounded-full bg-black/60 border border-white/30 text-white text-[14px] font-semibold flex items-center gap-2"><SwitchCamera className="w-4 h-4" />Switch camera</button>
           </div>
